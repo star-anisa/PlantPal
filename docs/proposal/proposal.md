@@ -41,12 +41,12 @@ M.L: This will be used to get recognise the plants positioning in the camera and
 
 ### Justification
 
-> This app will be aimed at simplifying plant care for beginners who are interested to get into this field but are wary due to certain complexities. These compelexities include but not limited to: 
-> Too little sunglight.
-> Too much sunlight.
-> Too little water.
-> Too much water.
-> Not catching early signs of plant death.
+This app will be aimed at simplifying plant care for beginners who are interested to get into this field but are wary due to certain complexities. These compelexities include but not limited to: 
+- Too little sunglight.
+- Too much sunlight.
+- Too little water.
+- Too much water.
+- Not catching early signs of plant death.
 
 It will also save a lot of user mental load trying to figure out where they are going wrong and why, while also providing personalised care information based on the type of plant.
 
@@ -69,16 +69,16 @@ The app is also extremely scalable.
 
 We have never dealth with the following before, therefore the challenge will be learning how to use them:
 #### Both of us
-> Kotlin
-> Arduino and sensors
+- Kotlin
+- Arduino and sensors
 
 #### Anisa
-> Android studio
-> Firebase
+- Android studio
+- Firebase
 
 #### Malavika
-> Testing
-> CI-CD pipelines
+- Testing
+- CI-CD pipelines
 
 ### Breakdown of work
 
