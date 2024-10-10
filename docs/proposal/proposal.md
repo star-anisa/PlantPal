@@ -37,10 +37,20 @@ M.L: This will be used to get recognise the plants positioning in the camera and
 ### Achievements
 
 > What functions will the project provide? Who will the users be?
+>
 
 ### Justification
 
-> Why/when/where/how will it be useful?
+> This app will be aimed at simplifying plant care for beginners who are interested to get into this field but are wary due to certain complexities. These compelexities include but not limited to: 
+> Too little sunglight.
+> Too much sunlight.
+> Too little water.
+> Too much water.
+> Not catching early signs of plant death.
+
+It will also save a lot of user mental load trying to figure out where they are going wrong and why, while also providing personalised care information based on the type of plant.
+
+The app is also extremely scalable.
 
 ### Programming language(s)
 
