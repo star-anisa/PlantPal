@@ -62,11 +62,11 @@ We have never dealth with the following before, therefore the challenge will be 
 > Kotlin
 > Arduino and sensors
 
-### Anisa
+#### Anisa
 > Android studio
 > Firebase
 
-### Malavika
+#### Malavika
 > Testing
 > CI-CD pipelines
 
