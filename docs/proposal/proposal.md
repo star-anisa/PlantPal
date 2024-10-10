@@ -11,24 +11,12 @@
 |Student 2 ID:        | 20102232          |
 |Project Supervisor:  | Hyowon Lee        |
 
-> Ensure that the Supervisor formally agrees to supervise your project; this is only recognised once the
-> Supervisor assigns herself/himself via the project Dashboard.
->
-> Project proposals without an assigned
-> Supervisor will not be accepted for presentation to the Approval Panel.
 
 ## SECTION B
 
-> Guidance: This document is expected to be approximately 3 pages in length, but it can exceed this page limit.
-> It is also permissible to carry forward content from this proposal to your later documents (e.g. functional
-> specification) as appropriate.
->
-> Your proposal must include *at least* the following sections.
-
-
 ### Introduction
 
-> Describe the general area covered by the project.
+The project aims to help with plant care with the help of A.R, IoT and a little bit of M.L. It aims to tap into the ever growing smart gardening solutions. Especially indoor plants as a lot of parameters that decide plant health such as moisture sunlight etc is in the hands of the user as opposed to out door plants which might have a high survival rate due to natural flow.
 
 ### Outline
 
