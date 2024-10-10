@@ -9,7 +9,7 @@
 |Student 1 ID:        | 21413586          |
 |Student 2 Name:      | Malavika Shanker  |
 |Student 2 ID:        | 20102232          |
-|Project Supervisor:  | Hyowon Lee         |
+|Project Supervisor:  | Hyowon Lee        |
 
 > Ensure that the Supervisor formally agrees to supervise your project; this is only recognised once the
 > Supervisor assigns herself/himself via the project Dashboard.
