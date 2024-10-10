@@ -44,11 +44,12 @@ M.L: This will be used to get recognise the plants positioning in the camera and
 
 ### Programming language(s)
 
-> List the proposed language(s) to be used.
+> Kotlin (Android studio)
+> Python (Arudino)
 
 ### Programming tools / Tech stack
 
-> Describe the compiler, database, web server, etc., and any other software tools you plan to use.
+> 
 
 ### Hardware
 
@@ -56,7 +57,18 @@ M.L: This will be used to get recognise the plants positioning in the camera and
 
 ### Learning Challenges
 
-> List the main new things (technologies, languages, tools, etc) that you will have to learn.
+We have never dealth with the following before, therefore the challenge will be learning how to use them:
+#### Both of us
+> Kotlin
+> Arduino and sensors
+
+### Anisa
+> Android studio
+> Firebase
+
+### Malavika
+> Testing
+> CI-CD pipelines
 
 ### Breakdown of work
 
