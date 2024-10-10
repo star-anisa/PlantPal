@@ -54,8 +54,8 @@ The app is also extremely scalable.
 
 ### Programming language(s)
 
-> Kotlin (Android studio)
-> Python (Arudino)
+- Kotlin (Android studio)
+- Python (Arudino)
 
 ### Programming tools / Tech stack
 
@@ -68,15 +68,15 @@ The app is also extremely scalable.
 ### Learning Challenges
 
 We have never dealth with the following before, therefore the challenge will be learning how to use them:
-#### Both of us
+<u>Both of us</u>
 - Kotlin
 - Arduino and sensors
 
-#### Anisa
+<u>Anisa</u>
 - Android studio
 - Firebase
 
-#### Malavika
+<u>Malavika</u>
 - Testing
 - CI-CD pipelines
 
