@@ -16,11 +16,19 @@
 
 ### Introduction
 
-The project aims to help with plant care with the help of A.R, IoT and a little bit of M.L. It aims to tap into the ever growing smart gardening solutions. Especially indoor plants as a lot of parameters that decide plant health such as moisture sunlight etc is in the hands of the user as opposed to out door plants which might have a high survival rate due to natural flow.
+The project aims to help with plant care with the help of A.R, IoT and a little bit of M.L. The app will allow users to make individual plant diary accounts, where it automates tracking of plants key vitals via Arduino , track diseases, care calendars etc. This is meant to make caring for indoor plants a lot easier.
 
 ### Outline
 
-> Outline the proposed project.
+The project will be a mobile application which combines the following:
+
+IoT(Arduino): This will get the real time environmental data of the plants vitals.
+
+A.R: This visualisation will be used to display vitals in the camera.
+
+APIs: For data that is not being collected via Arduino, API's will be used - such as disease identification.
+
+M.L: This will be used to get recognise the plants positioning in the camera and to examine pixels.
 
 ### Background
 
