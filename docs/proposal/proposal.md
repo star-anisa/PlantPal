@@ -35,9 +35,25 @@ M.L: This will be used to get recognise the plants positioning in the camera and
 > Where did the ideas come from?
 
 ### Achievements
+The following provides an order of priority for the parts of the project that we wish to complete
 
-> What functions will the project provide? Who will the users be?
->
+#### High
+- **Plant Identification via Image API**: The app will allow users to point their phone at a plant, and through the integration of a plant identification API, it will recognize the plant species, its specific care requirements and optimal environmental conditions.
+- **AR Component Coordinates Found via ML**: The positioning of the AR components on the screen will be found using an ML model identifying a bounding box around the plant.
+- **Visualisation using AR**: AR components will be used to display plant information (identification, optimal environmental conditions) overlayed beside the plant.
+#### Medium
+- **Real-Time Environmental Tracking**: Monitoring of plant’s current environmental conditions using IoT, and comparing to required/optimal environmentals. The conditions to be measured are as follows:
+	- Soil moisture level
+	- Temperature
+	- Sunlight/ UV levels new diagram
+#### Low
+- **Plant Health Assessment via Image API**: Users can gain health information about their plant if it is unhealthy, find probable causes of the plant’s ill health, and acquire different types of treatments and preventative measures.
+- **NDVI (Normalised Difference Vegetation Index)**: Analysis of plant health by analysing the reflectance of light in the near-infrared range. This can be approximated using a phone camera, with some image processing.
+Healthy plants absorb most of the red light (for photosynthesis) and reflect much of the near-infrared (NIR) light.
+Stressed or unhealthy plants, on the other hand, reflect more red light and less NIR light because they have less chlorophyll and less healthy cellular structure.
+
+Users will primarily be indoor plant owners, who are looking for a comprehensive and easily digestible way to address the needs of their plants
+
 
 ### Justification
 
