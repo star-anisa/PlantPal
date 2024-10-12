@@ -64,9 +64,16 @@ This app will be aimed at simplifying plant care for beginners who are intereste
 - Too much water.
 - Not catching early signs of plant death.
 
+We chose to use AR as it makes assessing your plants condition highly intuitive and visually engaging. AR allows us to visualise data, in a way that feels natural and integrated wwith the physical world.[1][2] 
+
 It will also save a lot of user mental load trying to figure out where they are going wrong and why, while also providing personalised care information based on the type of plant.
 
 The app is also extremely scalable.
+
+The app will be particularly useful for beginner gardeners and/or indoor gardeners who want to assess the health of potted plants. The requirements of different indoor plants can vary greatly, and remembering the specifics of each plant can become difficult. The use of sensors to assess a plant's current condition compared to their required condition ensures that users can maintain healthy plants without constant manual effort. By providing an interactive and tech-enabled way to monitor and adjust plant care, the app will help users avoid common mistakes (like overwatering or exposing plants to too much direct sunlight) and ensure that their indoor plants thrive. It also saves users time and effort, as the app automatically tracks the necessary conditions for each plant, making plant care more accurate and enjoyable.
+
+[1] https://www.mprise-agriware.com/blog/augmented-reality-in-horticulture-a-case-for-automation 
+[2] https://hqsoftwarelab.com/solutions/ar-vr-in-agriculture/#:~:text=Augmented%20Reality%20for%20crop%20monitoring,Detecting%20plant%20pests
 
 ### Programming language(s)
 
@@ -78,8 +85,10 @@ The app is also extremely scalable.
 > 
 
 ### Hardware
-
-> Describe any non-standard hardware components which will be required.
+- Arduino
+- Soil moisture sensor
+- Sunlight/UV sensor
+- Temperature sensor
 
 ### Learning Challenges
 
