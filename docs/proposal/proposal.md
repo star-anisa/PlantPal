@@ -30,7 +30,15 @@ APIs: For data that is not being collected via Arduino, API's will be used - suc
 
 M.L: This will be used to get recognise the plants positioning in the camera and to examine pixels.
 
+The following diagram conveys the flow of information between components:
+
+<p align="center">
+  <img src="./res/flowDiagram.png" width="70%">
+</p>
+
 ### Background
+
+The idea for this project emerged from the common challenges faced by plant owners, particularly beginners, in managing the care of indoor plants. Both of us noticed that balancing factors such as watering, sunlight, and general plant health can be overwhelming, especially when each plant has different care requirements. We saw an opportunity to apply AR and IoT to simplify and enhance plant care. We aim to create a tool that automates tracking and provides real-time, intuitive feedback, making plant care easier for users.
 
 
 ### Achievements
@@ -56,12 +64,7 @@ Users will primarily be indoor plant owners, who are looking for a comprehensive
 
 ### Justification
 
-This app will be aimed at simplifying plant care for beginners who are interested to get into this field but are wary due to certain complexities. These compelexities include but not limited to: 
-- Too little sunglight.
-- Too much sunlight.
-- Too little water.
-- Too much water.
-- Not catching early signs of plant death.
+This app will be aimed at simplifying plant care for people with indoor plants.
 
 We chose to use AR as it makes assessing your plants condition highly intuitive and visually engaging. AR allows us to visualise data, in a way that feels natural and integrated wwith the physical world.[1][2] 
 
@@ -69,7 +72,7 @@ It will also save a lot of user mental load trying to figure out where they are 
 
 The app is also extremely scalable.
 
-The app will be particularly useful for beginner gardeners and/or indoor gardeners who want to assess the health of potted plants. The requirements of different indoor plants can vary greatly, and remembering the specifics of each plant can become difficult. The use of sensors to assess a plant's current condition compared to their required condition ensures that users can maintain healthy plants without constant manual effort. By providing an interactive and tech-enabled way to monitor and adjust plant care, the app will help users avoid common mistakes (like overwatering or exposing plants to too much direct sunlight) and ensure that their indoor plants thrive. It also saves users time and effort, as the app automatically tracks the necessary conditions for each plant, making plant care more accurate and enjoyable.
+The app will be particularly useful for beginner gardeners and/or indoor gardeners who want to assess the health of potted plants. The requirements of different indoor plants can vary greatly, and remembering the specifics of each plant can become difficult. The use of sensors to assess a plant's current condition compared to their required condition ensures that users can maintain healthy plants without constant manual effort. By providing an interactive and tech-enabled way to monitor and adjust plant care, the app will help users avoid common mistakes (like overwatering or exposing plants to too much direct sunlight). It also saves users time and effort, as the app automatically tracks the necessary conditions for each plant, making plant care more accurate and enjoyable.
 
 [1] https://www.mprise-agriware.com/blog/augmented-reality-in-horticulture-a-case-for-automation 
 [2] https://hqsoftwarelab.com/solutions/ar-vr-in-agriculture/#:~:text=Augmented%20Reality%20for%20crop%20monitoring,Detecting%20plant%20pests
@@ -82,6 +85,9 @@ The app will be particularly useful for beginner gardeners and/or indoor gardene
 ### Programming tools / Tech stack
 - Android studio
 - Arduino IDE
+- Firebase
+- Potential APIs for plant identification: [PlantID](https://www.kindwise.com/plant-id), [Pl@ntNet](https://my.plantnet.org/doc/openapi), [Plant Care Garden](https://plantcaregarden.com/apiPage)
+- Potential API's for plant health assessment: [Plant.health](https://www.kindwise.com/plant-health), [PlantIX](https://plantix.stoplight.io/docs/api-reference/b3A6NDI1MzA2NjI-crop-disease-image-analysis)
 
 ### Hardware
 - Arduino Uno WiFi Rev2
@@ -113,21 +119,14 @@ We have never dealth with the following before, therefore the challenge will be 
 - U.I Design
 - Care Schedule
 - Arduino set up
+- Plant identification and health assessment API set up
+- NVDI image processing
 
 #### Student 2 Malavika Shanker
 - Authentication
 - Setting up the database
+- ML plant recognition
 - Plant profile
 - Sensor connections
 
 Unit tests and integration tests will be written individually.
-## Example
-
-> Example: Here's how you can include images in markdown documents...
-
-<!-- Basically, just use HTML! -->
-
-<p align="center">
-  <img src="./res/cat.png" width="300px">
-</p>
-
