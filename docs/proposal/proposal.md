@@ -32,7 +32,6 @@ M.L: This will be used to get recognise the plants positioning in the camera and
 
 ### Background
 
-> Where did the ideas come from?
 
 ### Achievements
 The following provides an order of priority for the parts of the project that we wish to complete
@@ -81,11 +80,13 @@ The app will be particularly useful for beginner gardeners and/or indoor gardene
 - Python (Arudino)
 
 ### Programming tools / Tech stack
-
-> 
+- Android studio
+- Arduino IDE
 
 ### Hardware
-- Arduino
+- Arduino Uno WiFi Rev2
+- Bread board
+- Battery holder
 - Soil moisture sensor
 - Sunlight/UV sensor
 - Temperature sensor
@@ -107,20 +108,19 @@ We have never dealth with the following before, therefore the challenge will be 
 
 ### Breakdown of work
 
-> Clearly identify who will undertake which parts of the project.
->
-> It must be clear from the explanation of this breakdown of work both that each student is responsible for
-> separate, clearly-defined tasks, and that those responsibilities substantially cover all of the work required
-> for the project.
+#### Student 1 Anisa Hoxha
+- CI-CD pipeline
+- U.I Design
+- Care Schedule
+- Arduino set up
 
-#### Student 1
+#### Student 2 Malavika Shanker
+- Authentication
+- Setting up the database
+- Plant profile
+- Sensor connections
 
-> *Student 1 should complete this section.*
-
-#### Student 2
-
-> *Student 2 should complete this section.*
-
+Unit tests and integration tests will be written individually.
 ## Example
 
 > Example: Here's how you can include images in markdown documents...
