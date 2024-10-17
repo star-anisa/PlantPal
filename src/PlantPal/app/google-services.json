@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "255812507229",
+    "project_id": "anisa-malavika",
+    "storage_bucket": "anisa-malavika.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:255812507229:android:34c50241efeea1c4b75fb4",
+        "android_client_info": {
+          "package_name": "com.dama.plantpal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMnhXh1MG-x17mwRIvttEQ1q5zPW0HrQY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
