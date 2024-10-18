@@ -14,7 +14,7 @@ before_script:
   # Setup path as ANDROID_HOME for moving/exporting the downloaded sdk into it
   - export ANDROID_HOME="${PWD}/android-home"
   - mkdir $ANDROID_HOME
-  - wget --output-document=ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  - wget --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
   - pushd $ANDROID_HOME
   - unzip -d cmdline-tools cmdline-tools.zip
   - pushd cmdline-tools
