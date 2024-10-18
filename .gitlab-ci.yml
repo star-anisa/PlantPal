@@ -31,7 +31,8 @@ before_script:
   - yes | sdkmanager --licenses || true
   - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
   - sdkmanager "platform-tools"
-  - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
+  - sdkmanager --list | grep "build-tools;"
+  # - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
 
 
   # # Download and install Android SDK Tools
