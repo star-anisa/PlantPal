@@ -11,20 +11,36 @@ before_script:
   - apt-get --quiet update --yes
   - apt-get --quiet install --yes wget tar unzip lib32stdc++6 lib32z1
 
-  # Download and install Android SDK Tools
-  - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-  - unzip -d android-sdk-linux android-sdk.zip
+  # Setup path as ANDROID_HOME for moving/exporting the downloaded sdk into it
+  - export ANDROID_HOME="${PWD}/android-home"
+  - mkdir $ANDROID_HOME
+  - wget --output-document=ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  - pushd $ANDROID_HOME
+  - unzip -d cmdline-tools cmdline-tools.zip
+  - pushd cmdline-tools
 
-  # Move cmdline-tools to the correct location
-  - cp -r android-sdk-linux/cmdline-tools android-sdk-linux/cmdline-tools/latest
+  - mv cmdline-tools tools || true
+  - popd
+  - popd
+  - export PATH=$PATH:${ANDROID_HOME}/cmdline-tools/tools/bin/
 
-  # Install Android SDK platform and platform-tools
-  - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" >/dev/null
-  - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platform-tools" >/dev/null
+  # check sdk version
+  - sdkmanager --version
 
-  # Set environment variables for Android SDK
-  - export ANDROID_HOME=$PWD/android-sdk-linux
-  - export PATH=$PATH:$PWD/android-sdk-linux/platform-tools/
+  # # Download and install Android SDK Tools
+  # - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  # - unzip -d android-sdk-linux android-sdk.zip
+
+  # # Move cmdline-tools to the correct location
+  # - cp -r android-sdk-linux/cmdline-tools android-sdk-linux/cmdline-tools/latest
+
+  # # Install Android SDK platform and platform-tools
+  # - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" >/dev/null
+  # - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platform-tools" >/dev/null
+
+  # # Set environment variables for Android SDK
+  # - export ANDROID_HOME=$PWD/android-sdk-linux
+  # - export PATH=$PATH:$PWD/android-sdk-linux/platform-tools/
   
   # Make Gradle wrapper executable
   - chmod +x ./gradlew
