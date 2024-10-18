@@ -4,6 +4,9 @@ variables:
   ANDROID_COMPILE_SDK: "34"
 
 before_script:
+  # Change working directory
+  - cd src/PlantPal
+
   # Install required packages
   - apt-get --quiet update --yes
   - apt-get --quiet install --yes wget tar unzip lib32stdc++6 lib32z1
@@ -21,7 +24,7 @@ before_script:
   - export PATH=$PATH:$PWD/android-sdk-linux/platform-tools/
   
   # Make Gradle wrapper executable
-  - chmod +x ./src/PlantPal/gradlew
+  - chmod +x ./gradlew
 
   # Temporarily disable checking for EPIPE error and accept all licenses
   - set +o pipefail
@@ -35,12 +38,12 @@ stages:
 lintDebug:
   stage: build
   script:
-    - ./src/PlantPal/gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
+    - ./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
 
 assembleDebug:
   stage: build
   script:
-    - ./src/PlantPal/gradlew assembleDebug
+    - ./gradlew assembleDebug
   artifacts:
     paths:
       - app/build/outputs/
@@ -48,4 +51,4 @@ assembleDebug:
 debugTests:
   stage: test
   script:
-    - ./src/PlantPal/gradlew -Pci --console=plain :app:testDebug
+    - ./gradlew -Pci --console=plain :app:testDebug
