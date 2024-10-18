@@ -27,6 +27,13 @@ before_script:
   # check sdk version
   - sdkmanager --version
 
+  # Accept licesnses
+  - yes | sdkmanager --licenses || true
+  - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
+  - sdkmanager "platform-tools"
+  - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
+
+
   # # Download and install Android SDK Tools
   # - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
   # - unzip -d android-sdk-linux android-sdk.zip
@@ -46,9 +53,9 @@ before_script:
   - chmod +x ./gradlew
 
   # Temporarily disable checking for EPIPE error and accept all licenses
-  - set +o pipefail
-  - yes | android-sdk-linux/tools/bin/sdkmanager --licenses
-  - set -o pipefail
+  # - set +o pipefail
+  # - yes | android-sdk-linux/tools/bin/sdkmanager --licenses
+  # - set -o pipefail
 
 stages:
   - build
