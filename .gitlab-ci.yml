@@ -15,6 +15,9 @@ before_script:
   - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
   - unzip -d android-sdk-linux android-sdk.zip
 
+  # Move cmdline-tools to the correct location
+  - mv android-sdk-linux/cmdline-tools android-sdk-linux/cmdline-tools/latest
+
   # Install Android SDK platform and platform-tools
   - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" >/dev/null
   - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platform-tools" >/dev/null
