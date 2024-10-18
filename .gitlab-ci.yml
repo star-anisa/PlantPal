@@ -21,7 +21,7 @@ before_script:
   - export PATH=$PATH:$PWD/android-sdk-linux/platform-tools/
   
   # Make Gradle wrapper executable
-  - chmod +x ./gradlew
+  - chmod +x ./src/PlantPal/gradlew
 
   # Temporarily disable checking for EPIPE error and accept all licenses
   - set +o pipefail
@@ -35,12 +35,12 @@ stages:
 lintDebug:
   stage: build
   script:
-    - ./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
+    - ./src/PlantPal/gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
 
 assembleDebug:
   stage: build
   script:
-    - ./gradlew assembleDebug
+    - ./src/PlantPal/gradlew assembleDebug
   artifacts:
     paths:
       - app/build/outputs/
@@ -48,4 +48,4 @@ assembleDebug:
 debugTests:
   stage: test
   script:
-    - ./gradlew -Pci --console=plain :app:testDebug
+    - ./src/PlantPal/gradlew -Pci --console=plain :app:testDebug
