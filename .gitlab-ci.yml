@@ -8,7 +8,10 @@ before_script:
   - apt-get --quiet update --yes
   - apt-get --quiet install --yes wget tar unzip lib32stdc++6 lib32z1
 
-  # Download and install Android SDK Platform Tools
+  # Install JAXB dependencies for Java 11 (required for Android SDK Tools)
+  - apt-get --quiet install --yes libjaxb-api-java libjaxb-java libjaxb1-java
+
+  # Download and install Android SDK Tools
   - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/sdk-tools-linux-4333796.zip
   - unzip -d android-sdk-linux android-sdk.zip
 
@@ -43,7 +46,7 @@ assembleDebug:
     - ./gradlew assembleDebug
   artifacts:
     paths:
-    - app/build/outputs/
+      - app/build/outputs/
 
 debugTests:
   stage: test
