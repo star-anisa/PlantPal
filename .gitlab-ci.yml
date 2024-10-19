@@ -1,3 +1,5 @@
+# Reference material : https://about.gitlab.com/blog/2018/10/24/setting-up-gitlab-ci-for-android-projects/ and https://medium.com/@Ahmad-Bhatti/build-ci-cd-pipeline-for-android-with-gitlab-ab4aa2aa4fe5
+
 image: openjdk:17-jdk-slim
 
 variables:
@@ -30,34 +32,14 @@ before_script:
 
   # Accept licesnses
   - yes | sdkmanager --licenses || true
+
   - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
   - sdkmanager "platform-tools"
-  # - sdkmanager --list | grep "build-tools;"
   - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
 
-
-  # # Download and install Android SDK Tools
-  # - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-  # - unzip -d android-sdk-linux android-sdk.zip
-
-  # # Move cmdline-tools to the correct location
-  # - cp -r android-sdk-linux/cmdline-tools android-sdk-linux/cmdline-tools/latest
-
-  # # Install Android SDK platform and platform-tools
-  # - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" >/dev/null
-  # - echo y | android-sdk-linux/cmdline-tools/bin/sdkmanager "platform-tools" >/dev/null
-
-  # # Set environment variables for Android SDK
-  # - export ANDROID_HOME=$PWD/android-sdk-linux
-  # - export PATH=$PATH:$PWD/android-sdk-linux/platform-tools/
   
   # Make Gradle wrapper executable
   - chmod +x ./gradlew
-
-  # Temporarily disable checking for EPIPE error and accept all licenses
-  # - set +o pipefail
-  # - yes | android-sdk-linux/tools/bin/sdkmanager --licenses
-  # - set -o pipefail
 
 stages:
   - build
@@ -71,7 +53,6 @@ lintDebug:
 assembleDebug:
   stage: build
   script:
-    - pwd
     - ./gradlew assembleDebug
   artifacts:
     paths:
