@@ -71,6 +71,7 @@ lintDebug:
 assembleDebug:
   stage: build
   script:
+    - pwd
     - ./gradlew assembleDebug
   artifacts:
     paths:
