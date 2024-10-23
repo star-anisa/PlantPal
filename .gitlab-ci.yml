@@ -56,7 +56,7 @@ assembleDebug:
     - ./gradlew assembleDebug
   artifacts:
     paths:
-      - app/build/outputs/
+      - ../../build/outputs/
 
 debugTests:
   stage: test
