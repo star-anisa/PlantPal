@@ -1,32 +1,45 @@
-image: openjdk:8-jdk
+# Reference material : https://about.gitlab.com/blog/2018/10/24/setting-up-gitlab-ci-for-android-projects/ and https://medium.com/@Ahmad-Bhatti/build-ci-cd-pipeline-for-android-with-gitlab-ab4aa2aa4fe5
+
+image: openjdk:17-jdk-slim
 
 variables:
   ANDROID_COMPILE_SDK: "34"
+  ANDROID_BUILD_TOOLS: "34.0.0"
 
 before_script:
+  # Change working directory
+  - cd src/PlantPal
+
   # Install required packages
   - apt-get --quiet update --yes
   - apt-get --quiet install --yes wget tar unzip lib32stdc++6 lib32z1
 
-  # Download and install Android SDK Tools
-  - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/sdk-tools-linux-4333796.zip
-  - unzip -d android-sdk-linux android-sdk.zip
+  # Setup path as ANDROID_HOME for moving/exporting the downloaded sdk into it
+  - export ANDROID_HOME="${PWD}/android-home"
+  - mkdir $ANDROID_HOME
+  - wget --output-document=$ANDROID_HOME/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+  - pushd $ANDROID_HOME
+  - unzip -d cmdline-tools cmdline-tools.zip
+  - pushd cmdline-tools
 
-  # Install Android SDK platform and platform-tools
-  - echo y | android-sdk-linux/tools/bin/sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" >/dev/null
-  - echo y | android-sdk-linux/tools/bin/sdkmanager "platform-tools" >/dev/null
+  - mv cmdline-tools tools || true
+  - popd
+  - popd
+  - export PATH=$PATH:${ANDROID_HOME}/cmdline-tools/tools/bin/
 
-  # Set environment variables for Android SDK
-  - export ANDROID_HOME=$PWD/android-sdk-linux
-  - export PATH=$PATH:$PWD/android-sdk-linux/platform-tools/
+  # check sdk version
+  - sdkmanager --version
+
+  # Accept licesnses
+  - yes | sdkmanager --licenses || true
+
+  - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
+  - sdkmanager "platform-tools"
+  - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
+
   
   # Make Gradle wrapper executable
-  - chmod +x ./src/PlantPal/gradlew
-
-  # Temporarily disable checking for EPIPE error and accept all licenses
-  - set +o pipefail
-  - yes | android-sdk-linux/tools/bin/sdkmanager --licenses
-  - set -o pipefail
+  - chmod +x ./gradlew
 
 stages:
   - build
@@ -35,17 +48,17 @@ stages:
 lintDebug:
   stage: build
   script:
-    - ./src/PlantPal/gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
+    - ./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
 
 assembleDebug:
   stage: build
   script:
-    - ./src/PlantPal/gradlew assembleDebug
+    - ./gradlew assembleDebug
   artifacts:
     paths:
-      - app/build/outputs/
+      - ./app/build/outputs/
 
 debugTests:
   stage: test
   script:
-    - ./src/PlantPal/gradlew -Pci --console=plain :app:testDebug
+    - ./gradlew -Pci --console=plain :app:testDebug
