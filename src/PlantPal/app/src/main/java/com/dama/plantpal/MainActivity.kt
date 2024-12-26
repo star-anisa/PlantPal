@@ -23,12 +23,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performRegistration() {
-        val name = findViewById<EditText>(R.id.editName).text.toString().trim()
         val email = findViewById<EditText>(R.id.editEmail).text.toString().trim()
         val password = findViewById<EditText>(R.id.editTextPassword).text.toString().trim()
         val passwordConfirm = findViewById<EditText>(R.id.editTextPassword2).text.toString().trim()
 
-        if (name.isEmpty() || email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty()) {
+        if (email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty()) {
             Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show()
             return
         }
