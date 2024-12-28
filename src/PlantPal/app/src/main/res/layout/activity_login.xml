@@ -39,25 +39,25 @@
         android:ems="10"
         android:inputType="textPassword"
         android:hint="Password"
-        app:layout_constraintBottom_toTopOf="@+id/NewUser"
-        app:layout_constraintEnd_toEndOf="@+id/LoginButton"
+        app:layout_constraintBottom_toTopOf="@+id/newUser"
+        app:layout_constraintEnd_toEndOf="@+id/buttonLogin"
         app:layout_constraintHorizontal_bias="0.495"
-        app:layout_constraintStart_toStartOf="@+id/LoginButton" />
+        app:layout_constraintStart_toStartOf="@+id/buttonLogin" />
 
     <Button
-        android:id="@+id/LoginButton"
+        android:id="@+id/buttonLogin"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Login"
-        app:layout_constraintBottom_toTopOf="@+id/NewUser"
-        app:layout_constraintEnd_toEndOf="@+id/NewUser"
+        app:layout_constraintBottom_toTopOf="@+id/newUser"
+        app:layout_constraintEnd_toEndOf="@+id/newUser"
         app:layout_constraintHorizontal_bias="0.48"
-        app:layout_constraintStart_toStartOf="@+id/NewUser"
+        app:layout_constraintStart_toStartOf="@+id/newUser"
         app:layout_constraintTop_toBottomOf="@+id/editTextPassword"
         app:layout_constraintVertical_bias="0.722" />
 
     <TextView
-        android:id="@+id/NewUser"
+        android:id="@+id/newUser"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="212dp"
