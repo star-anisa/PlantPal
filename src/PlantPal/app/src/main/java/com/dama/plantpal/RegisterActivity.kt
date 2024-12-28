@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 
@@ -20,6 +21,10 @@ class RegisterActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.buttonRegister).setOnClickListener {
             performRegistration()
+        }
+        findViewById<TextView>(R.id.oldUser).setOnClickListener {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
         }
     }
 
