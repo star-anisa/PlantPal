@@ -61,17 +61,13 @@ class NDVICameraActivity : AppCompatActivity() {
     private fun processImage(uri: Uri) {
         val bitmap = loadBitmapFromUri(uri)
         bitmap?.let {
-            // Display the original image
             captureImage.setImageBitmap(it)
 
-            // Process the image to apply the VARI effect
             val pixelData = extractPixelData(it)
             val newBitmap = applyVARIPigmentation(it, pixelData)
 
-            // Display the processed image
             processedImage.setImageBitmap(newBitmap)
 
-            // Calculate and display the average VARI value
             val averageVARI = calculateVARI(pixelData)
             VARIView.text = String.format("VARI: %.2f", averageVARI)
 
