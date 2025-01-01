@@ -16,8 +16,8 @@ import java.io.File
 class NDVICameraActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
+    private lateinit var processedImage: ImageView
     private lateinit var captureImageURL: Uri
-    private lateinit var falseNDVIView: TextView
     private lateinit var VARIView: TextView
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) {
@@ -38,7 +38,7 @@ class NDVICameraActivity : AppCompatActivity() {
 
         captureImageURL = createImageUri()
         captureImage = findViewById(R.id.cameraView)
-        falseNDVIView = findViewById(R.id.falseNDVIView)
+        processedImage = findViewById(R.id.processedView)
         VARIView = findViewById(R.id.VARIView)
 
         val buttonTakePicture = findViewById<Button>(R.id.takePicture)
@@ -61,14 +61,24 @@ class NDVICameraActivity : AppCompatActivity() {
     private fun processImage(uri: Uri) {
         val bitmap = loadBitmapFromUri(uri)
         bitmap?.let {
+            // Display the original image
+            captureImage.setImageBitmap(it)
+
+            // Process the image to apply the VARI effect
             val pixelData = extractPixelData(it)
             val newBitmap = applyVARIPigmentation(it, pixelData)
-            captureImage.setImageBitmap(newBitmap)
+
+            // Display the processed image
+            processedImage.setImageBitmap(newBitmap)
+
+            // Calculate and display the average VARI value
             val averageVARI = calculateVARI(pixelData)
             VARIView.text = String.format("VARI: %.2f", averageVARI)
-            it.recycle()
+
+
         }
     }
+
 
     private fun loadBitmapFromUri(uri: Uri): Bitmap? {
         return try {
