@@ -1,6 +1,7 @@
 package com.dama.plantpal
-
 import android.graphics.Bitmap
+import com.dama.plantpal.R
+
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
@@ -12,7 +13,6 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import java.io.File
-
 class NDVICameraActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
@@ -61,20 +61,26 @@ class NDVICameraActivity : AppCompatActivity() {
     private fun processImage(uri: Uri) {
         val bitmap = loadBitmapFromUri(uri)
         bitmap?.let {
-            captureImage.setImageBitmap(it)
+            val contrastedBitmap = applyContrastStretch(it) // Apply contrast stretch
 
-            val pixelData = extractPixelData(it)
-            val newBitmap = applyVARIPigmentation(it, pixelData)
+            captureImage.setImageBitmap(contrastedBitmap)
 
-            processedImage.setImageBitmap(newBitmap)
+            // Extract pixel data for VARI calculation
+            val pixelData = extractPixelData(contrastedBitmap)
 
+            // Apply VARI thresholding (gray for low VARI pixels)
+            val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
+
+            processedImage.setImageBitmap(finalBitmap)
+
+            // Recalculate the VARI after modifying the image
+            val finalPixelData = extractPixelData(finalBitmap)
             val averageVARI = calculateVARI(pixelData)
-            VARIView.text = String.format("VARI: %.2f", averageVARI)
 
-
+            // Display the final VARI value
+            VARIView.text = String.format("Final VARI: %.2f", averageVARI)
         }
     }
-
 
     private fun loadBitmapFromUri(uri: Uri): Bitmap? {
         return try {
@@ -82,11 +88,9 @@ class NDVICameraActivity : AppCompatActivity() {
                 val options = BitmapFactory.Options()
                 options.inJustDecodeBounds = true
                 BitmapFactory.decodeStream(inputStream, null, options)
-
                 options.inSampleSize = calculateInSampleSize(options, 800, 800)
                 options.inJustDecodeBounds = false
                 inputStream.close()
-
                 contentResolver.openInputStream(uri)?.use {
                     BitmapFactory.decodeStream(it, null, options)
                 }
@@ -97,28 +101,42 @@ class NDVICameraActivity : AppCompatActivity() {
         }
     }
 
-    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-        val height = options.outHeight
-        val width = options.outWidth
-        var inSampleSize = 1
-
-        if (height > reqHeight || width > reqWidth) {
-            val halfHeight = height / 2
-            val halfWidth = width / 2
-
-            while ((halfHeight / inSampleSize) > reqHeight && (halfWidth / inSampleSize) > reqWidth) {
-                inSampleSize *= 2
-            }
+    private fun applyContrastStretch(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val contrastedBitmap = Bitmap.createBitmap(width, height, bitmap.config)
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val intensities = pixels.map { Color.red(it) }
+        val inMin = intensities.percentile(5)
+        val inMax = intensities.percentile(95)
+        val outMin = 0
+        val outMax = 255
+        val stretchedPixels = pixels.map { pixel ->
+            val r = stretch(Color.red(pixel), inMin, inMax, outMin, outMax)
+            val g = stretch(Color.green(pixel), inMin, inMax, outMin, outMax)
+            val b = stretch(Color.blue(pixel), inMin, inMax, outMin, outMax)
+            Color.rgb(r, g, b)
         }
+        contrastedBitmap.setPixels(stretchedPixels.toIntArray(), 0, width, 0, 0, width, height)
+        return contrastedBitmap
+    }
 
-        return inSampleSize
+    private fun List<Int>.percentile(percentile: Int): Int {
+        val sorted = this.sorted()
+        val index = (percentile / 100.0 * sorted.size).toInt().coerceIn(0, sorted.size - 1)
+        return sorted[index]
+    }
+
+    private fun stretch(value: Int, inMin: Int, inMax: Int, outMin: Int, outMax: Int): Int {
+        return ((value - inMin).toFloat() / (inMax - inMin) * (outMax - outMin) + outMin).toInt()
+            .coerceIn(outMin, outMax)
     }
 
     private fun extractPixelData(bitmap: Bitmap): List<Pixel> {
         val width = bitmap.width
         val height = bitmap.height
         val pixelData = mutableListOf<Pixel>()
-
         for (y in 0 until height) {
             for (x in 0 until width) {
                 val pixel = bitmap.getPixel(x, y)
@@ -128,11 +146,10 @@ class NDVICameraActivity : AppCompatActivity() {
                 pixelData.add(Pixel(red, green, blue))
             }
         }
-
         return pixelData
     }
 
-    private fun applyVARIPigmentation(bitmap: Bitmap, pixelData: List<Pixel>): Bitmap {
+    private fun applyVARIThresholding(bitmap: Bitmap, pixelData: List<Pixel>): Bitmap {
         val width = bitmap.width
         val height = bitmap.height
         val newBitmap = Bitmap.createBitmap(width, height, bitmap.config)
@@ -141,10 +158,10 @@ class NDVICameraActivity : AppCompatActivity() {
             for (x in 0 until width) {
                 val pixel = pixelData[y * width + x]
                 val vari = calculateVARIForPixel(pixel)
-                val color = when {
-                    vari > 0.1 -> Color.rgb(0, 255, 0)
-                    vari < 0 -> Color.rgb(139, 69, 19)
-                    else -> Color.rgb(255, 255, 0)
+                val color = if (vari < 0.1) {
+                    Color.BLACK // Color gray for low VARI pixels
+                } else {
+                    bitmap.getPixel(x, y) // Keep the original color for high VARI pixels
                 }
                 newBitmap.setPixel(x, y, color)
             }
@@ -157,7 +174,6 @@ class NDVICameraActivity : AppCompatActivity() {
         val red = pixel.red
         val green = pixel.green
         val blue = pixel.blue
-
         val denominator = (green + red - blue)
         return if (denominator != 0) {
             (green - red).toFloat() / denominator
@@ -165,19 +181,101 @@ class NDVICameraActivity : AppCompatActivity() {
             0f
         }
     }
+    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
+        val height = options.outHeight
+        val width = options.outWidth
+        var inSampleSize = 1
+        if (height > reqHeight || width > reqWidth) {
+            val halfHeight = height / 2
+            val halfWidth = width / 2
+            while ((halfHeight / inSampleSize) > reqHeight && (halfWidth / inSampleSize) > reqWidth) {
+                inSampleSize *= 2
+            }
+        }
+        return inSampleSize
+    }
+
 
     private fun calculateVARI(pixelData: List<Pixel>): Float {
         var totalVARI = 0f
         var pixelCount = 0
-
         for (pixel in pixelData) {
             val vari = calculateVARIForPixel(pixel)
             totalVARI += vari
             pixelCount++
         }
-
         return if (pixelCount > 0) totalVARI / pixelCount else 0f
     }
 
+    private fun applyWhiteBalance(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val balancedBitmap = Bitmap.createBitmap(width, height, bitmap.config)
+
+        val redBalance = 1.2f // Example red channel balance factor (adjust accordingly)
+        val greenBalance = 1.0f // Green channel balance factor (typically 1.0)
+        val blueBalance = 0.9f // Blue channel balance factor (adjust accordingly)
+
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val pixel = bitmap.getPixel(x, y)
+                var r = Color.red(pixel)
+                var g = Color.green(pixel)
+                var b = Color.blue(pixel)
+
+                // Apply white balance adjustment
+                r = (r * redBalance).toInt().coerceIn(0, 255)
+                g = (g * greenBalance).toInt().coerceIn(0, 255)
+                b = (b * blueBalance).toInt().coerceIn(0, 255)
+
+                // Set the balanced pixel
+                balancedBitmap.setPixel(x, y, Color.rgb(r, g, b))
+            }
+        }
+
+        return balancedBitmap
+    }
+
+
+    private fun applyNoiseReduction(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val reducedBitmap = Bitmap.createBitmap(width, height, bitmap.config)
+
+        // Apply a simple box blur (average filter) to reduce noise
+        val kernelSize = 3 // Use a 3x3 kernel for averaging
+        val offset = kernelSize / 2
+
+        for (y in offset until height - offset) {
+            for (x in offset until width - offset) {
+                var r = 0
+                var g = 0
+                var b = 0
+
+                // Sum all pixels in the kernel (3x3 box)
+                for (ky in -offset..offset) {
+                    for (kx in -offset..offset) {
+                        val pixel = bitmap.getPixel(x + kx, y + ky)
+                        r += Color.red(pixel)
+                        g += Color.green(pixel)
+                        b += Color.blue(pixel)
+                    }
+                }
+
+                // Average the RGB values and set the new pixel
+                val numPixels = kernelSize * kernelSize
+                r /= numPixels
+                g /= numPixels
+                b /= numPixels
+
+                reducedBitmap.setPixel(x, y, Color.rgb(r, g, b))
+            }
+        }
+
+        return reducedBitmap
+    }
+
+
     data class Pixel(val red: Int, val green: Int, val blue: Int)
 }
+
