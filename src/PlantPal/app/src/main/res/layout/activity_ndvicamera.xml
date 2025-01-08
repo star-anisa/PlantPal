@@ -63,4 +63,34 @@
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="@+id/takePicture" />
 
+    <TextView
+        android:id="@+id/MPRIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="MPRI"
+        app:layout_constraintEnd_toEndOf="@+id/galleryImage"
+        app:layout_constraintStart_toStartOf="@+id/galleryImage"
+        app:layout_constraintTop_toBottomOf="@+id/galleryImage" />
+
+    <TextView
+        android:id="@+id/GLIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:text="GLI"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@+id/VARIView"
+        app:layout_constraintHorizontal_bias="0.525"
+        app:layout_constraintStart_toStartOf="@+id/VARIView" />
+
+    <TextView
+        android:id="@+id/TGIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="39dp"
+        android:text="TGI"
+        app:layout_constraintEnd_toEndOf="@+id/GLIView"
+        app:layout_constraintStart_toStartOf="@+id/GLIView"
+        app:layout_constraintTop_toTopOf="@+id/VARIView" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

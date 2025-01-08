@@ -19,6 +19,9 @@ class NDVICameraActivity : AppCompatActivity() {
     private lateinit var processedImage: ImageView
     private lateinit var captureImageURL: Uri
     private lateinit var VARIView: TextView
+    private lateinit var MPRIView: TextView
+    private lateinit var TGIView: TextView
+    private lateinit var GLIView: TextView
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) {
         if (it) {
@@ -40,6 +43,9 @@ class NDVICameraActivity : AppCompatActivity() {
         captureImage = findViewById(R.id.cameraView)
         processedImage = findViewById(R.id.processedView)
         VARIView = findViewById(R.id.VARIView)
+        MPRIView = findViewById(R.id.MPRIView)
+        TGIView = findViewById(R.id.TGIView)
+        GLIView = findViewById(R.id.GLIView)
 
         val buttonTakePicture = findViewById<Button>(R.id.takePicture)
         val buttonChooseFromGallery = findViewById<Button>(R.id.galleryImage)
@@ -61,24 +67,26 @@ class NDVICameraActivity : AppCompatActivity() {
     private fun processImage(uri: Uri) {
         val bitmap = loadBitmapFromUri(uri)
         bitmap?.let {
-            val contrastedBitmap = applyContrastStretch(it) // Apply contrast stretch
+            val contrastedBitmap = applyContrastStretch(it)
 
             captureImage.setImageBitmap(contrastedBitmap)
 
-            // Extract pixel data for VARI calculation
             val pixelData = extractPixelData(contrastedBitmap)
 
-            // Apply VARI thresholding (gray for low VARI pixels)
             val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
 
             processedImage.setImageBitmap(finalBitmap)
 
-            // Recalculate the VARI after modifying the image
             val finalPixelData = extractPixelData(finalBitmap)
             val averageVARI = calculateVARI(pixelData)
+            val averageMPRI = calculateMPRI(pixelData)
+            val averageGLI = calculateGLI(pixelData)
+            val averageTGI = calculateTGI(pixelData)
 
-            // Display the final VARI value
             VARIView.text = String.format("Final VARI: %.2f", averageVARI)
+            MPRIView.text = String.format("Final MPRI: %.2f", averageMPRI)
+            GLIView.text = String.format("Final GLI: %.2f", averageGLI)
+            TGIView.text = String.format("Final TGI: %.2f", averageTGI)
         }
     }
 
@@ -159,9 +167,9 @@ class NDVICameraActivity : AppCompatActivity() {
                 val pixel = pixelData[y * width + x]
                 val vari = calculateVARIForPixel(pixel)
                 val color = if (vari < 0.1) {
-                    Color.BLACK // Color gray for low VARI pixels
+                    Color.BLACK
                 } else {
-                    bitmap.getPixel(x, y) // Keep the original color for high VARI pixels
+                    bitmap.getPixel(x, y)
                 }
                 newBitmap.setPixel(x, y, color)
             }
@@ -206,15 +214,67 @@ class NDVICameraActivity : AppCompatActivity() {
         }
         return if (pixelCount > 0) totalVARI / pixelCount else 0f
     }
+    private fun calculateMPRI(pixelData: List<Pixel>): Float {
+        var totalMPRI = 0f
+        var pixelCount = 0
+        for (pixel in pixelData) {
+            val green = pixel.green.toFloat()
+            val red = pixel.red.toFloat()
+            val denominator = green + red
+            val mpri = if (denominator != 0f) {
+                (green - red) / denominator
+            } else {
+                0f
+            }
+            totalMPRI += mpri
+            pixelCount++
+        }
+        return if (pixelCount > 0) totalMPRI / pixelCount else 0f
+    }
+
+    private fun calculateGLI(pixelData: List<Pixel>): Float {
+        var totalGLI = 0f
+        var pixelCount = 0
+        for (pixel in pixelData) {
+            val green = pixel.green.toFloat()
+            val red = pixel.red.toFloat()
+            val blue = pixel.blue.toFloat()
+            val numerator = (2 * green) - (red - blue)
+            val denominator = (2 * green) + (red + blue)
+            val gli = if (denominator != 0f) {
+                numerator / denominator
+            } else {
+                0f
+            }
+            totalGLI += gli
+            pixelCount++
+        }
+        return if (pixelCount > 0) totalGLI / pixelCount else 0f
+    }
+
+    private fun calculateTGI(pixelData: List<Pixel>): Float {
+        var totalTGI = 0f
+        var pixelCount = 0
+        for (pixel in pixelData) {
+            val green = pixel.green.toFloat()
+            val red = pixel.red.toFloat()
+            val blue = pixel.blue.toFloat()
+            val tgi = ((green - 0.39f) * (red - 0.61f))* blue // Use `f` for literals
+            totalTGI += tgi
+            pixelCount++
+        }
+        return if (pixelCount > 0) totalTGI / pixelCount else 0f
+    }
+
 
     private fun applyWhiteBalance(bitmap: Bitmap): Bitmap {
         val width = bitmap.width
         val height = bitmap.height
         val balancedBitmap = Bitmap.createBitmap(width, height, bitmap.config)
 
-        val redBalance = 1.2f // Example red channel balance factor (adjust accordingly)
-        val greenBalance = 1.0f // Green channel balance factor (typically 1.0)
-        val blueBalance = 0.9f // Blue channel balance factor (adjust accordingly)
+        val redBalance = 1.2f
+        val greenBalance = 1.0f
+        val blueBalance = 0.9f
 
         for (y in 0 until height) {
             for (x in 0 until width) {
@@ -223,12 +283,10 @@ class NDVICameraActivity : AppCompatActivity() {
                 var g = Color.green(pixel)
                 var b = Color.blue(pixel)
 
-                // Apply white balance adjustment
                 r = (r * redBalance).toInt().coerceIn(0, 255)
                 g = (g * greenBalance).toInt().coerceIn(0, 255)
                 b = (b * blueBalance).toInt().coerceIn(0, 255)
 
-                // Set the balanced pixel
                 balancedBitmap.setPixel(x, y, Color.rgb(r, g, b))
             }
         }
@@ -242,8 +300,8 @@ class NDVICameraActivity : AppCompatActivity() {
         val height = bitmap.height
         val reducedBitmap = Bitmap.createBitmap(width, height, bitmap.config)
 
-        // Apply a simple box blur (average filter) to reduce noise
-        val kernelSize = 3 // Use a 3x3 kernel for averaging
+
+        val kernelSize = 3
         val offset = kernelSize / 2
 
         for (y in offset until height - offset) {
@@ -252,7 +310,6 @@ class NDVICameraActivity : AppCompatActivity() {
                 var g = 0
                 var b = 0
 
-                // Sum all pixels in the kernel (3x3 box)
                 for (ky in -offset..offset) {
                     for (kx in -offset..offset) {
                         val pixel = bitmap.getPixel(x + kx, y + ky)
@@ -262,7 +319,6 @@ class NDVICameraActivity : AppCompatActivity() {
                     }
                 }
 
-                // Average the RGB values and set the new pixel
                 val numPixels = kernelSize * kernelSize
                 r /= numPixels
                 g /= numPixels
