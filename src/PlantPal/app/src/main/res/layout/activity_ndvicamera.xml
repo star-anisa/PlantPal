@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".NDVICameraActivity">
+
+    <ImageView
+        android:id="@+id/processedView"
+        android:layout_width="298dp"
+        android:layout_height="220dp"
+        app:layout_constraintBottom_toTopOf="@+id/takePicture"
+        app:layout_constraintEnd_toEndOf="@+id/takePicture"
+        app:layout_constraintHorizontal_bias="0.505"
+        app:layout_constraintStart_toStartOf="@+id/takePicture"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.899"
+        tools:srcCompat="@tools:sample/avatars" />
+
+    <Button
+        android:id="@+id/takePicture"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="144dp"
+        android:text="Take Picture"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <ImageView
+        android:id="@+id/cameraView"
+        android:layout_width="298dp"
+        android:layout_height="220dp"
+        app:layout_constraintBottom_toTopOf="@+id/takePicture"
+        app:layout_constraintEnd_toEndOf="@+id/takePicture"
+        app:layout_constraintHorizontal_bias="0.502"
+        app:layout_constraintStart_toStartOf="@+id/takePicture"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.189"
+        tools:srcCompat="@tools:sample/avatars" />
+
+    <TextView
+        android:id="@+id/VARIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="VARI Value"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@+id/takePicture"
+        app:layout_constraintHorizontal_bias="0.485"
+        app:layout_constraintStart_toStartOf="@+id/takePicture"
+        app:layout_constraintTop_toBottomOf="@+id/takePicture"
+        app:layout_constraintVertical_bias="0.64" />
+
+    <Button
+        android:id="@+id/galleryImage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp"
+        android:text="From Gallery"
+        app:layout_constraintBottom_toTopOf="@+id/VARIView"
+        app:layout_constraintEnd_toEndOf="@+id/takePicture"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="@+id/takePicture" />
+
+    <TextView
+        android:id="@+id/MPRIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="MPRI"
+        app:layout_constraintEnd_toEndOf="@+id/galleryImage"
+        app:layout_constraintStart_toStartOf="@+id/galleryImage"
+        app:layout_constraintTop_toBottomOf="@+id/galleryImage" />
+
+    <TextView
+        android:id="@+id/GLIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:text="GLI"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@+id/VARIView"
+        app:layout_constraintHorizontal_bias="0.525"
+        app:layout_constraintStart_toStartOf="@+id/VARIView" />
+
+    <TextView
+        android:id="@+id/TGIView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="39dp"
+        android:text="TGI"
+        app:layout_constraintEnd_toEndOf="@+id/GLIView"
+        app:layout_constraintStart_toStartOf="@+id/GLIView"
+        app:layout_constraintTop_toTopOf="@+id/VARIView" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
