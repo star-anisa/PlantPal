@@ -71,17 +71,19 @@ class NDVICameraActivity : AppCompatActivity() {
 
             captureImage.setImageBitmap(contrastedBitmap)
 
-            val pixelData = extractPixelData(contrastedBitmap)
 
+            val pixelData = extractPixelData(contrastedBitmap)
             val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
+
+
 
             processedImage.setImageBitmap(finalBitmap)
 
             val finalPixelData = extractPixelData(finalBitmap)
-            val averageVARI = calculateVARI(pixelData)
-            val averageMPRI = calculateMPRI(pixelData)
-            val averageGLI = calculateGLI(pixelData)
-            val averageTGI = calculateTGI(pixelData)
+            val averageVARI = calculateVARI(finalPixelData)
+            val averageMPRI = calculateMPRI(finalPixelData)
+            val averageGLI = calculateGLI(finalPixelData)
+            val averageTGI = calculateTGI(finalPixelData)
 
             VARIView.text = String.format("Final VARI: %.2f", averageVARI)
             MPRIView.text = String.format("Final MPRI: %.2f", averageMPRI)
