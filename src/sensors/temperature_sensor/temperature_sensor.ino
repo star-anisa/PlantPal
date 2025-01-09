@@ -1,21 +1,32 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <WiFi.h>
-#include <Firebase_ESP_Client.h>
-#include "addons/TokenHelper.h"
-#include "addons/RTDBHelper.h"
+#include <WiFiClientSecure.h>
+#include <FirebaseClient.h>
+// #include "addons/TokenHelper.h"
+// #include "addons/RTDBHelper.h"
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
 #define ONE_WIRE_BUS 4
 OneWire oneWire(ONE_WIRE_BUS);
 DallasTemperature sensors(&oneWire);
 
-FirebaseData fbdo;
-FirebaseAuth auth;
-FirebaseConfig config;
+WiFiClientSecure ssl;
+DefaultNetwork network;
+AsyncClientClass client(ssl, getNetwork(network));
+
+FirebaseApp app;
+RealtimeDatabase Database;
+AsyncResult result;
+NoAuth noAuth;
 
 unsigned long sendDataPrevMilis = 0;
 bool signupOK = false;
+
+void printError(int code, const String &msg)
+{
+    Firebase.printf("Error, msg: %s, code: %d\n", msg.c_str(), code);
+}
 
 void setup() {
   Serial.begin(115200);
@@ -29,35 +40,46 @@ void setup() {
   Serial.print("Connected with IP: ");
   Serial.println(WiFi.localIP());
   Serial.println();
-  
-  config.api_key = API_KEY;
-  config.database_url = DATABASE_URL;
-  if(Firebase.signUp(&config, &auth, USER_EMAIL, USER_PASSWORD)){ // empty string is for anonymous user sign up, every time esp connects, it will create a new anonymous user (TODO figure out a way to get this auth working on a per user basis in app)
-    Serial.println("signUp OK");
-    signupOK = true;
-  } else {
-    Serial.printf("%s\n", config.signer.signupError.message.c_str());
-  }
 
-  config.token_status_callback = tokenStatusCallback;
-  Firebase.begin(&config, &auth);
-  Firebase.reconnectWiFi(true);
+  Firebase.printf("Firebase Client v%s\n", FIREBASE_CLIENT_VERSION);
+
+  ssl.setInsecure();
+
+  // Initialize the authentication handler.
+  initializeApp(client, app, getAuth(noAuth));
+
+  // Binding the authentication handler with your Database class object.
+  app.getApp<RealtimeDatabase>(Database);
+
+  // Set your database URL
+  Database.url(DATABASE_URL);
+
+  // In sync functions, we have to set the operating result for the client that works with the function.
+  client.setAsyncResult(result);
+
+  Serial.print("Set int... ");
+  bool status = Database.set<int>(client, "/test/int", 12345);
+  if (status)
+    Serial.println("ok");
+  else
+    printError(client.lastError().code(), client.lastError().message());
+
   sensors.begin();
 }
 
 void loop() {
-  if(Firebase.ready() && signupOK && (millis() - sendDataPrevMilis > 5000 || sendDataPrevMilis == 0)){
+  if(app.ready() && (millis() - sendDataPrevMilis > 5000 || sendDataPrevMilis == 0)){
     sendDataPrevMilis = millis();
     sensors.requestTemperatures();
   // Get the temperature in Celsius
     float temperatureC = sensors.getTempCByIndex(0);
 
     if (temperatureC != DEVICE_DISCONNECTED_C) {
-      if(Firebase.RTDB.setFloat(&fbdo, "Sensors/temperatureData", temperatureC)){
+      if(Database.set<float>(client, "Sensors/temperatureData", temperatureC)){
         Serial.print("Temperature: "); Serial.print(temperatureC); Serial.print(" °C");
-        Serial.println("- successfully stored to " + fbdo.dataPath() + " (" + fbdo.dataType() + ")");
+        Serial.println("- successfully stored");
       } else {
-        Serial.println("FAILED: " + fbdo.errorReason());
+        Serial.println("FAILED: ");
       }
     } else {
       Serial.println("Error: Sensor not found!");
