@@ -93,4 +93,15 @@
         app:layout_constraintStart_toStartOf="@+id/GLIView"
         app:layout_constraintTop_toTopOf="@+id/VARIView" />
 
+    <Button
+        android:id="@+id/navigate_to_sensor_data"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Display sensor data"
+        app:layout_constraintBottom_toTopOf="@+id/processedView"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.05" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>
