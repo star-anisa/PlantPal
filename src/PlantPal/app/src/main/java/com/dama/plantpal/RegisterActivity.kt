@@ -11,7 +11,8 @@ import com.google.firebase.auth.FirebaseAuth
 
 class RegisterActivity : AppCompatActivity() {
 
-    private lateinit var auth: FirebaseAuth
+    lateinit var auth: FirebaseAuth
+    var toastMessage = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,32 +29,36 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
 
-    private fun performRegistration() {
+    fun performRegistration() {
         val email = findViewById<EditText>(R.id.editEmail).text.toString().trim()
         val password = findViewById<EditText>(R.id.editTextPassword).text.toString().trim()
         val passwordConfirm = findViewById<EditText>(R.id.editTextPassword2).text.toString().trim()
 
         if (email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty()) {
-            Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show()
-            return
+            toastMessage = "Please fill in all fields"
+            Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
+
         }
 
         if (password != passwordConfirm) {
-            Toast.makeText(this, "Passwords do not match. Please try again.", Toast.LENGTH_LONG).show()
-            return
+            toastMessage = "Passwords do not match. Please try again."
+            Toast.makeText(this, toastMessage, Toast.LENGTH_LONG).show()
         }
 
         auth.createUserWithEmailAndPassword(email, password)
             .addOnCompleteListener(this) { task ->
                 if (task.isSuccessful) {
-                    Toast.makeText(this, "Registration successful!", Toast.LENGTH_SHORT).show()
+                    toastMessage = "Registration successful!"
+                    Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
                     startActivity(Intent(this, LoginActivity::class.java))
                     finish()
                 } else {
                     val errorMessage = task.exception?.message ?: "Unknown error occurred"
-                    Toast.makeText(this, "Registration failed: $errorMessage", Toast.LENGTH_SHORT).show()
+                    toastMessage = "Registration failed: $errorMessage"
+                    Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
                 }
             }
+
     }
 }
 
