@@ -1,8 +1,9 @@
 {
   "project_info": {
     "project_number": "255812507229",
+    "firebase_url": "https://anisa-malavika-default-rtdb.europe-west1.firebasedatabase.app",
     "project_id": "anisa-malavika",
-    "storage_bucket": "anisa-malavika.appspot.com"
+    "storage_bucket": "anisa-malavika.firebasestorage.app"
   },
   "client": [
     {
