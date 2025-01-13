@@ -34,7 +34,7 @@ class DisplaySensorDataActivity : AppCompatActivity() {
                 Log.e("FirebaseError", "Error fetching data: ${error.message}")
                 Toast.makeText(
                     this@DisplaySensorDataActivity,
-                    "Failed to read data: ${error.message}",
+                    "Failed to do read data: ${error.message}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
