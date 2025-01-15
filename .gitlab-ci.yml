@@ -5,6 +5,7 @@ image: openjdk:17-jdk-slim
 variables:
   ANDROID_COMPILE_SDK: "34"
   ANDROID_BUILD_TOOLS: "34.0.0"
+  SECURE_FILES_DOWNLOAD_PATH: './app/'
 
 before_script:
   # Change working directory
@@ -12,7 +13,7 @@ before_script:
 
   # Install required packages
   - apt-get --quiet update --yes
-  - apt-get --quiet install --yes wget tar unzip lib32stdc++6 lib32z1
+  - apt-get --quiet install --yes wget tar unzip curl lib32stdc++6 lib32z1
 
   # Setup path as ANDROID_HOME for moving/exporting the downloaded sdk into it
   - export ANDROID_HOME="${PWD}/android-home"
@@ -36,7 +37,8 @@ before_script:
   - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
   - sdkmanager "platform-tools"
   - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
-
+  - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash # download google-services.json from secret files on gitlab
+  - ls -lah app
   
   # Make Gradle wrapper executable
   - chmod +x ./gradlew

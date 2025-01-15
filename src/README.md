@@ -1,1 +1,4 @@
-All of your source code (and other program resources) should be placed in this sub-directory.
+## Current IoT setup
+
+![ESP32 and temperature sensor set up](sensors/diagrams/circuit_image.svg)
+![ESP32 and temperature sensor set up](sensors/diagrams/IoT_setup.jpg)
