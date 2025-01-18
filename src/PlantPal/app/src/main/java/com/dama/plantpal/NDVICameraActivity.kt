@@ -13,6 +13,8 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import java.io.File
+import android.content.Intent
+
 class NDVICameraActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
@@ -49,6 +51,8 @@ class NDVICameraActivity : AppCompatActivity() {
 
         val buttonTakePicture = findViewById<Button>(R.id.takePicture)
         val buttonChooseFromGallery = findViewById<Button>(R.id.galleryImage)
+        val buttonNavigate = findViewById<Button>(R.id.navigate_to_sensor_data)
+
 
         buttonTakePicture.setOnClickListener {
             cameraContract.launch(captureImageURL)
@@ -56,6 +60,11 @@ class NDVICameraActivity : AppCompatActivity() {
 
         buttonChooseFromGallery.setOnClickListener {
             galleryContract.launch("image/*")
+        }
+
+        buttonNavigate.setOnClickListener { // button for navigating to sensor data
+            val intent = Intent(this, DisplaySensorDataActivity::class.java)
+            startActivity(intent)
         }
     }
 
@@ -332,7 +341,6 @@ class NDVICameraActivity : AppCompatActivity() {
 
         return reducedBitmap
     }
-
 
     data class Pixel(val red: Int, val green: Int, val blue: Int)
 }
