@@ -51,7 +51,8 @@ class NDVICameraActivity : AppCompatActivity() {
 
         val buttonTakePicture = findViewById<Button>(R.id.takePicture)
         val buttonChooseFromGallery = findViewById<Button>(R.id.galleryImage)
-        val buttonNavigate = findViewById<Button>(R.id.navigate_to_sensor_data)
+        val buttonSensors = findViewById<Button>(R.id.navigate_to_sensor_data)
+        val buttonDisease = findViewById<Button>(R.id.checkDiseases)
 
 
         buttonTakePicture.setOnClickListener {
@@ -62,8 +63,13 @@ class NDVICameraActivity : AppCompatActivity() {
             galleryContract.launch("image/*")
         }
 
-        buttonNavigate.setOnClickListener { // button for navigating to sensor data
+        buttonSensors.setOnClickListener { // button for navigating to sensor data
             val intent = Intent(this, DisplaySensorDataActivity::class.java)
+            startActivity(intent)
+        }
+
+        buttonDisease.setOnClickListener{
+            val  intent = Intent(this, CheckDiseaseActivity::class.java)
             startActivity(intent)
         }
     }
