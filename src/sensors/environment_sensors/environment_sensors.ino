@@ -3,8 +3,6 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <FirebaseClient.h>
-// #include "addons/TokenHelper.h"
-// #include "addons/RTDBHelper.h"
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
 #define ONE_WIRE_BUS 4
@@ -33,7 +31,7 @@ void setup() {
   Serial.begin(115200);
 
   // set the ADC attenuation to 11 dB (up to ~3.3V input) for soil moisture sensor
-  // analogSetAttenuation(ADC_11db);
+  analogSetAttenuation(ADC_11db);
 
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD); // how to configure this when using in app (will have to figure out how the user can choose a wifi and type in its password) also need to figure out how this would work in cicd pipeline, as esp32 and sensors cannot be connected (may have to just mock data )
   Serial.println("Connecting to wifi");
@@ -61,13 +59,6 @@ void setup() {
   // In sync functions, we have to set the operating result for the client that works with the function.
   client.setAsyncResult(result);
 
-  Serial.print("Set int... ");
-  bool status = Database.set<int>(client, "/test/int", 12345);
-  if (status)
-    Serial.println("ok");
-  else
-    printError(client.lastError().code(), client.lastError().message());
-
   sensors.begin();
 }
 
@@ -77,9 +68,7 @@ void loop() {
     sensors.requestTemperatures();
   // Get the temperature in Celsius
     float temperatureC = sensors.getTempCByIndex(0);
-    int value = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture) TODO callibrate 
-    Serial.print("Moisture value: ");
-    Serial.println(value);
+    int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture) TODO callibrate 
 
     if (temperatureC != DEVICE_DISCONNECTED_C) {
       if(Database.set<float>(client, "Sensors/temperatureData", temperatureC)){
@@ -91,6 +80,13 @@ void loop() {
     } else {
       Serial.println("Error: Sensor not found!");
     }
+
+    if(Database.set<int>(client, "Sensors/soilMoistureData", soilMoistureValue)){
+      Serial.print("Soil Moisture Analog Reading: "); Serial.print(soilMoistureValue);
+      Serial.println("- successfully stored");
+    } else {
+        Serial.println("FAILED: ");
+      }
   }
 }
 
