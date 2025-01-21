@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".IdentifyPlantActivity">
+
+    <Button
+        android:id="@+id/IdentificationCheckCamera"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="464dp"
+        android:text="Check Camera"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@+id/checkIdentificationImage"
+        app:layout_constraintStart_toStartOf="@+id/checkIdentificationImage" />
+
+    <ImageView
+        android:id="@+id/checkIdentificationImage"
+        android:layout_width="174dp"
+        android:layout_height="174dp"
+        app:layout_constraintBottom_toTopOf="@+id/IdentificationCheckCamera"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.497"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.094"
+        tools:srcCompat="@tools:sample/avatars" />
+
+    <TextView
+        android:id="@+id/IdentificationResults"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="84dp"
+        android:text="Identification Results"
+        app:layout_constraintEnd_toEndOf="@+id/IdentificationCheckCamera"
+        app:layout_constraintHorizontal_bias="0.484"
+        app:layout_constraintStart_toStartOf="@+id/IdentificationCheckCamera"
+        app:layout_constraintTop_toBottomOf="@+id/IdentificationCheckCamera" />
+
+    <Button
+        android:id="@+id/IdentificationCheckGallery"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"
+        android:text="Check Gallery"
+        app:layout_constraintBottom_toTopOf="@+id/IdentificationResults"
+        app:layout_constraintEnd_toEndOf="@+id/IdentificationCheckCamera"
+        app:layout_constraintHorizontal_bias="0.509"
+        app:layout_constraintStart_toStartOf="@+id/IdentificationCheckCamera" />
+</androidx.constraintlayout.widget.ConstraintLayout>
