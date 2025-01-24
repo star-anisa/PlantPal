@@ -23,12 +23,18 @@ import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import io.github.cdimascio.dotenv.dotenv
+
+public val dotenv = dotenv{
+    directory = "./assets"
+    filename = "env"}
 
 class IdentifyPlantActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
     private lateinit var captureImageURL: Uri
     private lateinit var identificationResults: TextView
+
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
@@ -103,8 +109,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
     private fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-
-        val apiKey = "insert api key here"
+        val apiKey = dotenv["PLANT_ID_API_KEY"]
         val url = URL("https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering,best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering&language=en")
 
         val jsonPayload = JSONObject().apply {
