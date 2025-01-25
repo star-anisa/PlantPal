@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.text.method.ScrollingMovementMethod
 import android.util.Base64
 import android.util.Log
 import android.widget.Button
@@ -56,6 +57,8 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
+        identificationResults.movementMethod = ScrollingMovementMethod()
+
 
         val buttonTakePicture = findViewById<Button>(R.id.IdentificationCheckCamera)
         val buttonChooseFromGallery = findViewById<Button>(R.id.IdentificationCheckGallery)
@@ -81,9 +84,10 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
         CoroutineScope(Dispatchers.IO).launch {
             val apiResponse = callPlantIdentificationAPI(imageBase64)
+            val plantBookResponse = callPlantBookAPI()
             withContext(Dispatchers.Main) {
-                if (apiResponse != null) {
-                    displayResults(apiResponse)
+                if (apiResponse != null && plantBookResponse != null) {
+                    displayResults(apiResponse, plantBookResponse)
                 } else {
                     identificationResults.text = "Unable to analyze the image. Please try again."
                 }
@@ -153,7 +157,53 @@ class IdentifyPlantActivity : AppCompatActivity() {
         }
     }
 
-    private fun displayResults(apiResponse: String) {
+    private fun callPlantBookAPI(): String? {
+//        if (imageBase64 == null) return null
+        val apiKey = dotenv["PLANT_BOOK_API_KEY"]
+        val url = URL("https://open.plantbook.io/api/v1/plant/search?limit=1000&alias=lilium") // hardcoding alias name for now
+
+//        val jsonPayload = JSONObject().apply {
+//            put("images", JSONArray().apply {
+//                put(imageBase64)
+//            })
+//            put("latitude", 49.207)
+//            put("longitude", 16.608)
+//            put("similar_images", true)
+//        }.toString()
+
+        return try {
+            val connection = url.openConnection() as HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Authorization", "Token $apiKey")
+//            connection.setRequestProperty("Content-Type", "application/json")
+//            connection.doOutput = true
+
+            //   Log.d("API_DEBUG", "Payload: $jsonPayload")
+
+//            connection.outputStream.use { outputStream ->
+//                outputStream.write(jsonPayload.toByteArray())
+//                outputStream.flush()
+//            }
+
+            // Check the response code
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
+                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
+                //     Log.d("API_SUCCESS", "Response Body: $responseBody")
+                responseBody
+            } else {
+                val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                //     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
+                null
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            //       Log.e("API_ERROR", "Exception occurred: ${e.message}")
+            null
+        }
+    }
+
+    private fun displayResults(apiResponse: String, plantBookResponse: String) {
         try {
             val jsonResponse = JSONObject(apiResponse)
             val result = jsonResponse.getJSONObject("result")
