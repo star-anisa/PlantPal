@@ -1,14 +1,12 @@
-#include <OneWire.h>
-#include <DallasTemperature.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <FirebaseClient.h>
+#include <DFRobot_DHT11.h>
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
-#define ONE_WIRE_BUS 4
 #define AOUT_PIN 34
-OneWire oneWire(ONE_WIRE_BUS);
-DallasTemperature sensors(&oneWire);
+DFRobot_DHT11 DHT;
+#define DHT11_PIN 4
 
 WiFiClientSecure ssl;
 DefaultNetwork network;
@@ -59,33 +57,35 @@ void setup() {
   // In sync functions, we have to set the operating result for the client that works with the function.
   client.setAsyncResult(result);
 
-  sensors.begin();
 }
 
 void loop() {
   if(app.ready() && (millis() - sendDataPrevMilis > 5000 || sendDataPrevMilis == 0)){
     sendDataPrevMilis = millis();
-    sensors.requestTemperatures();
-  // Get the temperature in Celsius
-    float temperatureC = sensors.getTempCByIndex(0);
-    int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture) TODO callibrate 
+    DHT.read(DHT11_PIN);
+    float temperatureC = DHT.temperature;
+    float humidity =  DHT.humidity;
 
-    if (temperatureC != DEVICE_DISCONNECTED_C) {
-      if(Database.set<float>(client, "Sensors/temperatureData", temperatureC)){
-        Serial.print("Temperature: "); Serial.print(temperatureC); Serial.print(" °C");
-        Serial.println("- successfully stored");
-      } else {
-        Serial.println("FAILED: ");
-      }
+    if(Database.set<float>(client, "Sensors/temperatureData", temperatureC)){
+      Serial.print("Temperature: "); Serial.print(temperatureC); Serial.print(" °C");
+      Serial.println("- successfully stored");
     } else {
-      Serial.println("Error: Sensor not found!");
+      Serial.println("FAILED: Temp");
     }
 
+    if(Database.set<float>(client, "Sensors/humidityData", humidity)){
+      Serial.print("Humidity: "); Serial.print(humidity);
+      Serial.println("- successfully stored");
+    } else {
+      Serial.println("FAILED: Humidity");
+    }
+    
+    int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture) TODO callibrate 
     if(Database.set<int>(client, "Sensors/soilMoistureData", soilMoistureValue)){
       Serial.print("Soil Moisture Analog Reading: "); Serial.print(soilMoistureValue);
       Serial.println("- successfully stored");
     } else {
-        Serial.println("FAILED: ");
+        Serial.println("FAILED: soil");
       }
   }
 }
