@@ -2,11 +2,15 @@
 #include <WiFiClientSecure.h>
 #include <FirebaseClient.h>
 #include <DFRobot_DHT11.h>
+#include <Wire.h>
+#include <Adafruit_Sensor.h>
+#include "Adafruit_TSL2591.h"
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
 #define AOUT_PIN 34
 DFRobot_DHT11 DHT;
 #define DHT11_PIN 4
+Adafruit_TSL2591 tsl = Adafruit_TSL2591(2591);
 
 WiFiClientSecure ssl;
 DefaultNetwork network;
@@ -57,6 +61,11 @@ void setup() {
   // In sync functions, we have to set the operating result for the client that works with the function.
   client.setAsyncResult(result);
 
+  // light sensor
+  tsl.begin();
+  tsl.setGain(TSL2591_GAIN_LOW);    // 1x gain (bright light)
+  tsl.setTiming(TSL2591_INTEGRATIONTIME_300MS);
+
 }
 
 void loop() {
@@ -86,6 +95,18 @@ void loop() {
       Serial.println("- successfully stored");
     } else {
         Serial.println("FAILED: soil");
+    }
+
+    uint32_t lum = tsl.getFullLuminosity();
+    uint16_t ir, full;
+    ir = lum >> 16;
+    full = lum & 0xFFFF;
+    int luxValue = tsl.calculateLux(full, ir);
+    if(Database.set<int>(client, "Sensors/luxData", luxValue)){
+      Serial.print("Lux Level: "); Serial.print(luxValue);
+      Serial.println("- successfully stored");
+    } else {
+        Serial.println("FAILED: lux");
       }
   }
 }
