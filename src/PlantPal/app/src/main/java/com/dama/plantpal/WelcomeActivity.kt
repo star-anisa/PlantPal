@@ -12,14 +12,14 @@ class WelcomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_welcome)
 
         val loginButton: TextView = findViewById(R.id.loginButton)
-        val signUpButton: TextView = findViewById(R.id.signUpButton)
+        val signUpForButton: TextView = findViewById(R.id.signUpButton)
 
         loginButton.setOnClickListener {
             val intent = Intent(this, LoginActivity::class.java)
             startActivity(intent)
         }
 
-        signUpButton.setOnClickListener {
+        signUpForButton.setOnClickListener {
             val intent = Intent(this, RegisterActivity::class.java)
             startActivity(intent)
         }
