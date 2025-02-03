@@ -20,7 +20,7 @@ class LoginActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
 
-        findViewById<Button>(R.id.buttonLogin).setOnClickListener {
+        findViewById<TextView>(R.id.loginButton).setOnClickListener {
             performLogin()
         }
         findViewById<TextView>(R.id.newUser).setOnClickListener {
@@ -34,7 +34,7 @@ class LoginActivity : AppCompatActivity() {
         val password = findViewById<EditText>(R.id.editTextPassword).text.toString().trim()
 
         if (email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Please fill in all the fields", Toast.LENGTH_SHORT).show()
             return
         }
 
