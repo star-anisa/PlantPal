@@ -83,14 +83,20 @@ class IdentifyPlantActivity : AppCompatActivity() {
         val imageBase64 = imageUriToBase64(imageUri)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val apiResponse = callPlantIdentificationAPI(imageBase64)
-            val plantBookResponse = callPlantBookAPI()
-            withContext(Dispatchers.Main) {
-                if (apiResponse != null && plantBookResponse != null) {
-                    displayResults(apiResponse, plantBookResponse)
-                } else {
-                    identificationResults.text = "Unable to analyze the image. Please try again."
+            val apiResponse = callPlantIdentificationAPI(imageBase64) // apiResponse != null &&
+
+            if (apiResponse != null) {
+                val plantBookResponse = callPlantBookAPI(apiResponse)
+                withContext(Dispatchers.Main) {
+                    if (plantBookResponse != null) {
+                        displayResults(apiResponse, plantBookResponse)
+                    } else {
+                        identificationResults.text = "Unable to find plant details."
+                    }
                 }
+            }
+            else {
+                identificationResults.text = "Unable to analyze the image. Please try again."
             }
         }
     }
@@ -143,62 +149,51 @@ class IdentifyPlantActivity : AppCompatActivity() {
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                //     Log.d("API_SUCCESS", "Response Body: $responseBody")
+//                     Log.d("API_SUCCESS", "Response Body: $responseBody")
                 responseBody
             } else {
                 val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                //     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
+//                     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
                 null
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            //       Log.e("API_ERROR", "Exception occurred: ${e.message}")
+//                   Log.e("API_ERROR", "Exception occurred: ${e.message}")
             null
         }
     }
 
-    private fun callPlantBookAPI(): String? {
-//        if (imageBase64 == null) return null
+    private fun callPlantBookAPI(apiResponse: String): String? {
         val apiKey = dotenv["PLANT_BOOK_API_KEY"]
-        val url = URL("https://open.plantbook.io/api/v1/plant/search?limit=1000&alias=lilium") // hardcoding alias name for now
+        val jsonResponse = JSONObject(apiResponse)
+        val firstPlantName = jsonResponse.getJSONObject("result")
+            .getJSONObject("classification")
+            .getJSONArray("suggestions")
+            .getJSONObject(0)
+            .getString("name").lowercase().replace("-", " ") // plantID has a "-" in some plant names, where plant book always uses spaces
+//        Log.d("first plant name", firstPlantName)
 
-//        val jsonPayload = JSONObject().apply {
-//            put("images", JSONArray().apply {
-//                put(imageBase64)
-//            })
-//            put("latitude", 49.207)
-//            put("longitude", 16.608)
-//            put("similar_images", true)
-//        }.toString()
+        val url = URL("https://open.plantbook.io/api/v1/plant/detail/$firstPlantName/")
 
         return try {
             val connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.setRequestProperty("Authorization", "Token $apiKey")
-//            connection.setRequestProperty("Content-Type", "application/json")
-//            connection.doOutput = true
-
-            //   Log.d("API_DEBUG", "Payload: $jsonPayload")
-
-//            connection.outputStream.use { outputStream ->
-//                outputStream.write(jsonPayload.toByteArray())
-//                outputStream.flush()
-//            }
 
             // Check the response code
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                //     Log.d("API_SUCCESS", "Response Body: $responseBody")
+//                     Log.d("API_SUCCESS", "Response Body: $responseBody")
                 responseBody
             } else {
                 val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                //     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
+//                     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
                 null
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            //       Log.e("API_ERROR", "Exception occurred: ${e.message}")
+//                   Log.e("API_ERROR", "Exception occurred: ${e.message}")
             null
         }
     }
@@ -207,33 +202,31 @@ class IdentifyPlantActivity : AppCompatActivity() {
         try {
             val jsonResponse = JSONObject(apiResponse)
             val result = jsonResponse.getJSONObject("result")
-
             val identificationSuggestions = result.getJSONObject("classification").getJSONArray("suggestions")
             val identificationDetails = StringBuilder()
-            for (i in 0 until identificationSuggestions.length()) {
-                val plantID = identificationSuggestions.getJSONObject(i)
-                val name = plantID.getString("name")
-                val probability = plantID.getDouble("probability") * 100
+//            for (i in 0 until identificationSuggestions.length()) {
+            val plantID = identificationSuggestions.getJSONObject(0) // for now just take the first suggestion
+            val name = plantID.getString("name")
+            val probability = plantID.getDouble("probability") * 100
 
-                identificationDetails.append("$name - Probability: ${"%.2f".format(probability)}%\n")
+            identificationDetails.append("$name - Probability: ${"%.2f".format(probability)}%\n")
 
-                val similarImages = plantID.getJSONArray("similar_images")
-                for (j in 0 until similarImages.length()) {
-                    val image = similarImages.getJSONObject(j)
-                    val imageUrl = image.getString("url_small") // Small thumbnail URL
-                    identificationDetails.append("  Similar Image: $imageUrl\n")
-                }
-
-                val details = plantID.getJSONObject("details")
-                val description = details.getJSONObject("description")
-                val value = description.getString("value")
-                val bestLightCondition = details.getString("best_light_condition")
-
-                identificationDetails.append("Description: $value\n$bestLightCondition\n\n")
+            val similarImages = plantID.getJSONArray("similar_images")
+            for (j in 0 until similarImages.length()) {
+                val image = similarImages.getJSONObject(j)
+                val imageUrl = image.getString("url_small") // Small thumbnail URL
+                identificationDetails.append("  Similar Image: $imageUrl\n")
             }
 
-            val resultsText = "Plant Identification:\n$identificationDetails"
-            identificationResults.text = resultsText
+//            val details = plantID.getJSONObject("details")
+//            val description = details.getJSONObject("description")
+//            val value = description.getString("value")
+//            val bestLightCondition = details.getString("best_light_condition")
+//            identificationDetails.append("Description: $value\n$bestLightCondition\n\n")
+
+            val plantBookJSONObject = JSONObject(plantBookResponse)
+            identificationDetails.append("Environmental Needs: $plantBookJSONObject")
+            identificationResults.text = "Plant Identification:\n$identificationDetails"
 
         } catch (e: Exception) {
             e.printStackTrace()
