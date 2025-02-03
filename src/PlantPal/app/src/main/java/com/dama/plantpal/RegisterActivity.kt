@@ -66,7 +66,7 @@ class RegisterActivity : AppCompatActivity() {
                                     startActivity(Intent(this, LoginActivity::class.java))
                                     finish()
                                 } else {
-                                    val error = dbTask.exception?.message ?: "Database error"
+                                    val error = dbTask.exception?.message ?: "Database error!"
                                     Toast.makeText(this, "Error: $error", Toast.LENGTH_SHORT).show()
                                 }
                             }
