@@ -12,7 +12,7 @@ import com.google.firebase.database.FirebaseDatabase // Import Firebase Database
 class RegisterActivity : AppCompatActivity() {
 
     lateinit var auth: FirebaseAuth
-    private val database = FirebaseDatabase.getInstance().reference // Database reference
+    private val database = FirebaseDatabase.getInstance().reference
     var toastMessage = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
