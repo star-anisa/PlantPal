@@ -12,7 +12,7 @@ import com.google.firebase.database.FirebaseDatabase // Import Firebase Database
 class RegisterActivity : AppCompatActivity() {
 
     lateinit var auth: FirebaseAuth
-    private val database = FirebaseDatabase.getInstance().reference // Database reference
+    private val database = FirebaseDatabase.getInstance().reference
     var toastMessage = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,7 +66,7 @@ class RegisterActivity : AppCompatActivity() {
                                     startActivity(Intent(this, LoginActivity::class.java))
                                     finish()
                                 } else {
-                                    val error = dbTask.exception?.message ?: "Database error"
+                                    val error = dbTask.exception?.message ?: "Database error!"
                                     Toast.makeText(this, "Error: $error", Toast.LENGTH_SHORT).show()
                                 }
                             }
