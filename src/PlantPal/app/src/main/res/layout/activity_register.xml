@@ -148,14 +148,10 @@
 
     <ImageView
         android:id="@+id/header"
-        android:layout_width="453dp"
-        android:layout_height="399dp"
-        android:layout_marginBottom="208dp"
-        android:layout_marginLeft="200dp"
-        android:layout_marginRight="10dp"
-        app:layout_constraintBottom_toTopOf="@+id/editEmail"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.928"
+        android:layout_width="440dp"
+        android:layout_height="355dp"
+        android:layout_marginBottom="100dp"
+        app:layout_constraintBottom_toTopOf="@+id/editUsername"
         app:layout_constraintStart_toStartOf="parent"
         app:srcCompat="@drawable/header" />
 
