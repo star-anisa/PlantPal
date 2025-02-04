@@ -63,7 +63,7 @@ class NDVICameraActivity : AppCompatActivity() {
             galleryContract.launch("image/*")
         }
 
-        buttonSensors.setOnClickListener { // button for navigating to sensor data
+        buttonSensors.setOnClickListener {
             val intent = Intent(this, DisplaySensorDataActivity::class.java)
             startActivity(intent)
         }
