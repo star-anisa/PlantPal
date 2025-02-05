@@ -104,7 +104,7 @@ class CheckDiseaseActivity : AppCompatActivity() {
     private fun callPlantHealthAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
 
-        val apiKey = dotenv["PLANT_ID_API_KEY"]
+        val apiKey = com.dama.plantpal.BuildConfig.PLANT_ID_API_KEY
         val url = URL("https://plant.id/api/v3/health_assessment?details=local_name,description,url,treatment,classification,common_names,cause")
 
         val jsonPayload = JSONObject().apply {

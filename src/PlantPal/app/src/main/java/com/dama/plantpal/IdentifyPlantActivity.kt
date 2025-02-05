@@ -13,6 +13,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import com.google.firebase.ktx.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,11 +25,6 @@ import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import io.github.cdimascio.dotenv.dotenv
-
-public val dotenv = dotenv{
-    directory = "./assets"
-    filename = "env"}
 
 class IdentifyPlantActivity : AppCompatActivity() {
 
@@ -119,7 +115,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
     private fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = dotenv["PLANT_ID_API_KEY"]
+        val apiKey = com.dama.plantpal.BuildConfig.PLANT_ID_API_KEY;
         val url = URL("https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering,best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering&language=en")
 
         val jsonPayload = JSONObject().apply {
@@ -164,7 +160,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
     }
 
     private fun callPlantBookAPI(apiResponse: String): String? {
-        val apiKey = dotenv["PLANT_BOOK_API_KEY"]
+        val apiKey = com.dama.plantpal.BuildConfig.PLANT_BOOK_API_KEY;
         val jsonResponse = JSONObject(apiResponse)
         val firstPlantName = jsonResponse.getJSONObject("result")
             .getJSONObject("classification")
