@@ -3,4 +3,6 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="darkG">#32452f</color>
+    <color name="grey">#E1E3E1</color>
+    <color name="lightG">#EBFDF2</color>
 </resources>
