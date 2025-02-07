@@ -1,0 +1,24 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- All icons used in this layout are from Flaticon: https://www.flaticon.com/ -->
+
+    <item
+        android:id="@+id/nav_guide"
+        android:title="User Guide"
+        android:icon="@drawable/guide"
+         />
+    <item
+        android:id="@+id/nav_identify"
+        android:title="Identify"
+        android:icon="@drawable/find"
+       />
+    <item
+        android:id="@+id/nav_instructions"
+        android:title="Care Instructions"
+        android:icon="@drawable/charity"
+        />
+    <item
+        android:id="@+id/nav_disease"
+        android:title="Disease Detection"
+        android:icon="@drawable/infectious_disease"
+        />
+</menu>
