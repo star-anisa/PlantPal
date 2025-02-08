@@ -13,6 +13,9 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.navigation.NavigationView
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.*
+
 
 class HomePageActivity : AppCompatActivity() {
 
@@ -20,16 +23,30 @@ class HomePageActivity : AppCompatActivity() {
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var menuIcon: ImageView
     private lateinit var navigationView: NavigationView
+    private lateinit var database: DatabaseReference
+    private lateinit var auth: FirebaseAuth
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var allButton: TextView
+    private lateinit var favouriteButton: TextView
+    private lateinit var indoorButton: TextView
+    private lateinit var outdoorButton: TextView
 
+    private val plantList = mutableListOf<GridItem>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home_page)
 
-
+        auth = FirebaseAuth.getInstance()
+        database = FirebaseDatabase.getInstance().reference
         drawerLayout = findViewById(R.id.drawer_layout)
         menuIcon = findViewById(R.id.imageView2)
         navigationView = findViewById(R.id.navigation_view)
+        recyclerView = findViewById(R.id.gridRecyclerView)
+        allButton = findViewById(R.id.all)
+        favouriteButton = findViewById(R.id.favourite)
+        indoorButton = findViewById(R.id.indoor)
+        outdoorButton = findViewById(R.id.outdoor)
 
         menuIcon.setOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
@@ -40,34 +57,85 @@ class HomePageActivity : AppCompatActivity() {
             finish()
         }
 
-        //Anisa plis add your ui here
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_guide -> {
-                }
-                R.id.nav_identify -> {
-                }
-                R.id.nav_instructions -> {
-                }
-                R.id.nav_disease -> {
-
-                }
+                R.id.nav_guide -> {}
+                R.id.nav_identify -> {}
+                R.id.nav_instructions -> {}
+                R.id.nav_disease -> {}
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true
         }
 
-        val recyclerView = findViewById<RecyclerView>(R.id.gridRecyclerView)
         recyclerView.layoutManager = GridLayoutManager(this, 2)
-        adapter = GridAdapter(getSampleData())
+        adapter = GridAdapter(plantList, database, auth)
         recyclerView.adapter = adapter
+
+        allButton.setOnClickListener {
+            updateFilterUI("All")
+            fetchPlants("All")
+        }
+        favouriteButton.setOnClickListener {
+            updateFilterUI("Favorites")
+            fetchPlants("Favorites")
+        }
+        indoorButton.setOnClickListener {
+            updateFilterUI("Indoor")
+            fetchPlants("Indoor")
+        }
+        outdoorButton.setOnClickListener {
+            updateFilterUI("Outdoor")
+            fetchPlants("Outdoor")
+        }
+
+        updateFilterUI("All")
+        fetchPlants("All")
     }
 
-    private fun getSampleData(): List<GridItem> {
-        return listOf(
-            GridItem("Plant 1", R.drawable.header),
-            GridItem("Plant 2", R.drawable.login_page_image)
-        )
+    private fun updateFilterUI(selectedFilter: String) {
+        val buttons = listOf(allButton, favouriteButton, indoorButton, outdoorButton)
+        val filters = listOf("All", "Favorites", "Indoor", "Outdoor")
+
+        buttons.forEachIndexed { index, button ->
+            if (filters[index] == selectedFilter) {
+                button.setBackgroundResource(R.drawable.dark_button)
+                button.setTextColor(resources.getColor(R.color.white))
+            } else {
+                button.setBackgroundResource(R.drawable.grey_option)
+                button.setTextColor(resources.getColor(R.color.darkG))
+            }
+        }
+    }
+    private fun fetchPlants(filter: String) {
+        val userId = auth.currentUser?.uid ?: return
+        val plantsRef = database.child("users").child(userId).child("plants")
+
+        plantsRef.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                plantList.clear()
+                for (plantSnapshot in snapshot.children) {
+                    val name = plantSnapshot.key ?: "Unknown"
+                    val image = plantSnapshot.child("image").getValue(String::class.java) ?: "image"
+                    val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
+                    val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
+
+                    val isFavourited = favorite == "yes"
+                    val imageRes = if (image == "image") R.drawable.header else R.drawable.login_page_image //Anisa add logic to get image from link here
+
+                    if ((filter == "Favorites" && !isFavourited) ||
+                        (filter == "Indoor" && type != "Indoor") ||
+                        (filter == "Outdoor" && type != "Outdoor")) {
+                        continue
+                    }
+
+                    plantList.add(GridItem(name, imageRes, isFavourited))
+                }
+                adapter.notifyDataSetChanged()
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
     }
 
     override fun onBackPressed() {
@@ -79,8 +147,11 @@ class HomePageActivity : AppCompatActivity() {
     }
 }
 
-class GridAdapter(private val items: List<GridItem>) :
-    RecyclerView.Adapter<GridAdapter.ViewHolder>() {
+class GridAdapter(
+    private val items: List<GridItem>,
+    private val database: DatabaseReference,
+    private val auth: FirebaseAuth
+) : RecyclerView.Adapter<GridAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val favoriteIcon: ImageView = view.findViewById(R.id.favoriteIcon)
@@ -100,6 +171,10 @@ class GridAdapter(private val items: List<GridItem>) :
         holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
 
         holder.favoriteIcon.setOnClickListener {
+            val userId = auth.currentUser?.uid ?: return@setOnClickListener
+            val plantRef = database.child("users").child(userId).child("plants").child(item.title)
+            val newFavoriteState = if (item.isFavorited) "no" else "yes"
+            plantRef.child("favorite").setValue(newFavoriteState)
             item.isFavorited = !item.isFavorited
             holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
         }
