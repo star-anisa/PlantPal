@@ -30,6 +30,9 @@
             android:name=".CheckDiseaseActivity"
             android:exported="false" />
         <activity
+            android:name=".IdentifyPlantActivity"
+            android:exported="false" />
+        <activity
             android:name=".NDVICameraActivity"
             android:exported="false" />
         <activity
