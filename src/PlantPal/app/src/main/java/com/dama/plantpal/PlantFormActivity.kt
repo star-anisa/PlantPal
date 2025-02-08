@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.*
@@ -24,6 +25,7 @@ class PlantFormActivity : AppCompatActivity() {
         val indoorRadio = findViewById<RadioButton>(R.id.radio_indoor)
         val outdoorRadio = findViewById<RadioButton>(R.id.radio_outdoor)
         val registerButton = findViewById<TextView>(R.id.registerButton)
+        val backButton = findViewById<ImageView>(R.id.backButton)
 
         IotRadioGroup.setOnCheckedChangeListener { _, checkedId ->
             when (checkedId) {
@@ -38,6 +40,10 @@ class PlantFormActivity : AppCompatActivity() {
             }
         }
 
+        backButton.setOnClickListener {
+            startActivity(Intent(this, HomePageActivity::class.java))
+            finish()
+        }
         registerButton.setOnClickListener {
             val nickname = nicknameInput.text.toString().trim()
             val isIndoor = when {
