@@ -8,6 +8,8 @@
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
 #define AOUT_PIN 34
+const int dryValue  = 3150;  // soil sensor value in air
+const int wetValue = 1250;   // soil sensor value in water
 DFRobot_DHT11 DHT;
 #define DHT11_PIN 4
 Adafruit_TSL2591 tsl = Adafruit_TSL2591(2591);
@@ -64,9 +66,12 @@ void readHumidity() {
 }
 
 void readSoilMoisture() {
-  int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture) TODO callibrate 
-  if(Database.set<int>(client, "Sensors/soilMoistureData", soilMoistureValue)){
+  int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture)
+  int soilMoisturePercent  = map(soilMoistureValue, dryValue, wetValue, 0, 100);
+
+  if(Database.set<int>(client, "Sensors/soilMoistureData", soilMoisturePercent)){
     Serial.print("Soil Moisture Analog Reading: "); Serial.print(soilMoistureValue);
+    Serial.print("Soil Moisture Percentage Reading: "); Serial.print(soilMoisturePercent);
     Serial.println("- successfully stored");
   } else {
     Serial.println("FAILED: soil");
