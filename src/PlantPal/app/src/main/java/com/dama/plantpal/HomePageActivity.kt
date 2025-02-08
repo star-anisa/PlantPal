@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.SearchView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
@@ -16,7 +17,6 @@ import com.google.android.material.navigation.NavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
-
 class HomePageActivity : AppCompatActivity() {
 
     private lateinit var adapter: GridAdapter
@@ -26,10 +26,12 @@ class HomePageActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
     private lateinit var recyclerView: RecyclerView
+
     private lateinit var allButton: TextView
     private lateinit var favouriteButton: TextView
     private lateinit var indoorButton: TextView
     private lateinit var outdoorButton: TextView
+    private lateinit var searchView: SearchView
 
     private val plantList = mutableListOf<GridItem>()
 
@@ -39,6 +41,7 @@ class HomePageActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance().reference
+
         drawerLayout = findViewById(R.id.drawer_layout)
         menuIcon = findViewById(R.id.imageView2)
         navigationView = findViewById(R.id.navigation_view)
@@ -47,6 +50,7 @@ class HomePageActivity : AppCompatActivity() {
         favouriteButton = findViewById(R.id.favourite)
         indoorButton = findViewById(R.id.indoor)
         outdoorButton = findViewById(R.id.outdoor)
+        searchView = findViewById(R.id.searchView)
 
         menuIcon.setOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
@@ -59,10 +63,10 @@ class HomePageActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_guide -> {}
-                R.id.nav_identify -> {}
-                R.id.nav_instructions -> {}
-                R.id.nav_disease -> {}
+                R.id.nav_guide -> { /* TODO: Handle Guide navigation */ }
+                R.id.nav_identify -> { /* TODO: Handle Identify navigation */ }
+                R.id.nav_instructions -> { /* TODO: Handle Instructions navigation */ }
+                R.id.nav_disease -> { /* TODO: Handle Disease navigation */ }
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true
@@ -89,6 +93,26 @@ class HomePageActivity : AppCompatActivity() {
             fetchPlants("Outdoor")
         }
 
+        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+
+                return false
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                if (newText.isNullOrEmpty()) {
+
+                    updateFilterUI("All")
+                    fetchPlants("All")
+                } else {
+
+                    updateFilterUI("")
+                    fetchPlantsBySearch(newText)
+                }
+                return true
+            }
+        })
+
         updateFilterUI("All")
         fetchPlants("All")
     }
@@ -107,6 +131,7 @@ class HomePageActivity : AppCompatActivity() {
             }
         }
     }
+
     private fun fetchPlants(filter: String) {
         val userId = auth.currentUser?.uid ?: return
         val plantsRef = database.child("users").child(userId).child("plants")
@@ -121,11 +146,12 @@ class HomePageActivity : AppCompatActivity() {
                     val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
 
                     val isFavourited = favorite == "yes"
-                    val imageRes = if (image == "image") R.drawable.header else R.drawable.login_page_image //Anisa add logic to get image from link here
+                    val imageRes = if (image == "image") R.drawable.header else R.drawable.login_page_image
 
                     if ((filter == "Favorites" && !isFavourited) ||
                         (filter == "Indoor" && type != "Indoor") ||
-                        (filter == "Outdoor" && type != "Outdoor")) {
+                        (filter == "Outdoor" && type != "Outdoor")
+                    ) {
                         continue
                     }
 
@@ -133,7 +159,41 @@ class HomePageActivity : AppCompatActivity() {
                 }
                 adapter.notifyDataSetChanged()
             }
+            override fun onCancelled(error: DatabaseError) {}
+        })
+    }
 
+    private fun fetchPlantsBySearch(searchQuery: String) {
+        val userId = auth.currentUser?.uid ?: return
+        val plantsRef = database.child("users").child(userId).child("plants")
+
+        plantsRef.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                plantList.clear()
+                for (plantSnapshot in snapshot.children) {
+                    var includePlant = false
+                    if (plantSnapshot.key?.contains(searchQuery, ignoreCase = true) == true) {
+                        includePlant = true
+                    }
+                    for (child in plantSnapshot.children) {
+                        val value = child.getValue(String::class.java)
+                        if (value?.contains(searchQuery, ignoreCase = true) == true) {
+                            includePlant = true
+                            break
+                        }
+                    }
+                    if (!includePlant) continue
+                    val name = plantSnapshot.key ?: "Unknown"
+                    val image = plantSnapshot.child("image").getValue(String::class.java) ?: "image"
+                    val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
+                    val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
+                    val isFavourited = favorite == "yes"
+                    val imageRes = if (image == "image") R.drawable.header else R.drawable.login_page_image
+
+                    plantList.add(GridItem(name, imageRes, isFavourited))
+                }
+                adapter.notifyDataSetChanged()
+            }
             override fun onCancelled(error: DatabaseError) {}
         })
     }
@@ -167,7 +227,6 @@ class GridAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-
         holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
 
         holder.favoriteIcon.setOnClickListener {
@@ -187,4 +246,5 @@ class GridAdapter(
 }
 
 data class GridItem(val title: String, val imageRes: Int, var isFavorited: Boolean = false)
+
 
