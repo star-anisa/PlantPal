@@ -24,7 +24,7 @@ class LoginActivity : AppCompatActivity() {
             performLogin()
         }
         findViewById<TextView>(R.id.newUser).setOnClickListener {
-            startActivity(Intent(this, RegisterActivity::class.java))
+            startActivity(Intent(this, HomePageActivity::class.java))
             finish()
         }
     }
