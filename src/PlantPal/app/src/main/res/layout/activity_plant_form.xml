@@ -7,17 +7,7 @@
     android:background="@color/white"
     tools:context=".PlantFormActivity">
 
-    <ImageView
-        android:id="@+id/backButton"
-        android:layout_width="71dp"
-        android:layout_height="40dp"
-        android:layout_marginTop="28dp"
 
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/left_arrow"/>
 
     <TextView
         android:id="@+id/registerPlantTitle"
@@ -215,7 +205,17 @@
         app:layout_constraintStart_toStartOf="@+id/editNickname"
         app:layout_constraintTop_toBottomOf="@id/radioGroup2" />
 
+    <ImageView
+        android:id="@+id/backButton"
+        android:layout_width="71dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="28dp"
 
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:srcCompat="@drawable/left_arrow"/>
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>
