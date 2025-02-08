@@ -44,7 +44,7 @@ class LoginActivity : AppCompatActivity() {
                     val user = auth.currentUser
                     if (user != null) {
                         Toast.makeText(this, "Login successful!", Toast.LENGTH_SHORT).show()
-                        val intent = Intent(this, NDVICameraActivity::class.java)
+                        val intent = Intent(this, HomePageActivity::class.java)
                         startActivity(intent)
 //                        finish() // commenting out this function call makes it so that you are not logged out when you exit the app, would it be better to remove this?
                     } else {

@@ -63,7 +63,7 @@ class RegisterActivity : AppCompatActivity() {
                                 if (dbTask.isSuccessful) {
                                     toastMessage = "Registration successful!"
                                     Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
-                                    startActivity(Intent(this, LoginActivity::class.java))
+                                    startActivity(Intent(this, HomePageActivity::class.java))
                                     finish()
                                 } else {
                                     val error = dbTask.exception?.message ?: "Database error!"

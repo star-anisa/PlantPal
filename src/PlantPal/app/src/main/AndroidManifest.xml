@@ -16,17 +16,16 @@
         android:theme="@style/Theme.PlantPal"
         tools:targetApi="31">
         <activity
-            android:name=".HomePageActivity"
+            android:name=".PlantFormActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".HomePageActivity"
+            android:exported="false">
+        </activity>
         <activity
             android:name=".WelcomeActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="true" />
         <activity
             android:name=".CheckDiseaseActivity"
             android:exported="false" />
@@ -44,7 +43,13 @@
             android:exported="false" />
         <activity
             android:name=".LoginActivity"
-            android:exported="false"></activity>
+            android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
 
         <provider
             android:name="androidx.core.content.FileProvider"
