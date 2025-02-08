@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.navigation.NavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
+import java.util.Locale
 
 class HomePageActivity : AppCompatActivity() {
 
@@ -32,6 +33,7 @@ class HomePageActivity : AppCompatActivity() {
     private lateinit var indoorButton: TextView
     private lateinit var outdoorButton: TextView
     private lateinit var searchView: SearchView
+    private lateinit var nameTextView: TextView
 
     private val plantList = mutableListOf<GridItem>()
 
@@ -51,6 +53,24 @@ class HomePageActivity : AppCompatActivity() {
         indoorButton = findViewById(R.id.indoor)
         outdoorButton = findViewById(R.id.outdoor)
         searchView = findViewById(R.id.searchView)
+        nameTextView = findViewById(R.id.name)
+
+        val currentUserId = auth.currentUser?.uid
+        if (currentUserId != null) {
+            database.child("users").child(currentUserId).child("username")
+                .addListenerForSingleValueEvent(object : ValueEventListener {
+                    override fun onDataChange(snapshot: DataSnapshot) {
+                        val usernameFromDB = snapshot.getValue(String::class.java) ?: "User"
+                        val formattedUsername = usernameFromDB.replaceFirstChar {
+                            if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+                        }
+                        nameTextView.text = formattedUsername
+                    }
+                    override fun onCancelled(error: DatabaseError) {}
+                })
+        } else {
+            nameTextView.text = "User"
+        }
 
         menuIcon.setOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
@@ -63,14 +83,15 @@ class HomePageActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_guide -> { /* TODO: Handle Guide navigation */ }
-                R.id.nav_identify -> { /* TODO: Handle Identify navigation */ }
-                R.id.nav_instructions -> { /* TODO: Handle Instructions navigation */ }
-                R.id.nav_disease -> { /* TODO: Handle Disease navigation */ }
+                R.id.nav_guide -> {} // TODO: Implement navigation to guide screen
+                R.id.nav_identify -> {} // TODO: Implement navigation to identify screen
+                R.id.nav_instructions -> {} // TODO: Implement navigation to instructions screen
+                R.id.nav_disease -> {} // TODO: Implement navigation to disease screen
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true
         }
+
 
         recyclerView.layoutManager = GridLayoutManager(this, 2)
         adapter = GridAdapter(plantList, database, auth)
@@ -95,17 +116,13 @@ class HomePageActivity : AppCompatActivity() {
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
-
                 return false
             }
-
             override fun onQueryTextChange(newText: String?): Boolean {
                 if (newText.isNullOrEmpty()) {
-
                     updateFilterUI("All")
                     fetchPlants("All")
                 } else {
-
                     updateFilterUI("")
                     fetchPlantsBySearch(newText)
                 }
@@ -120,7 +137,6 @@ class HomePageActivity : AppCompatActivity() {
     private fun updateFilterUI(selectedFilter: String) {
         val buttons = listOf(allButton, favouriteButton, indoorButton, outdoorButton)
         val filters = listOf("All", "Favorites", "Indoor", "Outdoor")
-
         buttons.forEachIndexed { index, button ->
             if (filters[index] == selectedFilter) {
                 button.setBackgroundResource(R.drawable.dark_button)
@@ -135,7 +151,6 @@ class HomePageActivity : AppCompatActivity() {
     private fun fetchPlants(filter: String) {
         val userId = auth.currentUser?.uid ?: return
         val plantsRef = database.child("users").child(userId).child("plants")
-
         plantsRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 plantList.clear()
@@ -144,17 +159,17 @@ class HomePageActivity : AppCompatActivity() {
                     val image = plantSnapshot.child("image").getValue(String::class.java) ?: "image"
                     val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
                     val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
-
                     val isFavourited = favorite == "yes"
-                    val imageRes = if (image == "image") R.drawable.header else R.drawable.login_page_image
-
+                    val imageRes = if (image == "image")
+                        R.drawable.header
+                    else
+                        R.drawable.login_page_image  // TODO: add logic to load image from image link in firestore
                     if ((filter == "Favorites" && !isFavourited) ||
                         (filter == "Indoor" && type != "Indoor") ||
                         (filter == "Outdoor" && type != "Outdoor")
                     ) {
                         continue
                     }
-
                     plantList.add(GridItem(name, imageRes, isFavourited))
                 }
                 adapter.notifyDataSetChanged()
@@ -166,7 +181,6 @@ class HomePageActivity : AppCompatActivity() {
     private fun fetchPlantsBySearch(searchQuery: String) {
         val userId = auth.currentUser?.uid ?: return
         val plantsRef = database.child("users").child(userId).child("plants")
-
         plantsRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 plantList.clear()
@@ -188,8 +202,10 @@ class HomePageActivity : AppCompatActivity() {
                     val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
                     val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
                     val isFavourited = favorite == "yes"
-                    val imageRes = if (image == "image") R.drawable.header else R.drawable.login_page_image
-
+                    val imageRes = if (image == "image")
+                        R.drawable.header
+                    else
+                        R.drawable.login_page_image  // TODO: add logic to load image from image link in firestore
                     plantList.add(GridItem(name, imageRes, isFavourited))
                 }
                 adapter.notifyDataSetChanged()
@@ -228,7 +244,6 @@ class GridAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
-
         holder.favoriteIcon.setOnClickListener {
             val userId = auth.currentUser?.uid ?: return@setOnClickListener
             val plantRef = database.child("users").child(userId).child("plants").child(item.title)
@@ -237,7 +252,6 @@ class GridAdapter(
             item.isFavorited = !item.isFavorited
             holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
         }
-
         holder.text.text = item.title
         holder.image.setImageResource(item.imageRes)
     }
@@ -246,5 +260,6 @@ class GridAdapter(
 }
 
 data class GridItem(val title: String, val imageRes: Int, var isFavorited: Boolean = false)
+
 
 
