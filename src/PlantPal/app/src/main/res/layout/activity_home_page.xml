@@ -60,7 +60,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textView2" />
 
-    <!-- Buttons aligned below the SearchView and with the left border -->
 
     <SearchView
         android:id="@+id/searchView"
@@ -78,7 +77,7 @@
     </SearchView>
 
     <TextView
-        android:id="@+id/textView5"
+        android:id="@+id/all"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -95,7 +94,7 @@
         app:layout_constraintTop_toBottomOf="@+id/searchView" />
 
     <TextView
-        android:id="@+id/textView6"
+        android:id="@+id/favourite"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
@@ -107,12 +106,12 @@
         android:paddingBottom="2dp"
         android:text="Favourites"
         android:textSize="13dp"
-        app:layout_constraintBottom_toBottomOf="@+id/textView5"
-        app:layout_constraintStart_toEndOf="@+id/textView5"
-        app:layout_constraintTop_toTopOf="@+id/textView5" />
+        app:layout_constraintBottom_toBottomOf="@+id/all"
+        app:layout_constraintStart_toEndOf="@+id/all"
+        app:layout_constraintTop_toTopOf="@+id/all" />
 
     <TextView
-        android:id="@+id/textView8"
+        android:id="@+id/outdoor"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
@@ -124,12 +123,12 @@
         android:paddingBottom="2dp"
         android:text="Out-door"
         android:textSize="13dp"
-        app:layout_constraintBottom_toBottomOf="@+id/textView6"
-        app:layout_constraintStart_toEndOf="@+id/textView6"
-        app:layout_constraintTop_toTopOf="@+id/textView6" />
+        app:layout_constraintBottom_toBottomOf="@+id/favourite"
+        app:layout_constraintStart_toEndOf="@+id/favourite"
+        app:layout_constraintTop_toTopOf="@+id/favourite" />
 
     <TextView
-        android:id="@+id/textView7"
+        android:id="@+id/indoor"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
@@ -141,9 +140,9 @@
         android:paddingBottom="2dp"
         android:text="In-door"
         android:textSize="13dp"
-        app:layout_constraintBottom_toBottomOf="@+id/textView8"
-        app:layout_constraintStart_toEndOf="@+id/textView8"
-        app:layout_constraintTop_toTopOf="@+id/textView8" />
+        app:layout_constraintBottom_toBottomOf="@+id/outdoor"
+        app:layout_constraintStart_toEndOf="@+id/outdoor"
+        app:layout_constraintTop_toTopOf="@+id/outdoor" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/gridRecyclerView"
@@ -154,7 +153,7 @@
             android:clipToPadding="false"
             app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
             app:spanCount="2"
-            app:layout_constraintTop_toBottomOf="@+id/textView7"
+            app:layout_constraintTop_toBottomOf="@+id/indoor"
             app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
