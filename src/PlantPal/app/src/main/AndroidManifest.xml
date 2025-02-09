@@ -16,6 +16,9 @@
         android:theme="@style/Theme.PlantPal"
         tools:targetApi="31">
         <activity
+            android:name=".AssessPlantActivity"
+            android:exported="false" />
+        <activity
             android:name=".PlantFormActivity"
             android:exported="false" />
 

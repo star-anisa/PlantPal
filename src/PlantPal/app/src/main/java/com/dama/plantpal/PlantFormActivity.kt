@@ -2,8 +2,12 @@ package com.dama.plantpal
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.*
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import android.app.Activity
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
@@ -11,6 +15,8 @@ import com.google.firebase.database.*
 class PlantFormActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
+    private lateinit var plantIdResultLauncher: ActivityResultLauncher<Intent>
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,6 +30,7 @@ class PlantFormActivity : AppCompatActivity() {
         val nicknameInput = findViewById<EditText>(R.id.editNickname)
         val indoorRadio = findViewById<RadioButton>(R.id.radio_indoor)
         val outdoorRadio = findViewById<RadioButton>(R.id.radio_outdoor)
+        val assessPlantButton = findViewById<Button>(R.id.buttonAssessPlant)
         val registerButton = findViewById<TextView>(R.id.registerButton)
         val backButton = findViewById<ImageView>(R.id.backButton)
 
@@ -44,6 +51,22 @@ class PlantFormActivity : AppCompatActivity() {
             startActivity(Intent(this, HomePageActivity::class.java))
             finish()
         }
+
+        assessPlantButton.setOnClickListener {
+            val intent = Intent(this, AssessPlantActivity::class.java)
+            plantIdResultLauncher.launch(intent)
+        }
+
+        plantIdResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val data = result.data?.getStringExtra("Plant_Info")
+                val data2 = result.data?.getStringExtra("Plant_Info")
+                Log.d("Plant id Results", data.toString())
+                Log.d("NDVI_Data", data.toString())
+
+            }
+        }
+
         registerButton.setOnClickListener {
             val nickname = nicknameInput.text.toString().trim()
             val isIndoor = when {
@@ -71,6 +94,8 @@ class PlantFormActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+
+
             val userId = auth.currentUser?.uid
             if (userId != null) {
                 val plantsRef = database.child("users").child(userId).child("plants")
@@ -79,6 +104,14 @@ class PlantFormActivity : AppCompatActivity() {
                         if (snapshot.exists()) {
                             Toast.makeText(this@PlantFormActivity, "Plant with this nickname already exists", Toast.LENGTH_SHORT).show()
                         } else {
+//                            val plantDetails = intent.getStringExtra("plantIdentificationResults")
+//                            Log.d("Plant ID results", plantDetails.toString())
+
+                            val plantDetailsIntent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
+                            startActivity(intent)
+                            Log.d("Plant ID results", plantDetailsIntent.toString())
+
+
                             val plantData = mapOf(
                                 "favorite" to "no",
                                 "IotId" to IotId,

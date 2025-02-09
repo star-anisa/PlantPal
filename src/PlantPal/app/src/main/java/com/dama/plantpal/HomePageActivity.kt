@@ -114,6 +114,8 @@ class HomePageActivity : AppCompatActivity() {
             fetchPlants("Outdoor")
         }
 
+        searchView.setOnClickListener { searchView.isIconified = false } // makes entire search bar clickable
+
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
                 return false
