@@ -80,9 +80,15 @@ class AssessPlantActivity : AppCompatActivity() {
 
     private fun analyzeImage(imageUri: Uri) {
         val imageBase64 = imageUriToBase64(imageUri)
-        processImage(imageUri) // ndvi
 
         CoroutineScope(Dispatchers.IO).launch {
+            processImage(imageUri) // ndvi
+
+            withContext(Dispatchers.Main) {
+                setResult(Activity.RESULT_OK, resultIntent)
+                finish()
+            }
+
             val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
 
 
@@ -91,6 +97,7 @@ class AssessPlantActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     if (plantBookResponse != null) {
                         displayResults(apiResponse, plantBookResponse)
+                        resultIntent.putExtra("Plant_Info", apiResponse)
                     } else {
                         identificationResults.text = "Unable to find plant details."
                     }
@@ -100,7 +107,6 @@ class AssessPlantActivity : AppCompatActivity() {
                 identificationResults.text = "Unable to analyze the image. Please try again."
             }
         }
-        finish()
     }
 
     private fun imageUriToBase64(uri: Uri): String? {
@@ -121,7 +127,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
     private fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = BuildConfig.PLANT_ID_API_KEY;
+        val apiKey = "";
         val url = URL("https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering,best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering&language=en")
 
         val jsonPayload = JSONObject().apply {
@@ -140,7 +146,7 @@ class AssessPlantActivity : AppCompatActivity() {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.doOutput = true
 
-            //   Log.d("API_DEBUG", "Payload: $jsonPayload")
+               Log.d("API_DEBUG", "Payload: $jsonPayload")
 
             connection.outputStream.use { outputStream ->
                 outputStream.write(jsonPayload.toByteArray())
@@ -151,29 +157,29 @@ class AssessPlantActivity : AppCompatActivity() {
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-//                     Log.d("API_SUCCESS", "Response Body: $responseBody")
+                     Log.d("API_SUCCESS", "Response Body: $responseBody")
                 responseBody
             } else {
                 val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-//                     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
+                     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
                 null
             }
         } catch (e: Exception) {
             e.printStackTrace()
-//                   Log.e("API_ERROR", "Exception occurred: ${e.message}")
+                   Log.e("API_ERROR", "Exception occurred: ${e.message}")
             null
         }
     }
 
     private fun callPlantBookAPI(apiResponse: String): String? {
-        val apiKey = BuildConfig.PLANT_BOOK_API_KEY;
+        val apiKey = "";
         val jsonResponse = JSONObject(apiResponse)
         val firstPlantName = jsonResponse.getJSONObject("result")
             .getJSONObject("classification")
             .getJSONArray("suggestions")
             .getJSONObject(0)
             .getString("name").lowercase().replace("-", " ") // plantID has a "-" in some plant names, where plant book always uses spaces
-//        Log.d("first plant name", firstPlantName)
+        Log.d("first plant name", firstPlantName)
 
         val url = URL("https://open.plantbook.io/api/v1/plant/detail/$firstPlantName/")
 
@@ -186,35 +192,34 @@ class AssessPlantActivity : AppCompatActivity() {
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-//                     Log.d("API_SUCCESS", "Response Body: $responseBody")
+                    Log.d("API_SUCCESS", "Response Body: $responseBody")
                 responseBody
             } else {
                 val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-//                     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
+                     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
                 null
             }
         } catch (e: Exception) {
             e.printStackTrace()
-//                   Log.e("API_ERROR", "Exception occurred: ${e.message}")
+                   Log.e("API_ERROR", "Exception occurred: ${e.message}")
             null
         }
     }
 
-    private fun processImage(uri: Uri) {
+    private suspend fun processImage(uri: Uri) {
         val bitmap = loadBitmapFromUri(uri)
         bitmap?.let {
             val contrastedBitmap = applyContrastStretch(it)
 
-            captureImage.setImageBitmap(contrastedBitmap)
-
+            // Update the UI on the main thread
+            withContext(Dispatchers.Main) {
+                captureImage.setImageBitmap(contrastedBitmap)
+            }
 
             val pixelData = extractPixelData(contrastedBitmap)
             val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
 
-
-
-//            processedImage.setImageBitmap(finalBitmap)
-
+            // Continue processing, and if you need to update the UI again, switch back to Main dispatcher.
             val finalPixelData = extractPixelData(finalBitmap)
             val averageVARI = calculateVARI(finalPixelData)
             val averageMPRI = calculateMPRI(finalPixelData)
@@ -227,14 +232,12 @@ class AssessPlantActivity : AppCompatActivity() {
                 put("averageGLI", averageGLI)
                 put("averageTGI", averageTGI)
             }
-            resultIntent.putExtra("NDVI_Data", jsonObject.toString()) // Convert JSON to String
+            resultIntent.putExtra("NDVI_Data", jsonObject.toString())
 
-//            VARIView.text = String.format("Final VARI: %.2f", averageVARI)
-//            MPRIView.text = String.format("Final MPRI: %.2f", averageMPRI)
-//            GLIView.text = String.format("Final GLI: %.2f", averageGLI)
-//            TGIView.text = String.format("Final TGI: %.2f", averageTGI)
+            Log.d( "MEOW", jsonObject.toString())
         }
     }
+
 
     private fun loadBitmapFromUri(uri: Uri): Bitmap? {
         return try {
@@ -501,18 +504,18 @@ class AssessPlantActivity : AppCompatActivity() {
                 identificationDetails.append("  Similar Image: $imageUrl\n")
             }
 
-//            val details = plantID.getJSONObject("details")
-//            val description = details.getJSONObject("description")
-//            val value = description.getString("value")
-//            val bestLightCondition = details.getString("best_light_condition")
-//            identificationDetails.append("Description: $value\n$bestLightCondition\n\n")
+            val details = plantID.getJSONObject("details")
+            val description = details.getJSONObject("description")
+            val value = description.getString("value")
+            val bestLightCondition = details.getString("best_light_condition")
+            identificationDetails.append("Description: $value\n$bestLightCondition\n\n")
 
             val plantBookJSONObject = JSONObject(plantBookResponse)
             identificationDetails.append("Environmental Needs: $plantBookJSONObject")
-//            identificationResults.text = "Plant Identification:\n$identificationDetails"
-//            val intent = Intent(this, PlantFormActivity::class.java)
-//            intent.putExtra("plantIdentificationResults", identificationDetails.toString())
-//            startActivity(intent)
+            identificationResults.text = "Plant Identification:\n$identificationDetails"
+            val intent = Intent(this, PlantFormActivity::class.java)
+            intent.putExtra("plantIdentificationResults", identificationDetails.toString())
+            startActivity(intent)
             resultIntent.putExtra("Plant_Info", identificationDetails.toString())
             setResult(Activity.RESULT_OK, resultIntent)
 

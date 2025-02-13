@@ -60,9 +60,9 @@ class PlantFormActivity : AppCompatActivity() {
         plantIdResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
                 val data = result.data?.getStringExtra("Plant_Info")
-                val data2 = result.data?.getStringExtra("Plant_Info")
+                val data2 = result.data?.getStringExtra("NDVI_Data")
                 Log.d("Plant id Results", data.toString())
-                Log.d("NDVI_Data", data.toString())
+                Log.d("NDVI_Data", data2.toString())
 
             }
         }
