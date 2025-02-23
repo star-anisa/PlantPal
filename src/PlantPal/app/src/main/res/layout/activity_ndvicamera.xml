@@ -7,6 +7,18 @@
     tools:context=".NDVICameraActivity">
 
     <ImageView
+        android:id="@+id/backButton"
+        android:layout_width="71dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="16dp"
+
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.047"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:srcCompat="@drawable/left_arrow" />
+
+    <ImageView
         android:id="@+id/processedView"
         android:layout_width="298dp"
         android:layout_height="220dp"
@@ -92,40 +104,5 @@
         app:layout_constraintEnd_toEndOf="@+id/GLIView"
         app:layout_constraintStart_toStartOf="@+id/GLIView"
         app:layout_constraintTop_toTopOf="@+id/VARIView" />
-
-    <Button
-        android:id="@+id/navigate_to_sensor_data"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Display sensor data"
-        app:layout_constraintBottom_toTopOf="@+id/processedView"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.05" />
-
-    <Button
-        android:id="@+id/checkDiseases"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Diseases"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.44"
-        app:layout_constraintStart_toEndOf="@+id/takePicture"
-        app:layout_constraintTop_toBottomOf="@+id/processedView"
-        app:layout_constraintVertical_bias="0.323" />
-
-    <Button
-        android:id="@+id/identifyPlant"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Identify Plant"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/processedView"
-        app:layout_constraintVertical_bias="0.323" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

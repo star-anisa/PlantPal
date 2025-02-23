@@ -48,7 +48,7 @@ class PlantFormActivity : AppCompatActivity() {
         }
 
         backButton.setOnClickListener {
-            startActivity(Intent(this, HomePageActivity::class.java))
+//            startActivity(Intent(this, HomePageActivity::class.java))
             finish()
         }
 

@@ -200,7 +200,8 @@ fun calculateTGI(pixelData: List<Pixel>): Float {
         totalTGI += tgi
         pixelCount++
     }
-    return if (pixelCount > 0) totalTGI / pixelCount else 0f        }
+    return if (pixelCount > 0) totalTGI / pixelCount else 0f
+}
 
 fun applyWhiteBalance(bitmap: Bitmap): Bitmap {
     val width = bitmap.width
