@@ -1,6 +1,7 @@
 package com.dama.plantpal
 
 import android.app.Activity
+import android.content.ContentValues.TAG
 import android.content.Intent
 
 import android.net.Uri
@@ -13,6 +14,8 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +29,8 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var captureImageURL: Uri
     private lateinit var identificationResults: TextView
     private val resultIntent = Intent()
+
+    val firebaseDB = Firebase.firestore
 
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -71,38 +76,44 @@ class AssessPlantActivity : AppCompatActivity() {
     }
 
     private fun analyzeImage(imageUri: Uri) {
+        resultIntent.putExtra("Selected_Image_Uri", imageUri.toString())
+
         val imageBase64 = imageUriToBase64(contentResolver, imageUri)
 
-        CoroutineScope(Dispatchers.IO).launch {
-            processImage(imageUri) // ndvi
-            val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
-            resultIntent.putExtra("Plant_Info", apiResponse.toString())
+//        resultIntent.putExtra("Selected_Image_Base64", imageBase64.toString())
+        if (imageBase64 != null) {
+            val data = hashMapOf(
+                "image" to imageUri
+            )
+            firebaseDB.collection("plantid")
+                .add(data)
+                .addOnSuccessListener { documentReference ->
+                    Log.d(TAG, "DocumentSnapshot added with ID: ${documentReference.id}")
+                }
+                .addOnFailureListener { e ->
+                    Log.w(TAG, "Error adding document", e)
+                }
 
 
-            withContext(Dispatchers.Main) {
-                setResult(Activity.RESULT_OK, resultIntent)
-                finish()
-            }
+                    CoroutineScope(Dispatchers.IO).launch {
+                        processImage(imageUri) // ndvi
+                        val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
+                        resultIntent.putExtra("Plant_Identity_Info", apiResponse.toString())
 
-//            val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
-//
-//
-//            if (apiResponse != null) {
-//                val plantBookResponse = callPlantBookAPI(apiResponse) // get sensor data for plant
-//                withContext(Dispatchers.Main) {
-//                    if (plantBookResponse != null) {
-//                        displayResults(apiResponse, plantBookResponse)
-//                        resultIntent.putExtra("Plant_Info", apiResponse)
-//                    } else {
-//                        identificationResults.text = "Unable to find plant details."
-//                    }
-//                }
-//            }
-//            else {
-//                identificationResults.text = "Unable to analyze the image. Please try again."
-//            }
+                        if (apiResponse != null) {
+                            val plantBookResponse = callPlantBookAPI(apiResponse) // get sensor data for plant
+                            resultIntent.putExtra("Plant_Sensor_Info", plantBookResponse.toString())
+                        } else {
+                            resultIntent.putExtra("Plant_Sensor_Info", "Could not identify plant")
+                        }
+
+                        withContext(Dispatchers.Main) { // IMPORTANT do not remove this!! if you want to send data back to previous activity you have to switch to the main thread
+                            setResult(Activity.RESULT_OK, resultIntent)
+                            finish()
+                        }
+                    }
+                }
         }
-    }
 
 
     private fun processImage(uri: Uri) {
@@ -137,49 +148,45 @@ class AssessPlantActivity : AppCompatActivity() {
         }
     }
 
-
-
-
-
-    private fun displayResults(apiResponse: String, plantBookResponse: String) {
-        try {
-            val jsonResponse = JSONObject(apiResponse)
-            val result = jsonResponse.getJSONObject("result")
-            val identificationSuggestions = result.getJSONObject("classification").getJSONArray("suggestions")
-            val identificationDetails = StringBuilder()
-//            for (i in 0 until identificationSuggestions.length()) {
-            val plantID = identificationSuggestions.getJSONObject(0) // for now just take the first suggestion
-            val name = plantID.getString("name")
-            val probability = plantID.getDouble("probability") * 100
-
-            identificationDetails.append("$name - Probability: ${"%.2f".format(probability)}%\n")
-
-            val similarImages = plantID.getJSONArray("similar_images")
-            for (j in 0 until similarImages.length()) {
-                val image = similarImages.getJSONObject(j)
-                val imageUrl = image.getString("url_small") // Small thumbnail URL
-                identificationDetails.append("  Similar Image: $imageUrl\n")
-            }
-
-            val details = plantID.getJSONObject("details")
-            val description = details.getJSONObject("description")
-            val value = description.getString("value")
-            val bestLightCondition = details.getString("best_light_condition")
-            identificationDetails.append("Description: $value\n$bestLightCondition\n\n")
-
-            val plantBookJSONObject = JSONObject(plantBookResponse)
-            identificationDetails.append("Environmental Needs: $plantBookJSONObject")
-            identificationResults.text = "Plant Identification:\n$identificationDetails"
-            val intent = Intent(this, PlantFormActivity::class.java)
-            intent.putExtra("plantIdentificationResults", identificationDetails.toString())
-            startActivity(intent)
-            resultIntent.putExtra("Plant_Info", identificationDetails.toString())
-            setResult(Activity.RESULT_OK, resultIntent)
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-            identificationResults.text = "Failed to parse the response. Please try again."
-        }
-    }
+//    private fun displayResults(apiResponse: String, plantBookResponse: String) {
+//        try {
+//            val jsonResponse = JSONObject(apiResponse)
+//            val result = jsonResponse.getJSONObject("result")
+//            val identificationSuggestions = result.getJSONObject("classification").getJSONArray("suggestions")
+//            val identificationDetails = StringBuilder()
+////            for (i in 0 until identificationSuggestions.length()) {
+//            val plantID = identificationSuggestions.getJSONObject(0) // for now just take the first suggestion
+//            val name = plantID.getString("name")
+//            val probability = plantID.getDouble("probability") * 100
+//
+//            identificationDetails.append("$name - Probability: ${"%.2f".format(probability)}%\n")
+//
+//            val similarImages = plantID.getJSONArray("similar_images")
+//            for (j in 0 until similarImages.length()) {
+//                val image = similarImages.getJSONObject(j)
+//                val imageUrl = image.getString("url_small") // Small thumbnail URL
+//                identificationDetails.append("  Similar Image: $imageUrl\n")
+//            }
+//
+//            val details = plantID.getJSONObject("details")
+//            val description = details.getJSONObject("description")
+//            val value = description.getString("value")
+//            val bestLightCondition = details.getString("best_light_condition")
+//            identificationDetails.append("Description: $value\n$bestLightCondition\n\n")
+//
+//            val plantBookJSONObject = JSONObject(plantBookResponse)
+//            identificationDetails.append("Environmental Needs: $plantBookJSONObject")
+//            identificationResults.text = "Plant Identification:\n$identificationDetails"
+//            val intent = Intent(this, PlantFormActivity::class.java)
+//            intent.putExtra("plantIdentificationResults", identificationDetails.toString())
+//            startActivity(intent)
+//            resultIntent.putExtra("Plant_Info", identificationDetails.toString())
+//            setResult(Activity.RESULT_OK, resultIntent)
+//
+//        } catch (e: Exception) {
+//            e.printStackTrace()
+//            identificationResults.text = "Failed to parse the response. Please try again."
+//        }
+//    }
 
 }
