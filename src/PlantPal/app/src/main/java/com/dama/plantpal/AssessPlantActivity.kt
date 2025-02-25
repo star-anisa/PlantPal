@@ -1,7 +1,9 @@
 package com.dama.plantpal
 
 import android.app.Activity
+import android.content.ContentResolver
 import android.content.ContentValues.TAG
+import android.content.Context
 import android.content.Intent
 
 import android.net.Uri
@@ -15,13 +17,28 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.google.firebase.Firebase
-import com.google.firebase.firestore.firestore
+//import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+
+
+//import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider
+//import software.amazon.awssdk.core.sync.RequestBody
+//import software.amazon.awssdk.regions.Region
+//import software.amazon.awssdk.services.s3.S3Client
+//import software.amazon.awssdk.services.s3.model.PutObjectRequest
+//import java.nio.file.Paths
+
+import com.amazonaws.auth.BasicAWSCredentials
+import com.amazonaws.services.s3.AmazonS3Client
+import com.amazonaws.services.s3.model.PutObjectRequest
+//import java.io.File
 
 class AssessPlantActivity : AppCompatActivity() {
 
@@ -30,7 +47,7 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var identificationResults: TextView
     private val resultIntent = Intent()
 
-    val firebaseDB = Firebase.firestore
+//    val firebaseDB = Firebase.firestore
 
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -70,6 +87,37 @@ class AssessPlantActivity : AppCompatActivity() {
         }
     }
 
+    fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri) {
+        val accessKey = ""
+        val secretKey = ""
+        val credentials = BasicAWSCredentials(accessKey, secretKey)
+
+        val s3Client = AmazonS3Client(credentials)
+
+        val bucketName = "plantpal-2"
+        val key = "DEVELOPMENT/${System.currentTimeMillis()}.jpg"
+
+        try {
+            val inputStream: InputStream? = contentResolver.openInputStream(uri)
+            if (inputStream != null) {
+                val tempFile = File.createTempFile("temp_image", ".jpg")
+                tempFile.outputStream().use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+
+                val request = PutObjectRequest(bucketName, key, tempFile)
+                s3Client.putObject(request)
+                println("Image uploaded successfully")
+
+                tempFile.delete()
+            } else {
+                println("Failed to open input stream from URI")
+            }
+        } catch (e: Exception) {
+            println("Upload failed: ${e.message}")
+        }
+    }
+
     private fun createImageUri(): Uri {
         val image = File(filesDir, "identification_check_photo.png")
         return FileProvider.getUriForFile(this, "com.dama.plantpal.FileProvider", image)
@@ -79,42 +127,26 @@ class AssessPlantActivity : AppCompatActivity() {
         resultIntent.putExtra("Selected_Image_Uri", imageUri.toString())
 
         val imageBase64 = imageUriToBase64(contentResolver, imageUri)
+        uploadImageToS3(contentResolver, imageUri)
 
-//        resultIntent.putExtra("Selected_Image_Base64", imageBase64.toString())
-        if (imageBase64 != null) {
-            val data = hashMapOf(
-                "image" to imageUri
-            )
-            firebaseDB.collection("plantid")
-                .add(data)
-                .addOnSuccessListener { documentReference ->
-                    Log.d(TAG, "DocumentSnapshot added with ID: ${documentReference.id}")
-                }
-                .addOnFailureListener { e ->
-                    Log.w(TAG, "Error adding document", e)
-                }
+        CoroutineScope(Dispatchers.IO).launch {
+            processImage(imageUri) // ndvi
+//                        val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
+//                        resultIntent.putExtra("Plant_Identity_Info", apiResponse.toString())
+//
+//                        if (apiResponse != null) {
+//                            val plantBookResponse = callPlantBookAPI(apiResponse) // get sensor data for plant
+//                            resultIntent.putExtra("Plant_Sensor_Info", plantBookResponse.toString())
+//                        } else {
+//                            resultIntent.putExtra("Plant_Sensor_Info", "Could not identify plant")
+//                        }
 
-
-                    CoroutineScope(Dispatchers.IO).launch {
-                        processImage(imageUri) // ndvi
-                        val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
-                        resultIntent.putExtra("Plant_Identity_Info", apiResponse.toString())
-
-                        if (apiResponse != null) {
-                            val plantBookResponse = callPlantBookAPI(apiResponse) // get sensor data for plant
-                            resultIntent.putExtra("Plant_Sensor_Info", plantBookResponse.toString())
-                        } else {
-                            resultIntent.putExtra("Plant_Sensor_Info", "Could not identify plant")
-                        }
-
-                        withContext(Dispatchers.Main) { // IMPORTANT do not remove this!! if you want to send data back to previous activity you have to switch to the main thread
-                            setResult(Activity.RESULT_OK, resultIntent)
-                            finish()
-                        }
-                    }
-                }
+            withContext(Dispatchers.Main) { // IMPORTANT do not remove this!! if you want to send data back to previous activity you have to switch to the main thread
+                setResult(Activity.RESULT_OK, resultIntent)
+                finish()
+            }
         }
-
+    }
 
     private fun processImage(uri: Uri) {
         val bitmap = loadBitmapFromUri(contentResolver, uri)
