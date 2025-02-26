@@ -12,7 +12,7 @@ import java.net.URL
 
         fun callPlantIdentificationAPI(imageBase64: String?): String? {
             if (imageBase64 == null) return null
-            val apiKey = BuildConfig.PLANT_ID_API_KEY;
+            val apiKey = BuildConfig.PLANT_ID_API_KEY
             val url = URL("https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering,best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering&language=en")
 
             val jsonPayload = JSONObject().apply {
@@ -57,7 +57,7 @@ import java.net.URL
         }
 
         fun callPlantBookAPI(apiResponse: String): String? {
-            val apiKey = BuildConfig.PLANT_BOOK_API_KEY;
+            val apiKey = BuildConfig.PLANT_BOOK_API_KEY
             val jsonResponse = JSONObject(apiResponse)
             val firstPlantName = jsonResponse.getJSONObject("result")
                 .getJSONObject("classification")

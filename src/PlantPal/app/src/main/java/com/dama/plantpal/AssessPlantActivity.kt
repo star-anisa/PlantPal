@@ -139,11 +139,11 @@ class AssessPlantActivity : AppCompatActivity() {
             val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
 
             var plantBookResponse: String? = null
-                if (apiResponse != null) {
-                    plantBookResponse = callPlantBookAPI(apiResponse)// get sensor data for plant
-                } else {
-                   Log.d("Error", "Couldn't identify plant")
-                }
+            if (apiResponse != null) {
+                plantBookResponse = callPlantBookAPI(apiResponse)// get sensor data for plant
+            } else {
+               Log.d("Error", "Couldn't identify plant")
+            }
             updatePlantImageInFirebase(userId, nickname, imageUrl, ndviData, apiResponse, plantBookResponse, this@AssessPlantActivity)
 
             withContext(Dispatchers.Main) { // IMPORTANT do not remove this!! if you want to send data back to previous activity you have to switch to the main thread
