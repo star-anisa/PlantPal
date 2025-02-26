@@ -36,6 +36,7 @@ import java.io.InputStream
 //import java.nio.file.Paths
 
 import com.amazonaws.auth.BasicAWSCredentials
+import com.amazonaws.regions.Regions
 import com.amazonaws.services.s3.AmazonS3Client
 import com.amazonaws.services.s3.model.PutObjectRequest
 //import java.io.File
@@ -53,14 +54,20 @@ class AssessPlantActivity : AppCompatActivity() {
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
             captureImage.setImageURI(captureImageURL)
-            analyzeImage(captureImageURL)
+
+            CoroutineScope(Dispatchers.IO).launch {
+                analyzeImage(captureImageURL)
+            }
         }
     }
 
     private val galleryContract = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let {
             captureImage.setImageURI(it)
-            analyzeImage(it)
+
+            CoroutineScope(Dispatchers.IO).launch {
+                analyzeImage(it)
+            }
         }
     }
 
@@ -86,13 +93,15 @@ class AssessPlantActivity : AppCompatActivity() {
             galleryContract.launch("image/*")
         }
     }
-
-    fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri) {
+    private fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri) {
         val accessKey = ""
         val secretKey = ""
         val credentials = BasicAWSCredentials(accessKey, secretKey)
 
-        val s3Client = AmazonS3Client(credentials)
+
+        val s3Client = AmazonS3Client(credentials).apply {
+            setRegion(com.amazonaws.regions.Region.getRegion(Regions.EU_NORTH_1))
+        }
 
         val bucketName = "plantpal-2"
         val key = "DEVELOPMENT/${System.currentTimeMillis()}.jpg"
@@ -105,19 +114,23 @@ class AssessPlantActivity : AppCompatActivity() {
                     inputStream.copyTo(outputStream)
                 }
 
+                Log.d("S3Upload", "Temp file created: ${tempFile.absolutePath}")
+                Log.d("S3Upload", "File size: ${tempFile.length()} bytes")
+
                 val request = PutObjectRequest(bucketName, key, tempFile)
                 s3Client.putObject(request)
-                println("Image uploaded successfully")
+                Log.d("S3Upload", "Image uploaded successfully to S3: $bucketName/$key")
 
                 tempFile.delete()
+                Log.d("S3Upload", "Temp file deleted")
             } else {
-                println("Failed to open input stream from URI")
+                Log.e("S3Upload", "Failed to open input stream from URI")
             }
         } catch (e: Exception) {
-            println("Upload failed: ${e.message}")
+            Log.e("S3Upload", "Upload failed: ${e.message}", e)
+            throw e
         }
     }
-
     private fun createImageUri(): Uri {
         val image = File(filesDir, "identification_check_photo.png")
         return FileProvider.getUriForFile(this, "com.dama.plantpal.FileProvider", image)
