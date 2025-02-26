@@ -99,6 +99,6 @@ dependencies {
     implementation("io.github.cdimascio:dotenv-kotlin:6.5.0")
 //    implementation("software.amazon.awssdk:s3:2.30.27")
 //    implementation("software.amazon.awssdk:auth:2.30.27")
-    implementation("com.amazonaws:aws-android-sdk-s3:2.79.0") 
+    implementation("com.amazonaws:aws-android-sdk-s3:2.79.0")
 
 }

@@ -1,8 +1,6 @@
 package com.dama.plantpal
 
-import android.app.Activity
 import android.content.ContentResolver
-import android.content.ContentValues.TAG
 import android.content.Context
 import android.content.Intent
 
@@ -13,43 +11,30 @@ import android.util.Log
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
-import com.google.firebase.Firebase
-//import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
-
-
-//import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider
-//import software.amazon.awssdk.core.sync.RequestBody
-//import software.amazon.awssdk.regions.Region
-//import software.amazon.awssdk.services.s3.S3Client
-//import software.amazon.awssdk.services.s3.model.PutObjectRequest
-//import java.nio.file.Paths
-
+import com.google.firebase.database.*
 import com.amazonaws.auth.BasicAWSCredentials
 import com.amazonaws.regions.Regions
 import com.amazonaws.services.s3.AmazonS3Client
 import com.amazonaws.services.s3.model.PutObjectRequest
-//import java.io.File
 
 class AssessPlantActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
     private lateinit var captureImageURL: Uri
     private lateinit var identificationResults: TextView
-    private val resultIntent = Intent()
-
-//    val firebaseDB = Firebase.firestore
-
+    private lateinit var nickname: String
+    private lateinit var userId: String
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
@@ -75,6 +60,9 @@ class AssessPlantActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_check_identification)
 
+        nickname = intent.getStringExtra("nickname")!!
+        userId = intent.getStringExtra("userId")!!
+
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
         identificationResults.movementMethod = ScrollingMovementMethod()
@@ -93,7 +81,7 @@ class AssessPlantActivity : AppCompatActivity() {
             galleryContract.launch("image/*")
         }
     }
-    private fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri) {
+    private fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri): String? {
         val accessKey = ""
         val secretKey = ""
         val credentials = BasicAWSCredentials(accessKey, secretKey)
@@ -104,7 +92,7 @@ class AssessPlantActivity : AppCompatActivity() {
         }
 
         val bucketName = "plantpal-2"
-        val key = "DEVELOPMENT/${System.currentTimeMillis()}.jpg"
+        val key = "DEVELOPMENT/${userId}/${nickname}/${System.currentTimeMillis()}.jpg"
 
         try {
             val inputStream: InputStream? = contentResolver.openInputStream(uri)
@@ -121,14 +109,20 @@ class AssessPlantActivity : AppCompatActivity() {
                 s3Client.putObject(request)
                 Log.d("S3Upload", "Image uploaded successfully to S3: $bucketName/$key")
 
+                val imageUrl = s3Client.getUrl(bucketName, key).toString()
+                Log.d("S3Upload", "Image URL: $imageUrl")
+
                 tempFile.delete()
                 Log.d("S3Upload", "Temp file deleted")
+
+                return imageUrl
             } else {
                 Log.e("S3Upload", "Failed to open input stream from URI")
+                return null
             }
         } catch (e: Exception) {
             Log.e("S3Upload", "Upload failed: ${e.message}", e)
-            throw e
+            return null
         }
     }
     private fun createImageUri(): Uri {
@@ -137,62 +131,87 @@ class AssessPlantActivity : AppCompatActivity() {
     }
 
     private fun analyzeImage(imageUri: Uri) {
-        resultIntent.putExtra("Selected_Image_Uri", imageUri.toString())
-
         val imageBase64 = imageUriToBase64(contentResolver, imageUri)
-        uploadImageToS3(contentResolver, imageUri)
+        val imageUrl = uploadImageToS3(contentResolver, imageUri)!! // TODO what to do if image url is null, !! just assumes not null for now
 
         CoroutineScope(Dispatchers.IO).launch {
-            processImage(imageUri) // ndvi
-//                        val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
-//                        resultIntent.putExtra("Plant_Identity_Info", apiResponse.toString())
-//
-//                        if (apiResponse != null) {
-//                            val plantBookResponse = callPlantBookAPI(apiResponse) // get sensor data for plant
-//                            resultIntent.putExtra("Plant_Sensor_Info", plantBookResponse.toString())
-//                        } else {
-//                            resultIntent.putExtra("Plant_Sensor_Info", "Could not identify plant")
-//                        }
+            val ndviData = processImage(imageUri) // ndvi
+            val apiResponse = callPlantIdentificationAPI(imageBase64) // identify plant
+
+            var plantBookResponse: String? = null
+                if (apiResponse != null) {
+                    plantBookResponse = callPlantBookAPI(apiResponse)// get sensor data for plant
+                } else {
+                   Log.d("Error", "Couldn't identify plant")
+                }
+            updatePlantImageInFirebase(userId, nickname, imageUrl, ndviData, apiResponse, plantBookResponse, this@AssessPlantActivity)
 
             withContext(Dispatchers.Main) { // IMPORTANT do not remove this!! if you want to send data back to previous activity you have to switch to the main thread
-                setResult(Activity.RESULT_OK, resultIntent)
-                finish()
+                val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
+                startActivity(intent)
             }
         }
     }
 
-    private fun processImage(uri: Uri) {
+    private fun processImage(uri: Uri): String? {
+        var ndviData: String? = null
         val bitmap = loadBitmapFromUri(contentResolver, uri)
         bitmap?.let {
             val contrastedBitmap = applyContrastStretch(it)
-
             // Update the UI on the main thread
 //            withContext(Dispatchers.Main) {
-            captureImage.setImageBitmap(contrastedBitmap)
+//                captureImage.setImageBitmap(contrastedBitmap)
 //            }
 
             val pixelData = extractPixelData(contrastedBitmap)
             val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
 
-            // Continue processing, and if you need to update the UI again, switch back to Main dispatcher.
             val finalPixelData = extractPixelData(finalBitmap)
             val averageVARI = calculateVARI(finalPixelData)
             val averageMPRI = calculateMPRI(finalPixelData)
             val averageGLI = calculateGLI(finalPixelData)
             val averageTGI = calculateTGI(finalPixelData)
 
-            val jsonObject = JSONObject().apply {
+            ndviData = JSONObject().apply {
                 put("averageVARI", averageVARI)
                 put("averageMPRI", averageMPRI)
                 put("averageGLI", averageGLI)
                 put("averageTGI", averageTGI)
-            }
-            resultIntent.putExtra("NDVI_Data", jsonObject.toString())
+            }.toString()
 
-            Log.d( "MEOW", jsonObject.toString())
+            Log.d( "MEOW", ndviData.toString())
         }
+        return ndviData
+    }
+    private fun updatePlantImageInFirebase(userId: String, nickname: String, imageUrl: String, ndviData: String?, plantIdData: String?, plantBookData: String?, context: Context) {
+        val database = FirebaseDatabase.getInstance().reference
+        val plantRef = database.child("users").child(userId).child("plants").child(nickname)
+
+        val updates = mapOf(
+            "image" to imageUrl,
+            "ndvi" to ndviData,
+            "plantId" to plantIdData,
+            "plantBook" to plantBookData
+        )
+
+        plantRef.updateChildren(updates)
+            .addOnSuccessListener {
+                Toast.makeText(
+                    context,
+                    "Plant image updated successfully!",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(
+                    context,
+                    "Failed to update plant image: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
     }
 
+    // TODO keep here for doing ui later
 //    private fun displayResults(apiResponse: String, plantBookResponse: String) {
 //        try {
 //            val jsonResponse = JSONObject(apiResponse)
@@ -233,5 +252,4 @@ class AssessPlantActivity : AppCompatActivity() {
 //            identificationResults.text = "Failed to parse the response. Please try again."
 //        }
 //    }
-
 }

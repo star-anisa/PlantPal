@@ -2,13 +2,8 @@ package com.dama.plantpal
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.*
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
-import android.app.Activity
-import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
@@ -16,8 +11,6 @@ import com.google.firebase.database.*
 class PlantFormActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
-    private lateinit var plantIdResultLauncher: ActivityResultLauncher<Intent>
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +24,6 @@ class PlantFormActivity : AppCompatActivity() {
         val nicknameInput = findViewById<EditText>(R.id.editNickname)
         val indoorRadio = findViewById<RadioButton>(R.id.radio_indoor)
         val outdoorRadio = findViewById<RadioButton>(R.id.radio_outdoor)
-        val assessPlantButton = findViewById<Button>(R.id.buttonAssessPlant)
         val registerButton = findViewById<TextView>(R.id.registerButton)
         val backButton = findViewById<ImageView>(R.id.backButton)
 
@@ -54,29 +46,6 @@ class PlantFormActivity : AppCompatActivity() {
 //            startActivity(Intent(this, HomePageActivity::class.java)) // removed this so that when it finishes it will go to the last activity in the back stack and not start a new homepage activity
             finish()
         }
-
-        assessPlantButton.setOnClickListener {
-            val intent = Intent(this, AssessPlantActivity::class.java)
-            plantIdResultLauncher.launch(intent)
-        }
-
-        plantIdResultLauncher =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                if (result.resultCode == Activity.RESULT_OK) {
-                    val data = result.data?.getStringExtra("Plant_Identity_Info")
-                    val data2 = result.data?.getStringExtra("Plant_Sensor_Info")
-                    val data3 = result.data?.getStringExtra("NDVI_Data")
-                    val data4 = result.data?.getStringExtra("Selected_Image_Uri")
-//                    val data5 = result.data?.getStringExtra("Selected_Image_Base64")
-
-                    Log.d("Plant_Identity_Info", data.toString())
-                    Log.d("Plant_Sensor_Info", data2.toString())
-                    Log.d("NDVI_Data", data3.toString())
-                    Log.d("Selected_Image_Uri", data4.toString())
-//                    Log.d("Selected_Image_Base64", data5.toString())
-
-                }
-            }
 
         registerButton.setOnClickListener {
             val nickname = nicknameInput.text.toString().trim()
@@ -128,14 +97,6 @@ class PlantFormActivity : AppCompatActivity() {
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else {
-//                            val plantDetails = intent.getStringExtra("plantIdentificationResults")
-//                            Log.d("Plant ID results", plantDetails.toString())
-
-//                            val plantDetailsIntent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
-//                            startActivity(intent)
-//                            Log.d("Plant ID results", plantDetailsIntent.toString())
-
-
                                 val plantData = mapOf(
                                     "favorite" to "no",
                                     "IotId" to IotId,
@@ -149,6 +110,10 @@ class PlantFormActivity : AppCompatActivity() {
                                             "Plant added successfully!",
                                             Toast.LENGTH_SHORT
                                         ).show()
+                                        val intent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
+                                        intent.putExtra("nickname", nickname) // Pass the nickname
+                                        intent.putExtra("userId", userId)
+                                        startActivity(intent)
                                     }
                                     .addOnFailureListener {
                                         Toast.makeText(
@@ -158,6 +123,7 @@ class PlantFormActivity : AppCompatActivity() {
                                         ).show()
                                     }
                             }
+
                         }
 
                         override fun onCancelled(error: DatabaseError) {
