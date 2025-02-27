@@ -27,12 +27,14 @@ class PlantFormActivity : AppCompatActivity() {
         val registerButton = findViewById<TextView>(R.id.registerButton)
         val backButton = findViewById<ImageView>(R.id.backButton)
 
+
         IotRadioGroup.setOnCheckedChangeListener { _, checkedId ->
             when (checkedId) {
                 R.id.radio_yes -> {
                     IotIdInput.visibility = View.VISIBLE
                     IotIdInput.text?.clear()
                 }
+
                 R.id.radio_no -> {
                     IotIdInput.visibility = View.GONE
                     IotIdInput.text?.clear()
@@ -41,9 +43,10 @@ class PlantFormActivity : AppCompatActivity() {
         }
 
         backButton.setOnClickListener {
-            startActivity(Intent(this, HomePageActivity::class.java))
+//            startActivity(Intent(this, HomePageActivity::class.java)) // removed this so that when it finishes it will go to the last activity in the back stack and not start a new homepage activity
             finish()
         }
+
         registerButton.setOnClickListener {
             val nickname = nicknameInput.text.toString().trim()
             val isIndoor = when {
@@ -52,18 +55,27 @@ class PlantFormActivity : AppCompatActivity() {
                 else -> ""
             }
             val IotChecked = IotRadioGroup.checkedRadioButtonId
-            val IotId = if (IotChecked == R.id.radio_yes) IotIdInput.text.toString().trim() else "None"
+            val IotId =
+                if (IotChecked == R.id.radio_yes) IotIdInput.text.toString().trim() else "None"
 
             if (nickname.isEmpty()) {
                 Toast.makeText(this, "Please enter a nickname", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (isIndoor.isEmpty()) {
-                Toast.makeText(this, "Please select if the plant is indoor or outdoor", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Please select if the plant is indoor or outdoor",
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@setOnClickListener
             }
             if (IotChecked == -1) {
-                Toast.makeText(this, "Please select if an IoT device is connected", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Please select if an IoT device is connected",
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@setOnClickListener
             }
             if (IotChecked == R.id.radio_yes && IotId.isEmpty()) {
@@ -71,34 +83,57 @@ class PlantFormActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+
             val userId = auth.currentUser?.uid
             if (userId != null) {
                 val plantsRef = database.child("users").child(userId).child("plants")
-                plantsRef.child(nickname).addListenerForSingleValueEvent(object : ValueEventListener {
-                    override fun onDataChange(snapshot: DataSnapshot) {
-                        if (snapshot.exists()) {
-                            Toast.makeText(this@PlantFormActivity, "Plant with this nickname already exists", Toast.LENGTH_SHORT).show()
-                        } else {
-                            val plantData = mapOf(
-                                "favorite" to "no",
-                                "IotId" to IotId,
-                                "type" to isIndoor,
-                                "image" to "image"
-                            )
-                            plantsRef.child(nickname).setValue(plantData)
-                                .addOnSuccessListener {
-                                    Toast.makeText(this@PlantFormActivity, "Plant added successfully!", Toast.LENGTH_SHORT).show()
-                                }
-                                .addOnFailureListener {
-                                    Toast.makeText(this@PlantFormActivity, "Failed to add plant", Toast.LENGTH_SHORT).show()
-                                }
-                        }
-                    }
+                plantsRef.child(nickname)
+                    .addListenerForSingleValueEvent(object : ValueEventListener {
+                        override fun onDataChange(snapshot: DataSnapshot) {
+                            if (snapshot.exists()) {
+                                Toast.makeText(
+                                    this@PlantFormActivity,
+                                    "Plant with this nickname already exists",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                val plantData = mapOf(
+                                    "favorite" to "no",
+                                    "IotId" to IotId,
+                                    "type" to isIndoor,
+                                    "image" to "image"
+                                )
+                                plantsRef.child(nickname).setValue(plantData)
+                                    .addOnSuccessListener {
+                                        Toast.makeText(
+                                            this@PlantFormActivity,
+                                            "Plant added successfully!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        val intent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
+                                        intent.putExtra("nickname", nickname) // Pass the nickname
+                                        intent.putExtra("userId", userId)
+                                        startActivity(intent)
+                                    }
+                                    .addOnFailureListener {
+                                        Toast.makeText(
+                                            this@PlantFormActivity,
+                                            "Failed to add plant",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                            }
 
-                    override fun onCancelled(error: DatabaseError) {
-                        Toast.makeText(this@PlantFormActivity, "Database error: ${error.message}", Toast.LENGTH_SHORT).show()
-                    }
-                })
+                        }
+
+                        override fun onCancelled(error: DatabaseError) {
+                            Toast.makeText(
+                                this@PlantFormActivity,
+                                "Database error: ${error.message}",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    })
             } else {
                 Toast.makeText(this, "User not authenticated", Toast.LENGTH_SHORT).show()
             }

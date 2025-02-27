@@ -78,7 +78,7 @@ class HomePageActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.addPlant).setOnClickListener {
             startActivity(Intent(this, PlantFormActivity::class.java))
-            finish()
+//            finish()
         }
 
         navigationView.setNavigationItemSelectedListener { item ->
@@ -86,7 +86,10 @@ class HomePageActivity : AppCompatActivity() {
                 R.id.nav_guide -> {} // TODO: Implement navigation to guide screen
                 R.id.nav_identify -> {} // TODO: Implement navigation to identify screen
                 R.id.nav_instructions -> {} // TODO: Implement navigation to instructions screen
-                R.id.nav_disease -> {} // TODO: Implement navigation to disease screen
+                R.id.nav_disease -> {
+                    val intent = Intent(this, NDVICameraActivity::class.java) // i have this as the ndvi page for now but change if u need to
+                    startActivity(intent)
+                } // TODO: Implement navigation to disease screen
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true
@@ -113,6 +116,8 @@ class HomePageActivity : AppCompatActivity() {
             updateFilterUI("Outdoor")
             fetchPlants("Outdoor")
         }
+
+        searchView.setOnClickListener { searchView.isIconified = false } // makes entire search bar clickable
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {

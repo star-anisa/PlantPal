@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "com.dama.plantpal"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -40,6 +40,17 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+
+    packagingOptions {
+        exclude("META-INF/INDEX.LIST")
+        exclude("META-INF/DEPENDENCIES")
+        exclude("META-INF/LICENSE")
+        exclude("META-INF/LICENSE.txt")
+        exclude("META-INF/NOTICE")
+        exclude("META-INF/NOTICE.txt")
+        exclude("META-INF/ASL2.0")
+        exclude("META-INF/io.netty.versions.properties")
     }
 
     buildFeatures {
@@ -86,5 +97,8 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     implementation("io.github.cdimascio:dotenv-kotlin:6.5.0")
+//    implementation("software.amazon.awssdk:s3:2.30.27")
+//    implementation("software.amazon.awssdk:auth:2.30.27")
+    implementation("com.amazonaws:aws-android-sdk-s3:2.79.0")
 
 }
