@@ -144,7 +144,7 @@ class AssessPlantActivity : AppCompatActivity() {
             } else {
                Log.d("Error", "Couldn't identify plant")
             }
-            updatePlantImageInFirebase(userId, nickname, imageUrl, ndviData, apiResponse, plantBookResponse, this@AssessPlantActivity)
+            updatePlantImageInFirebase(userId, nickname, imageUrl, ndviData, "","",apiResponse, plantBookResponse, this@AssessPlantActivity)
 
             withContext(Dispatchers.Main) { // IMPORTANT do not remove this!! if you want to send data back to previous activity you have to switch to the main thread
                 val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
@@ -173,34 +173,42 @@ class AssessPlantActivity : AppCompatActivity() {
         }
         return healthIndex
     }
-    private fun updatePlantImageInFirebase(userId: String, nickname: String, imageUrl: String, ndviData: String?, plantIdData: String?, plantBookData: String?, context: Context) {
+    private fun updatePlantImageInFirebase(
+        userId: String, nickname: String, imageUrl: String, ndviData: String?, imageHistory: String?, healthHistory: String?, plantIdData: String?, plantBookData: String?, context: Context
+    ) {
         val database = FirebaseDatabase.getInstance().reference
         val plantRef = database.child("users").child(userId).child("plants").child(nickname)
 
-        val updates = mapOf(
+        // Base updates for current data
+        val updates = mutableMapOf<String, Any>(
             "image" to imageUrl,
-            "healthIndex" to ndviData,
-            "plantId" to plantIdData,
-            "plantBook" to plantBookData
+            "healthIndex" to (ndviData ?: ""),
+            "plantId" to (plantIdData ?: ""),
+            "plantBook" to (plantBookData ?: "")
         )
-
+        val timestamp = System.currentTimeMillis()
+        imageHistory?.let { history ->
+            updates["imageHistory/$timestamp"] = history
+        }
+        healthHistory?.let { history ->
+            updates["healthIndexHistory/$timestamp"] = history
+        }
         plantRef.updateChildren(updates)
             .addOnSuccessListener {
                 Toast.makeText(
                     context,
-                    "Plant image updated successfully!",
+                    "Plant image and history updated successfully!",
                     Toast.LENGTH_SHORT
                 ).show()
             }
             .addOnFailureListener { e ->
                 Toast.makeText(
                     context,
-                    "Failed to update plant image: ${e.message}",
+                    "Failed to update plant data: ${e.message}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
     }
-
     // TODO keep here for doing ui later
 //    private fun displayResults(apiResponse: String, plantBookResponse: String) {
 //        try {
