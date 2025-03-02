@@ -82,8 +82,8 @@ class AssessPlantActivity : AppCompatActivity() {
         }
     }
     private fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri): String? {
-        val accessKey = ""
-        val secretKey = ""
+        val accessKey = "AKIATNVEV3J4MVTOWV2L"
+        val secretKey = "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"
         val credentials = BasicAWSCredentials(accessKey, secretKey)
 
 
@@ -154,34 +154,24 @@ class AssessPlantActivity : AppCompatActivity() {
     }
 
     private fun processImage(uri: Uri): String? {
-        var ndviData: String? = null
+        var healthIndex: String? = null
         val bitmap = loadBitmapFromUri(contentResolver, uri)
         bitmap?.let {
+            // Apply contrast stretch using the same algorithm as Java version
             val contrastedBitmap = applyContrastStretch(it)
-            // Update the UI on the main thread
-//            withContext(Dispatchers.Main) {
-//                captureImage.setImageBitmap(contrastedBitmap)
-//            }
 
-            val pixelData = extractPixelData(contrastedBitmap)
-            val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
 
-            val finalPixelData = extractPixelData(finalBitmap)
+            // Calculate VARI using the same logic as Java version
+            val finalPixelData = extractPixelData(contrastedBitmap)
             val averageVARI = calculateVARI(finalPixelData)
-            val averageMPRI = calculateMPRI(finalPixelData)
-            val averageGLI = calculateGLI(finalPixelData)
-            val averageTGI = calculateTGI(finalPixelData)
 
-            ndviData = JSONObject().apply {
+            healthIndex = JSONObject().apply {
                 put("averageVARI", averageVARI)
-                put("averageMPRI", averageMPRI)
-                put("averageGLI", averageGLI)
-                put("averageTGI", averageTGI)
             }.toString()
 
-            Log.d( "MEOW", ndviData.toString())
+            Log.d("VARI_DEBUG", "Calculated VARI: $healthIndex")
         }
-        return ndviData
+        return healthIndex
     }
     private fun updatePlantImageInFirebase(userId: String, nickname: String, imageUrl: String, ndviData: String?, plantIdData: String?, plantBookData: String?, context: Context) {
         val database = FirebaseDatabase.getInstance().reference
@@ -189,7 +179,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
         val updates = mapOf(
             "image" to imageUrl,
-            "ndvi" to ndviData,
+            "healthIndex" to ndviData,
             "plantId" to plantIdData,
             "plantBook" to plantBookData
         )
