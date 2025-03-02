@@ -30,6 +30,12 @@ android {
 
         val plantBookApiKey = apiKeys.getProperty("PLANT_BOOK_API_KEY", "default_value")
         buildConfigField("String", "PLANT_BOOK_API_KEY", "\"$plantBookApiKey\"")
+
+        val s3AccessKey = apiKeys.getProperty("S3_ACCESS_KEY", "default_value")
+        buildConfigField("String", "S3_ACCESS_KEY", "\"$s3AccessKey\"")
+
+        val s3SecretKey = apiKeys.getProperty("S3_SECRET_KEY", "default_value")
+        buildConfigField("String", "S3_SECRET_KEY", "\"$s3SecretKey\"")
     }
 
     buildTypes {
@@ -99,9 +105,7 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     implementation("io.github.cdimascio:dotenv-kotlin:6.5.0")
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-//    implementation("software.amazon.awssdk:s3:2.30.27")
-//    implementation("software.amazon.awssdk:auth:2.30.27")
     implementation("com.amazonaws:aws-android-sdk-s3:2.79.0")
-
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
 }

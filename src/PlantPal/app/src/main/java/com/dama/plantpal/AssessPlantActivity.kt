@@ -9,8 +9,11 @@ import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
 import android.util.Base64
 import android.util.Log
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +38,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import com.bumptech.glide.Glide
 
 class AssessPlantActivity : AppCompatActivity() {
 
@@ -75,23 +79,60 @@ class AssessPlantActivity : AppCompatActivity() {
         identificationResults = findViewById(R.id.IdentificationResults)
         identificationResults.movementMethod = ScrollingMovementMethod()
 
-        val buttonTakePicture = findViewById<Button>(R.id.IdentificationCheckCamera)
-        val buttonChooseFromGallery = findViewById<Button>(R.id.IdentificationCheckGallery)
+        val exampleList:List<String> = listOf("https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/1740529222870.jpg", "https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/1740529222870.jpg", "https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/lJ0ADTq4ROVuGTSfkkywJNRqdFp2/uu7eue/1740791281621.jpg", "https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/sid_whitebg.jpg")
+        initialiseHorizontalScrollView(exampleList)
 
         captureImageURL = createImageUri()
+        cameraContract.launch(captureImageURL)
+    }
 
-        buttonTakePicture.setOnClickListener {
-            cameraContract.launch(captureImageURL)
+    private fun initialiseHorizontalScrollView(imageUrls: List<String>) {
+        val horizontalScrollView = HorizontalScrollView(this)
+        val layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        horizontalScrollView.layoutParams = layoutParams
+
+        val linearLayout = LinearLayout(this)
+        val linearParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        linearLayout.orientation = LinearLayout.HORIZONTAL
+        linearLayout.layoutParams = linearParams
+        linearLayout.setPadding(0, 0, 0, 0)
+
+        horizontalScrollView.addView(linearLayout)
+
+        val params = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(0, 0, 0, 0)
+
+        for (imageUrl in imageUrls) {
+            Log.d("ScrollViewDebug", "Loading image: $imageUrl")
+            val imageView = ImageView(this)
+            imageView.layoutParams = params
+            imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+            imageView.setPadding(0, 0, 0, 0)
+
+            Glide.with(this)
+                .load(imageUrl)
+                .override(500, 500)
+                .into(imageView)
+
+            linearLayout.addView(imageView)
         }
 
-        buttonChooseFromGallery.setOnClickListener {
-            galleryContract.launch("image/*")
-        }
+        val root: LinearLayout = findViewById(R.id.horizontal_gallery)
+        root.addView(horizontalScrollView)
     }
 
     private fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri): String? {
-        val accessKey = "AKIATNVEV3J4MVTOWV2L"
-        val secretKey = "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"
+        val accessKey = BuildConfig.S3_ACCESS_KEY
+        val secretKey = BuildConfig.S3_SECRET_KEY
         val credentials = BasicAWSCredentials(accessKey, secretKey)
 
         val s3Client = AmazonS3Client(credentials).apply {
@@ -166,7 +207,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
             withContext(Dispatchers.Main) {
                 val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
-                startActivity(intent)
+//                startActivity(intent)
             }
         }
     }
