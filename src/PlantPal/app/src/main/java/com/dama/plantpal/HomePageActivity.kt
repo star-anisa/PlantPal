@@ -13,6 +13,7 @@ import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.google.android.material.navigation.NavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
@@ -165,17 +166,14 @@ class HomePageActivity : AppCompatActivity() {
                     val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
                     val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
                     val isFavourited = favorite == "yes"
-                    val imageRes = if (image == "image")
-                        R.drawable.header
-                    else
-                        R.drawable.login_page_image  // TODO: add logic to load image from image link in firestore
+                    val imageUrl = plantSnapshot.child("image").getValue(String::class.java)
                     if ((filter == "Favorites" && !isFavourited) ||
                         (filter == "Indoor" && type != "Indoor") ||
                         (filter == "Outdoor" && type != "Outdoor")
                     ) {
                         continue
                     }
-                    plantList.add(GridItem(name, imageRes, isFavourited))
+                    plantList.add(GridItem(name, imageUrl, isFavourited))
                 }
                 adapter.notifyDataSetChanged()
             }
@@ -207,11 +205,8 @@ class HomePageActivity : AppCompatActivity() {
                     val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
                     val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
                     val isFavourited = favorite == "yes"
-                    val imageRes = if (image == "image")
-                        R.drawable.header
-                    else
-                        R.drawable.login_page_image  // TODO: add logic to load image from image link in firestore
-                    plantList.add(GridItem(name, imageRes, isFavourited))
+                    val imageUrl = plantSnapshot.child("image").getValue(String::class.java)
+                    plantList.add(GridItem(name, imageUrl, isFavourited))
                 }
                 adapter.notifyDataSetChanged()
             }
@@ -258,13 +253,17 @@ class GridAdapter(
             holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
         }
         holder.text.text = item.title
-        holder.image.setImageResource(item.imageRes)
+        Glide.with(holder.itemView.context)
+            .load(item.imageRes)
+            .placeholder(R.drawable.header)
+            .error(R.drawable.login_page_image)
+            .into(holder.image)
     }
 
     override fun getItemCount(): Int = items.size
 }
 
-data class GridItem(val title: String, val imageRes: Int, var isFavorited: Boolean = false)
+data class GridItem(val title: String, val imageRes: String?, var isFavorited: Boolean = false)
 
 
 
