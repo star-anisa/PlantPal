@@ -253,6 +253,13 @@ class GridAdapter(
             holder.favoriteIcon.setImageResource(if (item.isFavorited) R.drawable.heart else R.drawable.unheart)
         }
         holder.text.text = item.title
+        holder.itemView.setOnClickListener {
+            val context = holder.itemView.context
+            Intent(context, PlantProfileActivity::class.java).apply {
+                putExtra("PLANT_NAME", item.title)
+                context.startActivity(this)
+            }
+        }
         Glide.with(holder.itemView.context)
             .load(item.imageRes)
             .placeholder(R.drawable.header)
