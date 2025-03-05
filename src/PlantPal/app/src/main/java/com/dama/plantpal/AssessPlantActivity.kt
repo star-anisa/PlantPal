@@ -39,12 +39,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import com.bumptech.glide.Glide
+import com.google.gson.Gson
 
 class AssessPlantActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
     private lateinit var captureImageURL: Uri
     private lateinit var identificationResults: TextView
+    private lateinit var plantNames: TextView
     private lateinit var nickname: String
     private lateinit var userId: String
     private lateinit var plantName: String
@@ -77,10 +79,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
-        identificationResults.movementMethod = ScrollingMovementMethod()
-
-        val exampleList:List<String> = listOf("https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/1740529222870.jpg", "https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/1740529222870.jpg", "https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/lJ0ADTq4ROVuGTSfkkywJNRqdFp2/uu7eue/1740791281621.jpg", "https://plantpal-2.s3.eu-north-1.amazonaws.com/DEVELOPMENT/sid_whitebg.jpg")
-        initialiseHorizontalScrollView(exampleList)
+        plantNames = findViewById(R.id.plantNames)
 
         captureImageURL = createImageUri()
         cameraContract.launch(captureImageURL)
@@ -285,4 +284,33 @@ class AssessPlantActivity : AppCompatActivity() {
                 ).show()
             }
     }
+
+    private suspend fun parsePlantResponse(jsonString: String) {
+        val gson = Gson()
+        val plantResponse = gson.fromJson(jsonString, PlantResponse::class.java)
+
+        val firstSuggestion = plantResponse.result.classification.suggestions.firstOrNull()
+
+        if (firstSuggestion != null) {
+            val plantName = firstSuggestion.name
+            val probability = firstSuggestion.probability
+            val similarImages = firstSuggestion.similar_images.map { it.url }
+            val description = firstSuggestion.details.description.value
+            val synonyms = firstSuggestion.details.synonyms
+
+
+            withContext(Dispatchers.Main) {
+
+                plantNames.text = "Plant Name: $plantName\n\nCommon Names: $synonyms"
+                identificationResults.text =
+                    "Probability: $probability\n\nDescription: $description"
+                initialiseHorizontalScrollView(similarImages)
+            }
+
+        } else {
+            println("No suggestions found.")
+        }
+    }
 }
+
+//TODO cycle through the list of suggestions, add loading screen, create data class for plantbook api response, store only necessary data in firebase
