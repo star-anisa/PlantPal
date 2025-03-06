@@ -11,7 +11,7 @@ object PlantApiService {
 
     fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = "bmB2Qt48Jz1XES7oZGw1LJZMGSjYK0anYuxPGChqLSVDPTcdKc"
+        val apiKey =""
         val url = URL(
             "https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering," +
                     "best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering,propagation_methods,taxonomy&language=en"
@@ -58,9 +58,8 @@ object PlantApiService {
     }
 
     fun getAccessToken(): String? {
-        val apiId = "O6nkNNijqrGBdK86voVEiLDUE90qg7KNA2L4Ruvn"
-        val apiSecret =
-            "81IJDMYNovVe1Rd2MQ8MQZuHU4eomlAb7FoTTxikSoTQRGLn61B3M4qp0q6qBNEaV9dOwL0gq80roKFO6oPNtkLL5cp0wYOJWvbO0wGah3hTbcGfGAXecP7Vr6Uwrne2"
+        val apiId = ""
+        val apiSecret = ""
         val url = URL("https://open.plantbook.io/api/v1/token/")
 
         return try {
@@ -85,12 +84,6 @@ object PlantApiService {
         }
     }
 
-    /**
-     * Expects the full identification API response (as a JSON string) and then:
-     * 1. Extracts the scientific name from the first suggestion.
-     * 2. Searches for the plant by alias using the scientific name.
-     * 3. Fetches the plant details using the plant id (pid) from the search results.
-    **/
     fun callPlantBookAPI(identificationResponse: String): String? {
         val accessToken = getAccessToken() ?: return null
 

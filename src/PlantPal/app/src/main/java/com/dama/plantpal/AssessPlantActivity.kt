@@ -27,10 +27,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.net.URLEncoder
 
 class AssessPlantActivity : AppCompatActivity() {
@@ -196,6 +199,7 @@ class AssessPlantActivity : AppCompatActivity() {
         }
         return healthIndex
     }
+
 
     private fun updatePlantImageInFirebase(
         userId: String,
