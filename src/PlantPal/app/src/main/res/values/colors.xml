@@ -11,5 +11,15 @@
     <color name="dark_yellow">#D1A638</color>
     <color name="green_dark">#2E7D32</color>
     <color name="grey_dark">#424242</color>
+    <color name="blue_dark">#052045</color>
+    <color name="blue_light">#2169D3</color>
+    <color name="yellow">#E67F0C</color>
+    <color name="tempbrown">#902006</color>
+    <color name="brown">#380901</color>
+    <color name="purple">#360554</color>
+    <color name="cyan">#022C2C</color>
+    <color name="pink">#54052A</color>
+    <color name="del">#640303</color>
+
 
 </resources>

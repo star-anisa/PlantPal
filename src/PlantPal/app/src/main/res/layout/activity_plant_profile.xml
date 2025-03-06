@@ -40,7 +40,7 @@
             android:id="@+id/plantImageCard"
             android:layout_width="300dp"
             android:layout_height="300dp"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="10dp"
             app:cardCornerRadius="16dp"
             app:cardElevation="4dp"
             app:cardPreventCornerOverlap="true"
@@ -64,7 +64,7 @@
             android:layout_marginTop="16dp"
             android:gravity="center"
             android:orientation="horizontal"
-            android:paddingHorizontal="5dp"
+            android:paddingHorizontal="4dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
@@ -72,12 +72,14 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/humidityBox"
-                android:layout_width="80dp"
+                android:layout_width="90dp"
                 android:layout_height="wrap_content"
-                android:layout_margin="8dp"
+                android:layout_margin="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="8dp"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true"
+                android:padding="4dp"
                 app:cardBackgroundColor="@color/dark_yellow"
                 app:cardCornerRadius="8dp"
                 app:cardElevation="4dp">
@@ -87,7 +89,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="8dp">
+                    android:padding="5dp">
 
                     <ImageView
                         android:layout_width="32dp"
@@ -130,12 +132,14 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/temperatureBox"
-                android:layout_width="80dp"
+                android:layout_width="90dp"
                 android:layout_height="wrap_content"
-                android:layout_margin="8dp"
+                android:layout_margin="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="8dp"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true"
+                android:padding="4dp"
                 app:cardBackgroundColor="@color/dark_yellow"
                 app:cardCornerRadius="8dp"
                 app:cardElevation="4dp">
@@ -145,7 +149,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="8dp">
+                    android:padding="5dp">
 
                     <ImageView
                         android:layout_width="32dp"
@@ -188,11 +192,13 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/waterBox"
-                android:layout_width="80dp"
+                android:layout_width="90dp"
                 android:layout_height="wrap_content"
-                android:layout_margin="8dp"
+                android:layout_margin="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true"
                 android:padding="8dp"
                 app:cardBackgroundColor="@color/dark_yellow"
                 app:cardCornerRadius="8dp"
@@ -203,7 +209,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="8dp">
+                    android:padding="5dp">
 
                     <ImageView
                         android:layout_width="32dp"
@@ -246,11 +252,13 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/lightBox"
-                android:layout_width="80dp"
+                android:layout_width="90dp"
                 android:layout_height="wrap_content"
-                android:layout_margin="8dp"
+                android:layout_margin="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true"
                 android:padding="8dp"
                 app:cardBackgroundColor="@color/dark_yellow"
                 app:cardCornerRadius="8dp"
@@ -261,7 +269,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="8dp">
+                    android:padding="5dp">
 
                     <ImageView
                         android:layout_width="32dp"
@@ -301,7 +309,6 @@
                         android:textSize="12sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-
         </LinearLayout>
 
         <androidx.cardview.widget.CardView
@@ -413,7 +420,7 @@
                         android:layout_marginBottom="8dp"
                         app:cardCornerRadius="8dp"
                         app:cardElevation="1dp"
-                        app:cardPreventCornerOverlap="false"
+                        app:cardPreventCornerOverlap="true"
                         app:cardUseCompatPadding="true">
 
                         <LinearLayout
@@ -426,7 +433,7 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/humidity"
-                                app:tint="@color/green_dark" />
+                                app:tint="@color/blue_dark" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -440,15 +447,15 @@
                                     android:layout_height="wrap_content"
                                     android:text="HUMIDITY"
                                     android:textAllCaps="true"
-                                    android:textColor="@color/grey_dark"
+                                    android:textColor="@color/blue_dark"
                                     android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/idealHumidity"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="40% - 70%"
-                                    android:textColor="@color/green_dark"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_dark"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -461,7 +468,7 @@
                         android:layout_marginBottom="8dp"
                         app:cardCornerRadius="8dp"
                         app:cardElevation="1dp"
-                        app:cardPreventCornerOverlap="false"
+                        app:cardPreventCornerOverlap="true"
                         app:cardUseCompatPadding="true">
 
                         <LinearLayout
@@ -474,7 +481,7 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/thermometer"
-                                app:tint="@color/green_dark" />
+                                app:tint="@color/tempbrown" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -488,15 +495,15 @@
                                     android:layout_height="wrap_content"
                                     android:text="TEMPERATURE"
                                     android:textAllCaps="true"
-                                    android:textColor="@color/grey_dark"
+                                    android:textColor="@color/tempbrown"
                                     android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/idealTemp"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="18°C - 25°C"
-                                    android:textColor="@color/green_dark"
+                                    android:text="Not Available"
+                                    android:textColor="@color/tempbrown"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -509,7 +516,7 @@
                         android:layout_marginBottom="8dp"
                         app:cardCornerRadius="8dp"
                         app:cardElevation="1dp"
-                        app:cardPreventCornerOverlap="false"
+                        app:cardPreventCornerOverlap="true"
                         app:cardUseCompatPadding="true">
 
                         <LinearLayout
@@ -522,7 +529,7 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/drop"
-                                app:tint="@color/green_dark" />
+                                app:tint="@color/blue_light" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -536,15 +543,15 @@
                                     android:layout_height="wrap_content"
                                     android:text="SOIL MOISTURE"
                                     android:textAllCaps="true"
-                                    android:textColor="@color/grey_dark"
+                                    android:textColor="@color/blue_light"
                                     android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/idealSoilMoisture"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="50% - 80%"
-                                    android:textColor="@color/green_dark"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_light"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -556,7 +563,7 @@
                         android:layout_height="wrap_content"
                         app:cardCornerRadius="8dp"
                         app:cardElevation="1dp"
-                        app:cardPreventCornerOverlap="false"
+                        app:cardPreventCornerOverlap="true"
                         app:cardUseCompatPadding="true">
 
                         <LinearLayout
@@ -569,7 +576,7 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/sun"
-                                app:tint="@color/green_dark" />
+                                app:tint="@color/yellow" />
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -583,7 +590,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="LIGHT"
                                     android:textAllCaps="true"
-                                    android:textColor="@color/grey_dark"
+                                    android:textColor="@color/yellow"
                                     android:textSize="12sp" />
 
                                 <TextView
@@ -591,33 +598,29 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="2000 - 5000 lux"
-                                    android:textColor="@color/green_dark"
+                                    android:textColor="@color/yellow"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
                         </LinearLayout>
                     </androidx.cardview.widget.CardView>
-
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
         </androidx.constraintlayout.widget.ConstraintLayout>
-
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/descriptionContainer"
+            android:id="@+id/careContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/idealConditionsContainer">
 
             <androidx.cardview.widget.CardView
-                android:id="@+id/descriptionHeaderCard"
-                android:layout_width="0dp"
+                android:id="@+id/careHeaderCard"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="8dp"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="8dp"
                 app:cardElevation="2dp"
@@ -628,12 +631,11 @@
                 app:layout_constraintTop_toTopOf="parent">
 
                 <LinearLayout
-                    android:id="@+id/descriptionHeaderLayout"
+                    android:id="@+id/careHeaderLayout"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
-                    android:focusable="true"
                     android:orientation="horizontal"
                     android:padding="16dp">
 
@@ -641,19 +643,632 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="\ud83d\udcdd DESCRIPTION"
+                        android:text="📖 CARE INSTRUCTIONS"
                         android:textColor="@color/green_dark"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <ImageView
-                        android:id="@+id/descriptionArrowIcon"
+                        android:id="@+id/careArrowIcon"
                         android:layout_width="15dp"
                         android:layout_height="15dp"
                         android:src="@drawable/arrow_down"
                         app:tint="@color/green_dark" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/careExpandableCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                app:layout_constraintTop_toBottomOf="@id/careHeaderCard"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                android:layout_marginHorizontal="16dp"
+                android:visibility="gone"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/watering_plants"
+                                app:tint="@color/blue_light"/>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="WATERING"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/blue_light"
+                                    android:textSize="12sp"/>
+
+                                <TextView
+                                    android:id="@+id/wateringInstruction"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_light"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/plant_soil"
+                                app:tint="@color/tempbrown"/>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="SOIL REQUIREMENTS"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/tempbrown"
+                                    android:textSize="12sp"/>
+
+                                <TextView
+                                    android:id="@+id/soilInstruction"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/tempbrown"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/sun_plant"
+                                app:tint="@color/grey_dark"/>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="LIGHT REQUIREMENTS"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/grey_dark"
+                                    android:textSize="12sp"/>
+
+                                <TextView
+                                    android:id="@+id/lightInstruction"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/grey_dark"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/propagation"
+                                app:tint="@color/green"/>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="PROPAGATION METHODS"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/green_dark"
+                                    android:textSize="12sp"/>
+
+                                <TextView
+                                    android:id="@+id/propInstruction"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/green_dark"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/describeContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.0"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/careContainer">
+            <androidx.cardview.widget.CardView
+                android:id="@+id/describeHeaderCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="2dp"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <LinearLayout
+                    android:id="@+id/describeHeaderLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="📇 PLANT DETAILS"
+                        android:textColor="@color/green_dark"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/describeArrowIcon"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:src="@drawable/arrow_down"
+                        app:tint="@color/green_dark" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+            <androidx.cardview.widget.CardView
+                android:id="@+id/descriptionExpandableCard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                app:layout_constraintTop_toBottomOf="@id/describeHeaderCard"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                android:layout_marginHorizontal="16dp"
+                android:visibility="gone"
+                app:cardPreventCornerOverlap="true"
+                app:cardUseCompatPadding="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/description"
+                                app:tint="@color/brown" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="ABOUT"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/brown"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/block"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/brown"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/uses"
+                                app:tint="@color/pink" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="COMMON USES"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/pink"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/commonUses"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/pink"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/cultural"
+                                app:tint="@color/blue_dark" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="CULTURAL SIGNIFICANCE"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/culture"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/toxic"
+                                app:tint="@color/red" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="TOXICITY"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/red"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/toxicity"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/red"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:paddingBottom="8dp"
+                                    android:paddingTop="8dp"
+                                    android:text="What parts are edible?"
+                                    android:textStyle="bold"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/red"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/edibleParts"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/red"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        app:cardCornerRadius="8dp"
+                        app:cardElevation="1dp"
+                        app:cardPreventCornerOverlap="true"
+                        app:cardUseCompatPadding="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:src="@drawable/taxonomy"
+                                app:tint="@color/blue_dark" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="TAXONOMY"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/taxonomy"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="What are the common names?"
+                                    android:paddingBottom="8dp"
+                                    android:paddingTop="8dp"
+                                    android:textAllCaps="true"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/commonName"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="What are the synonyms?"
+                                    android:paddingBottom="8dp"
+                                    android:textStyle="bold"
+                                    android:paddingTop="8dp"
+                                    android:textAllCaps="true"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/synonym"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Not Available"
+                                    android:textColor="@color/blue_dark"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </androidx.cardview.widget.CardView>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
         </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <TextView
+            android:id="@+id/reAssessButton"
+            android:layout_width="300dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="15dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/dark_button"
+            android:fontFamily="sans-serif-condensed"
+            android:gravity="center"
+            android:text="REASSESS THE PLANT"
+            android:textColor="@color/white"
+            app:layout_constraintBottom_toTopOf="@+id/deleteButton"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.498"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/describeContainer"
+            app:layout_constraintVertical_bias="1.0" />
+
+        <TextView
+            android:id="@+id/deleteButton"
+            android:layout_width="300dp"
+            android:layout_height="40dp"
+            android:layout_marginBottom="32dp"
+            android:background="@drawable/delete_button"
+            android:fontFamily="sans-serif-condensed"
+            android:gravity="center"
+            android:text="DELETE THE PLANT"
+            android:textColor="@color/white"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.498"
+            app:layout_constraintStart_toStartOf="parent"
+            />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>
+
+
