@@ -76,26 +76,17 @@ class NDVICameraActivity : AppCompatActivity() {
         bitmap?.let {
             val contrastedBitmap = applyContrastStretch(it)
 
-            captureImage.setImageBitmap(contrastedBitmap)
-
 
             val pixelData = extractPixelData(contrastedBitmap)
-            val finalBitmap = applyVARIThresholding(contrastedBitmap, pixelData)
 
 
 
-            processedImage.setImageBitmap(finalBitmap)
+            processedImage.setImageBitmap(contrastedBitmap)
 
-            val finalPixelData = extractPixelData(finalBitmap)
+            val finalPixelData = extractPixelData(contrastedBitmap)
             val averageVARI = calculateVARI(finalPixelData)
-            val averageMPRI = calculateMPRI(finalPixelData)
-            val averageGLI = calculateGLI(finalPixelData)
-            val averageTGI = calculateTGI(finalPixelData)
 
             VARIView.text = String.format("Final VARI: %.2f", averageVARI)
-            MPRIView.text = String.format("Final MPRI: %.2f", averageMPRI)
-            GLIView.text = String.format("Final GLI: %.2f", averageGLI)
-            TGIView.text = String.format("Final TGI: %.2f", averageTGI)
         }
     }
     //moved all other util functions to ImageProcessingUtils.kt, since they are being reused in AssessPlantActivity.kt
