@@ -97,31 +97,37 @@ class PlantFormActivity : AppCompatActivity() {
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } else {
-                                val plantData = mapOf(
-                                    "favorite" to "no",
-                                    "IotId" to IotId,
-                                    "type" to isIndoor,
-                                    "image" to "image"
-                                )
-                                plantsRef.child(nickname).setValue(plantData)
-                                    .addOnSuccessListener {
-                                        Toast.makeText(
-                                            this@PlantFormActivity,
-                                            "Plant added successfully!",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        val intent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
-                                        intent.putExtra("nickname", nickname) // Pass the nickname
-                                        intent.putExtra("userId", userId)
-                                        startActivity(intent)
-                                    }
-                                    .addOnFailureListener {
-                                        Toast.makeText(
-                                            this@PlantFormActivity,
-                                            "Failed to add plant",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
+//                                val plantData = mapOf(
+//                                    "favorite" to "no",
+//                                    "IotId" to IotId,
+//                                    "type" to isIndoor,
+//                                    "image" to "image"
+//                                )
+
+                                intent.putExtra("nickname", nickname) // Pass the nickname
+                                intent.putExtra("userId", userId)
+                                intent.putExtra("IotId", IotId)
+                                intent.putExtra("type", isIndoor)
+                                val intent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
+
+                                startActivity(intent)
+//                                plantsRef.child(nickname).setValue(plantData)
+//                                    .addOnSuccessListener {
+//                                        Toast.makeText(
+//                                            this@PlantFormActivity,
+//                                            "Plant added successfully!",
+//                                            Toast.LENGTH_SHORT
+//                                        ).show()
+//                                        val intent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
+//
+//                                    }
+//                                    .addOnFailureListener {
+//                                        Toast.makeText(
+//                                            this@PlantFormActivity,
+//                                            "Failed to add plant",
+//                                            Toast.LENGTH_SHORT
+//                                        ).show()
+//                                    }
                             }
 
                         }

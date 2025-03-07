@@ -167,17 +167,14 @@ object PlantApiService {
         }
     }
 
-    fun callPlantBookAPIwithAPIkey(apiResponse: String): String? {
+    fun callPlantBookAPIwithAPIkey(name: String): String? {
         val apiKey = BuildConfig.PLANT_BOOK_API_KEY
-        val jsonResponse = JSONObject(apiResponse)
-        val firstPlantName = jsonResponse.getJSONObject("result")
-            .getJSONObject("classification")
-            .getJSONArray("suggestions")
-            .getJSONObject(0)
-            .getString("name").lowercase().replace("-", " ") // plantID has a "-" in some plant names, where plant book always uses spaces
-        Log.d("first plant name", firstPlantName)
 
-        val url = URL("https://open.plantbook.io/api/v1/plant/detail/$firstPlantName/")
+        val searchName = name.lowercase().replace("-", " ")
+
+        Log.d("first plant name", searchName)
+
+        val url = URL("https://open.plantbook.io/api/v1/plant/detail/$searchName/")
 
         return try {
             val connection = url.openConnection() as HttpURLConnection
