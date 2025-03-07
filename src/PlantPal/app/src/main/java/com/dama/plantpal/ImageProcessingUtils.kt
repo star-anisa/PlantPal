@@ -4,16 +4,10 @@ package com.dama.plantpal
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.net.Uri
 import android.util.Base64
 import android.util.Log
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 
-//class ImageProcessingUtils {
-//
-//    companion object {
 fun loadBitmapFromUri(contentResolver: ContentResolver, uri: Uri): Bitmap? {
     return try {
         contentResolver.openInputStream(uri)?.use { inputStream ->
@@ -32,22 +26,6 @@ fun loadBitmapFromUri(contentResolver: ContentResolver, uri: Uri): Bitmap? {
         }
     } catch (e: Exception) {
         Log.e("ImageLoad", "Error loading bitmap: ${e.message}")
-        null
-    }
-}
-
-fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String? {
-    return try {
-        val inputStream: InputStream? = contentResolver.openInputStream(uri)
-        val bitmap = BitmapFactory.decodeStream(inputStream)
-        inputStream?.close()
-
-        val outputStream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
-        val byteArray = outputStream.toByteArray()
-        "data:image/jpg;base64," + Base64.encodeToString(byteArray, Base64.NO_WRAP)
-    } catch (e: Exception) {
-        e.printStackTrace()
         null
     }
 }
@@ -131,6 +109,16 @@ fun calculateVARI(pixels: List<PixelData>): Float {
         totalVARI += if (denominator != 0f) (g - r) / denominator else 0f
     }
     return totalVARI / pixels.size
+}
+fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
+    return try {
+        val inputStream = contentResolver.openInputStream(uri)
+        val bytes = inputStream?.readBytes() ?: ByteArray(0)
+        Base64.encodeToString(bytes, Base64.DEFAULT)
+    } catch (e: Exception) {
+        Log.e("ImageBase64", "Failed to convert image to Base64: ${e.message}", e)
+        ""
+    }
 }
 
 //fun calculateVARIForPixel(pixel: Pixel): Float {

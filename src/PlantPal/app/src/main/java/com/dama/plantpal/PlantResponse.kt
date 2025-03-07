@@ -24,8 +24,8 @@ data class SimilarImage(
 )
 
 data class Details(
+    val common_names: List<String>,
     val description: Description,
-    val synonyms: List<String>
 )
 
 data class Description(
