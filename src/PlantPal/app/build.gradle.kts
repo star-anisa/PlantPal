@@ -31,6 +31,12 @@ android {
         val plantBookApiKey = apiKeys.getProperty("PLANT_BOOK_API_KEY", "default_value")
         buildConfigField("String", "PLANT_BOOK_API_KEY", "\"$plantBookApiKey\"")
 
+        val plantBookClientId = apiKeys.getProperty("PLANT_BOOK_CLIENT_ID", "default_value")
+        buildConfigField("String", "PLANT_BOOK_CLIENT_ID", "\"$plantBookClientId\"")
+
+        val plantBookClientSecret = apiKeys.getProperty("PLANT_BOOK_CLIENT_SECRET", "default_value")
+        buildConfigField("String", "PLANT_BOOK_CLIENT_SECRET", "\"$plantBookClientSecret\"")
+
         val s3AccessKey = apiKeys.getProperty("S3_ACCESS_KEY", "default_value")
         buildConfigField("String", "S3_ACCESS_KEY", "\"$s3AccessKey\"")
 

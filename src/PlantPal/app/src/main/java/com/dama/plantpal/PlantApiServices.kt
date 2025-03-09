@@ -65,8 +65,8 @@ object PlantApiService {
     }
 
     fun getAccessToken(): String? {
-        val apiId = ""
-        val apiSecret = ""
+        val apiId = BuildConfig.PLANT_BOOK_CLIENT_ID
+        val apiSecret = BuildConfig.PLANT_BOOK_CLIENT_SECRET
         val url = URL("https://open.plantbook.io/api/v1/token/")
 
         return try {
@@ -91,26 +91,11 @@ object PlantApiService {
         }
     }
 
-    fun callPlantBookAPI(identificationResponse: String): String? {
+    fun callPlantBookAPI(plantName: String): String? {
         val accessToken = getAccessToken() ?: return null
 
-        // Extract the scientific name from the identification response
-        val scientificName = try {
-            val identificationJson = JSONObject(identificationResponse)
-            val suggestions = identificationJson.getJSONObject("result")
-                .getJSONObject("classification")
-                .getJSONArray("suggestions")
-            if (suggestions.length() == 0) {
-                Log.e("API_ERROR", "No suggestions found in identification response")
-                return null
-            }
-            suggestions.getJSONObject(0).getString("name")
-        } catch (e: Exception) {
-            Log.e("API_ERROR", "Error parsing identification response: ${e.message}", e)
-            return null
-        }
-
-        // URL-encode the scientific name for safe use in a URL
+        val scientificName = plantName.replace("-", " ").lowercase()
+        Log.d("plantname for searching plant book api", scientificName)
         val encodedName = URLEncoder.encode(scientificName, "UTF-8")
 
         // Step 1: Search for the plant using the scientific name
@@ -163,38 +148,6 @@ object PlantApiService {
             }
         } catch (e: Exception) {
             Log.e("API_ERROR", "Exception during plant details fetch: ${e.message}", e)
-            null
-        }
-    }
-
-    fun callPlantBookAPIwithAPIkey(name: String): String? {
-        val apiKey = BuildConfig.PLANT_BOOK_API_KEY
-
-        val searchName = name.lowercase().replace("-", " ")
-
-        Log.d("first plant name", searchName)
-
-        val url = URL("https://open.plantbook.io/api/v1/plant/detail/$searchName/")
-
-        return try {
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Authorization", "Token $apiKey")
-
-            // Check the response code
-            val responseCode = connection.responseCode
-            if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
-                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                Log.d("API_SUCCESS", "Response Body: $responseBody")
-                responseBody
-            } else {
-                val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
-                null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Log.e("API_ERROR", "Exception occurred: ${e.message}")
             null
         }
     }
