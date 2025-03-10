@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -32,6 +33,9 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var captureImage: ImageView
     private lateinit var captureImageURL: Uri
     private lateinit var identificationResults: TextView
+    private lateinit var loadingScreen: View
+    private lateinit var loadingSpinner: ImageView
+    private lateinit var loadingText: TextView
     private lateinit var plantNames: TextView
     private lateinit var nickname: String
     private lateinit var userId: String
@@ -42,6 +46,9 @@ class AssessPlantActivity : AppCompatActivity() {
 
     private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
+            loadingScreen.visibility = View.VISIBLE
+            loadingText.text = "Retrieving Plant Identification Results"
+
             captureImage.setImageURI(captureImageURL)
             CoroutineScope(Dispatchers.IO).launch {
                 analyzeImage(captureImageURL)
@@ -57,6 +64,14 @@ class AssessPlantActivity : AppCompatActivity() {
         userId = intent.getStringExtra("userId") ?: ""
         IotId = intent.getStringExtra("IotId")?: ""
         type = intent.getStringExtra("type")?: ""
+
+        loadingScreen = findViewById(R.id.loadingScreen)
+        loadingSpinner = findViewById(R.id.loadingSpinner)
+        Glide.with(this)
+            .asGif()
+            .load(R.drawable.loading_spinner)
+            .into(loadingSpinner)
+        loadingText = findViewById(R.id.loadingScreenPlaceHolder)
 
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
@@ -127,6 +142,8 @@ class AssessPlantActivity : AppCompatActivity() {
                     uploadImageToS3(contentResolver, imageUri, userId, nickname)
                 }
                 if (imageUrl == null) {
+                    loadingScreen.visibility = View.GONE
+
                     Log.e("AnalyzeImage", "Image upload failed; aborting analysis.")
                     return@launch
                 }
@@ -135,9 +152,9 @@ class AssessPlantActivity : AppCompatActivity() {
                 val apiResponse = withContext(Dispatchers.IO) {
                     callPlantIdentificationAPI(imageBase64)
                 }
-
                 val plantResponse = apiResponse?.let { parsePlantResponse(it) }!!
                 displayPlantResponse(plantResponse, currentSuggestionIndex)
+
 
                 findViewById<TextView>(R.id.noButton).setOnClickListener {
                     currentSuggestionIndex++
@@ -148,6 +165,8 @@ class AssessPlantActivity : AppCompatActivity() {
 
                 findViewById<TextView>(R.id.yesButton).setOnClickListener {
                     lifecycleScope.launch {
+                        loadingScreen.visibility = View.VISIBLE
+                        loadingText.text = "Calculating Plant Health Index\n\nRetrieving Ideal Sensor Values"
 
                         plantBookResponse = withContext(Dispatchers.IO) {
                             callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
@@ -174,6 +193,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
                         val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
                         startActivity(intent)
+                        loadingScreen.visibility = View.GONE
                     }
                 }
 
@@ -184,6 +204,8 @@ class AssessPlantActivity : AppCompatActivity() {
                     "Failed to analyze image: ${e.message}",
                     Toast.LENGTH_SHORT
                 ).show()
+                loadingScreen.visibility = View.GONE
+
             }
         }
     }
@@ -229,7 +251,7 @@ class AssessPlantActivity : AppCompatActivity() {
             val suggestions = classification.suggestions
 
             if (suggestions.isNotEmpty()) {
-                val suggestion = suggestions[suggestionIndex % suggestions.size] // Assuming you want to save the first suggestion
+                val suggestion = suggestions[suggestionIndex % suggestions.size]
 
                 updates.putAll(suggestion.toMap())
             }
@@ -282,9 +304,11 @@ class AssessPlantActivity : AppCompatActivity() {
                 identificationResults.text =
                     "Probability: $probability\n\nDescription: $description"
                 initialiseHorizontalScrollView(similarImages)
+                loadingScreen.visibility = View.GONE
+
             }
         }
 
 }
 
-//TODO add loading screen, allow for image selection from gallery
+//TODO allow for image selection from gallery
