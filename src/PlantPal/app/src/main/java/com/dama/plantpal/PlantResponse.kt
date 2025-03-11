@@ -1,5 +1,7 @@
 package com.dama.plantpal
 
+import com.google.gson.annotations.SerializedName
+
 data class PlantResponse(
     val result: Result
 )
@@ -25,8 +27,10 @@ data class SimilarImage(
 
 data class Details(
     val common_names: List<String>,
+    val synonyms: List<String>,
     val description: Description,
     val edible_parts: List<String>,
+    val taxonomy: Taxonomy,
     val propagation_methods: List<String>,
     val best_light_condition: String,
     val best_soil_type: String,
@@ -34,6 +38,16 @@ data class Details(
     val cultural_significance: String,
     val toxicity: String,
     val best_watering: String
+)
+
+data class Taxonomy(
+    @SerializedName("class")
+    val className: String = "No class name",
+    val genus: String = "No genus name",
+    val family: String = "No family name",
+    val order: String = "No order name",
+    val phylum: String = "No phylum name",
+    val kingdom: String = "No kingdom name"
 )
 
 data class Description(
@@ -54,7 +68,9 @@ fun Suggestion.toMap(): Map<String, Any> {
         "common_uses" to details.common_uses,
         "cultural_significance" to details.cultural_significance,
         "toxicity" to details.toxicity,
-        "best_watering" to details.best_watering
+        "best_watering" to details.best_watering,
+        "synonyms" to details.synonyms,
+        "taxonomy" to details.taxonomy
     )
 }
 

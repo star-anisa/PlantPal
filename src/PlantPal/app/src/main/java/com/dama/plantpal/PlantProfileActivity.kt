@@ -74,6 +74,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var propInstruction: TextView
     private lateinit var reAssessPlant: TextView
     private lateinit var delButton: TextView
+    private lateinit var taxonomy: TextView
     private lateinit var plantRef: DatabaseReference
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -126,6 +127,7 @@ class PlantProfileActivity : AppCompatActivity() {
         propInstruction = findViewById(R.id.propInstruction)
         reAssessPlant = findViewById(R.id.reAssessButton)
         delButton = findViewById(R.id.deleteButton)
+        taxonomy = findViewById(R.id.taxonomy)
         expansionStates = mutableMapOf(
             expandableCard.id to false,
             careExpandableCard.id to false
@@ -168,29 +170,82 @@ class PlantProfileActivity : AppCompatActivity() {
                 val iotId = snapshot.child("IotId").getValue(String::class.java) ?: return finish()
 
                 infoContainer.visibility = if (iotId != "None") View.VISIBLE else View.GONE
-                val plantIdJsonString = snapshot.child("plantId").getValue(String::class.java) ?: ""
-                val (watering, soil, light) = extractCareInstructions(plantIdJsonString)
-                wateringInstruction.text = watering
-                soilInstruction.text = soil
-                lightInstruction.text = light
 
-                val imageUrl = snapshot.child("image").getValue(String::class.java)
-                val plantBookJson = snapshot.child("plantBook").getValue(String::class.java) ?: ""
-                plantBook = Gson().fromJson(plantBookJson, PlantBook::class.java)
+                // Load basic plant info
+                wateringInstruction.text = snapshot.child("best_watering").getValue(String::class.java) ?: "Not available"
+                soilInstruction.text = snapshot.child("best_soil_type").getValue(String::class.java) ?: "Not available"
+                lightInstruction.text = snapshot.child("best_light_condition").getValue(String::class.java) ?: "Not available"
 
-                val dataUtils = PlantDataUtils()
-                val (commonName, scientificName) = dataUtils.extractNames(plantIdJsonString, plantName)
-                plantNickname.text = commonName.capitalizeEachWord()
-                plantSpecies.text = "(${scientificName.capitalizeEachWord()})"
+                // Load descriptive data
+                block.text = snapshot.child("description").getValue(String::class.java) ?: "Description not available"
+                commonNames.text = snapshot.child("commonNames")
+                    .getValue(object : GenericTypeIndicator<List<String>>() {})
+                    ?.let { list ->
+                        when {
+                            list.isEmpty() -> "No common names available"
+                            else -> list.joinToString(", ").capitalizeEachWord()
+                        }
+                    } ?: "No common names available"
+                synonym.text = snapshot.child("synonyms")
+                    .getValue(object : GenericTypeIndicator<List<String>>() {})
+                    ?.let { list ->
+                        when {
+                            list.isEmpty() -> "No synonyms available"
+                            else -> {
+                                val firstFive = list.take(5)
+                                firstFive.joinToString(", ").capitalizeEachWord() +
+                                        if (list.size > 5) "..." else ""
+                            }
+                        }
+                    } ?: "No synonyms available"
+                propInstruction.text = snapshot.child("propagation_methods")
+                    .getValue(object : GenericTypeIndicator<List<String>>() {})
+                    ?.let { list ->
+                        when {
+                            list.isEmpty() -> "No propagation methods available"
+                            else -> list.joinToString(", ").capitalizeEachWord()
+                        }
+                    } ?: "No synonyms available"
+                val taxonomyData = snapshot.child("taxonomy").getValue(Taxonomy::class.java)
+                taxonomy.text = taxonomyData?.let {
+                    """
+    Class: ${it.className}
+    Genus: ${it.genus}
+    Family: ${it.family}
+    Order: ${it.order}
+    Phylum: ${it.phylum}
+    Kingdom: ${it.kingdom}
+    """.trimIndent()
+                } ?: "No taxonomy details available"
+                commonUses.text = snapshot.child("common_uses").getValue(String::class.java) ?: "No common uses available"
+                toxicity.text = snapshot.child("toxicity").getValue(String::class.java) ?: "No toxicity info available"
+                culturalSignificance.text = snapshot.child("cultural_significance").getValue(String::class.java) ?: "No cultural significance available"
+                edibleParts.text = snapshot.child("edible_parts")
+                    .getValue(object : GenericTypeIndicator<List<String>>() {})
+                    ?.let { list ->
+                        when {
+                            list.isEmpty() -> "No edible parts available"
+                            else -> list.joinToString(", ").capitalizeEachWord()
+                        }
+                    } ?: "No edible parts available"
 
-                Glide.with(this@PlantProfileActivity)
-                    .load(imageUrl)
-                    .apply(RequestOptions.bitmapTransform(RoundedCorners(16)))
-                    .placeholder(R.drawable.header)
-                    .error(R.drawable.login_page_image)
-                    .into(latestPlantImage)
+                // Load sensor thresholds
+                val minEnvHumid = snapshot.child("min_env_humid").getValue(Int::class.java) ?: 0
+                val maxEnvHumid = snapshot.child("max_env_humid").getValue(Int::class.java) ?: 0
+                val minTemp = snapshot.child("min_temp").getValue(Int::class.java) ?: 0
+                val maxTemp = snapshot.child("max_temp").getValue(Int::class.java) ?: 0
+                val minSoilMoist = snapshot.child("min_soil_moist").getValue(Int::class.java) ?: 0
+                val maxSoilMoist = snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 0
+                val minLightLux = snapshot.child("min_light_lux").getValue(Int::class.java) ?: 0
+                val maxLightLux = snapshot.child("max_light_lux").getValue(Int::class.java) ?: 0
+
+                idealHumidity.text = "$minEnvHumid% – $maxEnvHumid%"
+                idealTemp.text = "$minTemp°C – $maxTemp°C"
+                idealSoilMoisture.text = "$minSoilMoist% – $maxSoilMoist%"
+                idealLight.text = "$minLightLux – $maxLightLux lux"
 
                 if (iotId != "None") {
+                    // Load sensor data from IoT device
                     val deviceSensorsRef = database.reference.child("Sensors").child(iotId)
                     deviceSensorsRef.addListenerForSingleValueEvent(object : ValueEventListener {
                         override fun onDataChange(sensorSnapshot: DataSnapshot) {
@@ -204,29 +259,17 @@ class PlantProfileActivity : AppCompatActivity() {
                             waterText.text = "$soilMoisture%"
                             lightText.text = light.toString()
 
-                            val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, plantBook.min_env_humid, plantBook.max_env_humid)
-                            val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, plantBook.min_temp, plantBook.max_temp)
-                            val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, plantBook.min_soil_moist, plantBook.max_soil_moist)
-                            val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, plantBook.min_light_lux, plantBook.max_light_lux)
+                            val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, minEnvHumid, maxEnvHumid)
+                            val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, minTemp, maxTemp)
+                            val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, minSoilMoist, maxSoilMoist)
+                            val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, minLightLux, maxLightLux)
 
                             val anyOrange = humidityIsOrange || tempIsOrange || waterIsOrange || lightIsOrange
                             val params = idealConditionsCard.layoutParams as ConstraintLayout.LayoutParams
-                            params.topMargin = if (anyOrange) resources.getDimensionPixelSize(R.dimen.margin_orange) else resources.getDimensionPixelSize(R.dimen.margin_default)
+                            params.topMargin = if (anyOrange) resources.getDimensionPixelSize(R.dimen.margin_orange)
+                            else resources.getDimensionPixelSize(R.dimen.margin_default)
                             idealConditionsCard.layoutParams = params
-
                             fluctuationWarning.visibility = if (anyOrange) View.VISIBLE else View.GONE
-                            idealHumidity.text = "${plantBook.min_env_humid}% – ${plantBook.max_env_humid}%"
-                            idealTemp.text = "${plantBook.min_temp}°C – ${plantBook.max_temp}°C"
-                            idealSoilMoisture.text = "${plantBook.min_soil_moist}% – ${plantBook.max_soil_moist}%"
-                            idealLight.text = "${plantBook.min_light_lux} – ${plantBook.max_light_lux} lux"
-
-                            block.text = extractDescription(plantIdJsonString)
-                            commonNames.text = extractCommonNames(plantIdJsonString)
-                            synonym.text = extractSynonyms(plantIdJsonString)
-                            commonUses.text = extractCommonUses(plantIdJsonString)
-                            culturalSignificance.text = extractCulturalSignificance(plantIdJsonString)
-                            toxicity.text = extractToxicity(plantIdJsonString)
-                            edibleParts.text = extractEdibleParts(plantIdJsonString).capitalizeEachWord()
                         }
 
                         override fun onCancelled(error: DatabaseError) {
@@ -234,108 +277,21 @@ class PlantProfileActivity : AppCompatActivity() {
                         }
                     })
                 }
+
+                Glide.with(this@PlantProfileActivity)
+                    .load(snapshot.child("image").getValue(String::class.java))
+                    .apply(RequestOptions.bitmapTransform(RoundedCorners(16)))
+                    .into(latestPlantImage)
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Log.e("PlantProfileActivity", "Plant data error: ${error.message}")
+                Log.e("PlantProfileActivity", "Error loading data: ${error.message}")
                 finish()
             }
         })
     }
 
-    private fun extractToxicity(jsonString: String): String {
-        return try {
-            JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")
-                ?.optString("toxicity", "No toxicity information.") ?: ""
-        } catch (e: Exception) {
-            "Error loading toxicity data."
-        }
-    }
 
-    private fun extractEdibleParts(jsonString: String): String {
-        return try {
-            val edibleParts = JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")?.opt("edible_parts")
-            when {
-                edibleParts == null -> "No edible parts information."
-                edibleParts is JSONArray -> (0 until edibleParts.length()).joinToString(", ") { edibleParts.getString(it) }
-                else -> edibleParts.toString()
-            }
-        } catch (e: Exception) {
-            "Error loading edible parts."
-        }
-    }
-
-    private fun extractCulturalSignificance(jsonString: String): String {
-        return try {
-            JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")
-                ?.optString("cultural_significance", "Cultural significance not available.") ?: ""
-        } catch (e: Exception) {
-            "Error loading cultural significance."
-        }
-    }
-
-    private fun extractCareInstructions(jsonString: String): Triple<String, String, String> {
-        return try {
-            val details = JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).getJSONObject("details")
-            Triple(
-                details.optString("best_watering", "Watering information not available"),
-                details.optString("best_soil_type", "Soil information not available"),
-                details.optString("best_light_condition", "Light information not available")
-            )
-        } catch (e: Exception) {
-            Triple("Error loading data", "Error loading data", "Error loading data")
-        }
-    }
-
-    private fun extractDescription(jsonString: String): String {
-        return try {
-            JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")
-                ?.optJSONObject("description")?.optString("value", "Description not available.") ?: ""
-        } catch (e: Exception) {
-            "Error loading description."
-        }
-    }
-
-    private fun extractCommonUses(jsonString: String): String {
-        return try {
-            JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")
-                ?.optString("common_uses", "Common uses not available.") ?: ""
-        } catch (e: Exception) {
-            "Error loading common uses."
-        }
-    }
-
-    private fun extractCommonNames(jsonString: String): String {
-        return try {
-            val names = JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")
-                ?.optJSONArray("common_names")?.let { array ->
-                    (0 until minOf(4, array.length())).map { array.getString(it) }
-                } ?: emptyList()
-            if (names.isEmpty()) "No common names available." else names.joinToString(", ")
-        } catch (e: Exception) {
-            "Error loading common names."
-        }
-    }
-
-    private fun extractSynonyms(jsonString: String): String {
-        return try {
-            val synonyms = JSONObject(jsonString).getJSONObject("result").getJSONObject("classification")
-                .getJSONArray("suggestions").getJSONObject(0).optJSONObject("details")
-                ?.optJSONArray("synonyms")?.let { array ->
-                    (0 until minOf(4, array.length())).map { array.getString(it) }
-                } ?: emptyList()
-            if (synonyms.isEmpty()) "No synonyms available." else synonyms.joinToString(", ")
-        } catch (e: Exception) {
-            "Error loading synonyms."
-        }
-    }
 
     private fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
         val buffer = (max - min).let { when {
