@@ -12,16 +12,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.database.*
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import com.bumptech.glide.Glide
 import com.dama.plantpal.PlantApiService.callPlantBookAPI
 import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
@@ -44,17 +40,17 @@ class AssessPlantActivity : AppCompatActivity() {
 
     private var currentSuggestionIndex = 0
 
-    private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        if (success) {
-            loadingScreen.visibility = View.VISIBLE
-            loadingText.text = "Retrieving Plant Identification Results"
-
-            captureImage.setImageURI(captureImageURL)
-            CoroutineScope(Dispatchers.IO).launch {
-                analyzeImage(captureImageURL)
-            }
-        }
-    }
+//    private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+//        if (success) {
+//            loadingScreen.visibility = View.VISIBLE
+//            loadingText.text = "Retrieving Plant Identification Results"
+//
+//            captureImage.setImageURI(captureImageURL)
+//            CoroutineScope(Dispatchers.IO).launch {
+//                analyzeImage(captureImageURL)
+//            }
+//        }
+//    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +60,8 @@ class AssessPlantActivity : AppCompatActivity() {
         userId = intent.getStringExtra("userId") ?: ""
         IotId = intent.getStringExtra("IotId")?: ""
         type = intent.getStringExtra("type")?: ""
+        val imageUriString = intent.getStringExtra("IMAGE_URI")
+        val imageUri = Uri.parse(imageUriString)
 
         loadingScreen = findViewById(R.id.loadingScreen)
         loadingSpinner = findViewById(R.id.loadingSpinner)
@@ -76,9 +74,8 @@ class AssessPlantActivity : AppCompatActivity() {
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
         plantNames = findViewById(R.id.plantNames)
-
-        captureImageURL = createImageUri()
-        cameraContract.launch(captureImageURL)
+        captureImage.setImageURI(imageUri)
+        analyzeImage(imageUri)
     }
 
     private fun initialiseHorizontalScrollView(imageUrls: List<String>) {
@@ -123,18 +120,14 @@ class AssessPlantActivity : AppCompatActivity() {
 
             linearLayout.addView(imageView)
         }
-
         root.addView(horizontalScrollView)
-    }
-
-    private fun createImageUri(): Uri {
-        val image = File(filesDir, "identification_check_photo.png")
-        return FileProvider.getUriForFile(this, "com.dama.plantpal.FileProvider", image)
     }
 
     private fun analyzeImage(imageUri: Uri) {
         lifecycleScope.launch {
             try {
+                loadingScreen.visibility = View.VISIBLE
+                loadingText.text = "Retrieving Plant Identification Results"
                 lateinit var vari: String
                 var plantBookResponse: String?
                 val imageBase64 = imageUriToBase64(contentResolver, imageUri)
@@ -147,14 +140,12 @@ class AssessPlantActivity : AppCompatActivity() {
                     Log.e("AnalyzeImage", "Image upload failed; aborting analysis.")
                     return@launch
                 }
-
-
                 val apiResponse = withContext(Dispatchers.IO) {
                     callPlantIdentificationAPI(imageBase64)
                 }
+
                 val plantResponse = apiResponse?.let { parsePlantResponse(it) }!!
                 displayPlantResponse(plantResponse, currentSuggestionIndex)
-
 
                 findViewById<TextView>(R.id.noButton).setOnClickListener {
                     currentSuggestionIndex++
@@ -196,7 +187,6 @@ class AssessPlantActivity : AppCompatActivity() {
                         loadingScreen.visibility = View.GONE
                     }
                 }
-
             } catch (e: Exception) {
                 Log.e("AnalyzeImage", "Error analyzing image: ${e.message}", e)
                 Toast.makeText(
@@ -205,7 +195,6 @@ class AssessPlantActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
                 loadingScreen.visibility = View.GONE
-
             }
         }
     }
@@ -289,26 +278,25 @@ class AssessPlantActivity : AppCompatActivity() {
     }
 
     private suspend fun displayPlantResponse(plantResponse: PlantResponse, i: Int) {
-            val Suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
+        val Suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
 
-            val plantName = Suggestion.name
-            val probability = Suggestion.probability
-            val similarImages = Suggestion.similar_images.map { it.url }
-            Log.d("Similar images", similarImages.toString())
-            val description = Suggestion.details.description.value
-            val common_names = Suggestion.details.common_names.joinToString(", ")
+        val plantName = Suggestion.name
+        val probability = Suggestion.probability
+        val similarImages = Suggestion.similar_images.map { it.url }
+        Log.d("Similar images", similarImages.toString())
+        val description = Suggestion.details.description.value
+        val common_names = Suggestion.details.common_names.joinToString(", ")
 
-            withContext(Dispatchers.Main) {
+        withContext(Dispatchers.Main) {
 
-                plantNames.text = "Plant Name: $plantName\n\nCommon Names: $common_names"
-                identificationResults.text =
-                    "Probability: $probability\n\nDescription: $description"
-                initialiseHorizontalScrollView(similarImages)
-                loadingScreen.visibility = View.GONE
+            plantNames.text = "Plant Name: $plantName\n\nCommon Names: $common_names"
+            identificationResults.text =
+                "Probability: $probability\n\nDescription: $description"
+            initialiseHorizontalScrollView(similarImages)
+            loadingScreen.visibility = View.GONE
 
-            }
         }
-
+    }
 }
 
 //TODO allow for image selection from gallery

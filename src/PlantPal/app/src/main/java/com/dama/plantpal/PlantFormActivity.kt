@@ -98,9 +98,9 @@ class PlantFormActivity : AppCompatActivity() {
                                 ).show()
                             } else {
 
-                                val intent = Intent(this@PlantFormActivity, AssessPlantActivity::class.java)
+                                val intent = Intent(this@PlantFormActivity, CameraActivity::class.java)
 
-                                intent.putExtra("nickname", nickname) // Pass the nickname
+                                intent.putExtra("nickname", nickname)
                                 intent.putExtra("userId", userId)
                                 intent.putExtra("IotId", IotId)
                                 intent.putExtra("type", isIndoor)
