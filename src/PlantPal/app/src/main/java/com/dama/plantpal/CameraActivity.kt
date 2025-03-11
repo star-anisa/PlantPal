@@ -3,6 +3,7 @@ package com.dama.plantpal
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -18,13 +19,17 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.core.Preview
 import androidx.camera.core.CameraSelector
 import android.util.Log
+import android.view.View
 import androidx.camera.core.ImageCaptureException
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import java.io.File
 
 class CameraActivity : AppCompatActivity() {
     private lateinit var viewBinding: CameraBinding
     private var imageCapture: ImageCapture? = null
     private lateinit var cameraExecutor: ExecutorService
+    private lateinit var capturedImageUri: Uri
 
     private val activityResultLauncher =
         registerForActivityResult(
@@ -55,6 +60,9 @@ class CameraActivity : AppCompatActivity() {
             requestPermissions()
         }
         viewBinding.imageCaptureButton.setOnClickListener { takePhoto() }
+        viewBinding.retakeButton.setOnClickListener { recreate() }
+        viewBinding.usePhotoButton.setOnClickListener { usePhoto(capturedImageUri) }
+        viewBinding.bottomMenu.visibility = View.GONE
         cameraExecutor = Executors.newSingleThreadExecutor()
     }
 
@@ -84,7 +92,15 @@ class CameraActivity : AppCompatActivity() {
                     Toast.makeText(baseContext, msg, Toast.LENGTH_SHORT).show()
                     Log.d(TAG, msg)
 
-                    moveToNextActivity(output)
+                    capturedImageUri = Uri.fromFile(tempFile)
+
+                    lifecycleScope.launch {
+                        viewBinding.imagePreview.setImageURI(capturedImageUri)
+                        viewBinding.imagePreview.visibility = View.VISIBLE
+                        viewBinding.viewFinder.visibility = View.GONE
+                        viewBinding.imageCaptureButton.visibility = View.GONE
+                        viewBinding.bottomMenu.visibility = View.VISIBLE
+                    }
                 }
             }
         )
@@ -130,16 +146,15 @@ class CameraActivity : AppCompatActivity() {
         cameraExecutor.shutdown()
     }
 
-    private fun moveToNextActivity(output: ImageCapture.OutputFileResults){
-        val  nickname = intent.getStringExtra("nickname") ?: "testing"
-        val userId = intent.getStringExtra("userId") ?: "testUserID"
+    private fun usePhoto(imageUri: Uri) {
+        val nickname = intent.getStringExtra("nickname") ?: ""
+        val userId = intent.getStringExtra("userId") ?: ""
         val IotId = intent.getStringExtra("IotId")?: ""
         val type = intent.getStringExtra("type")?: ""
 
         val intent = Intent(this@CameraActivity, AssessPlantActivity::class.java)
-        output.savedUri?.let { uri ->
-            intent.putExtra("IMAGE_URI", uri.toString())
-        }
+        intent.putExtra("IMAGE_URI", imageUri.toString())
+
         intent.putExtra("nickname", nickname)
         intent.putExtra("userId", userId)
         intent.putExtra("IotId", IotId)
