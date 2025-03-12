@@ -76,6 +76,10 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var delButton: TextView
     private lateinit var taxonomy: TextView
     private lateinit var plantRef: DatabaseReference
+    private lateinit var sensorViewButton: TextView
+    private lateinit var diseaseViewButton: TextView
+    private lateinit var sensorViewCard: CardView
+    private lateinit var diseaseViewCard: CardView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,6 +132,10 @@ class PlantProfileActivity : AppCompatActivity() {
         reAssessPlant = findViewById(R.id.reAssessButton)
         delButton = findViewById(R.id.deleteButton)
         taxonomy = findViewById(R.id.taxonomy)
+        sensorViewButton = findViewById(R.id.sensorViewButton)
+        diseaseViewButton = findViewById(R.id.diseaseViewButton)
+        sensorViewCard = findViewById(R.id.sensorViewCard)
+        diseaseViewCard = findViewById(R.id.diseaseViewCard)
         expansionStates = mutableMapOf(
             expandableCard.id to false,
             careExpandableCard.id to false
@@ -157,7 +165,25 @@ class PlantProfileActivity : AppCompatActivity() {
                 }
             }
         }
+        sensorViewButton.setOnClickListener {
+            if (it.isEnabled) {
+                it.background = ContextCompat.getDrawable(this, R.drawable.dark_button)
+                diseaseViewButton.background = ContextCompat.getDrawable(this, R.drawable.light_button)
+                diseaseViewButton.setTextColor(ContextCompat.getColor(this, R.color.darkG))
+                sensorViewCard.visibility = View.VISIBLE
+                sensorViewButton.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+                diseaseViewCard.visibility = View.GONE
+            }
+        }
 
+        diseaseViewButton.setOnClickListener {
+            sensorViewButton.background = ContextCompat.getDrawable(this, R.drawable.light_button)
+            sensorViewButton.setTextColor(ContextCompat.getColor(this, R.color.darkG))
+            it.background = ContextCompat.getDrawable(this, R.drawable.dark_button)
+            sensorViewCard.visibility = View.GONE
+            diseaseViewButton.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+            diseaseViewCard.visibility = View.VISIBLE
+        }
         loadPlantData()
     }
 
@@ -170,7 +196,19 @@ class PlantProfileActivity : AppCompatActivity() {
                 val iotId = snapshot.child("IotId").getValue(String::class.java) ?: return finish()
 
                 infoContainer.visibility = if (iotId != "None") View.VISIBLE else View.GONE
-
+                if (iotId == "None") {
+                    // Disable sensor view and show disease view
+                    sensorViewButton.isEnabled = false
+                    sensorViewButton.alpha = 0.5f
+                    sensorViewCard.visibility = View.GONE
+                    diseaseViewCard.visibility = View.VISIBLE
+                    diseaseViewButton.performClick() // Force select disease view
+                } else {
+                    // Enable sensor view and default to it
+                    sensorViewButton.isEnabled = true
+                    sensorViewButton.alpha = 1f
+                    sensorViewButton.performClick() // Force select sensor view
+                }
                 // Load basic plant info
                 wateringInstruction.text = snapshot.child("best_watering").getValue(String::class.java) ?: "Not available"
                 soilInstruction.text = snapshot.child("best_soil_type").getValue(String::class.java) ?: "Not available"
