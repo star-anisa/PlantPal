@@ -23,6 +23,7 @@ import com.dama.plantpal.PlantApiService.callPlantBookAPI
 import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
 import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.google.gson.Gson
+import kotlin.math.roundToInt
 
 class AssessPlantActivity : AppCompatActivity() {
 
@@ -33,6 +34,7 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var loadingSpinner: ImageView
     private lateinit var loadingText: TextView
     private lateinit var plantNames: TextView
+    private lateinit var currentSuggestionDisplay: TextView
     private lateinit var nickname: String
     private lateinit var userId: String
     private lateinit var IotId: String
@@ -74,6 +76,7 @@ class AssessPlantActivity : AppCompatActivity() {
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
         plantNames = findViewById(R.id.plantNames)
+        currentSuggestionDisplay = findViewById(R.id.textView5)
         captureImage.setImageURI(imageUri)
         analyzeImage(imageUri)
     }
@@ -163,7 +166,9 @@ class AssessPlantActivity : AppCompatActivity() {
                             callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
                         }
                         val gson = Gson()
-                        val plantSensorDetails = gson.fromJson(plantBookResponse, PlantSensorDetails::class.java)
+                        val plantSensorDetails = plantBookResponse?.let {
+                            gson.fromJson(it, PlantSensorDetails::class.java)
+                        } ?: PlantSensorDetails()
 
                         Log.d("plantbookrepsonse", plantBookResponse.toString())
 
@@ -185,6 +190,7 @@ class AssessPlantActivity : AppCompatActivity() {
                         val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
                         startActivity(intent)
                         loadingScreen.visibility = View.GONE
+                        finish()
                     }
                 }
             } catch (e: Exception) {
@@ -232,7 +238,7 @@ class AssessPlantActivity : AppCompatActivity() {
             "IotId" to IotId,
             "type" to type,
             "image" to imageUrl,
-            "healthIndex" to (vari ?: "")
+            "healthIndex" to (vari ?: "Unable to calculate VARI"),
         )
 
         plantIdResponse.let { response ->
@@ -247,6 +253,7 @@ class AssessPlantActivity : AppCompatActivity() {
         }
 
         updates.putAll(plantBookData.toMap())
+        Log.d("about to upload to firebase", updates.toString())
 
         val timestamp = System.currentTimeMillis()
         imageHistory?.let { history ->
@@ -281,14 +288,14 @@ class AssessPlantActivity : AppCompatActivity() {
         val Suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
 
         val plantName = Suggestion.name
-        val probability = Suggestion.probability
+        val probability = (Suggestion.probability * 100).roundToInt().toString() + "%"
         val similarImages = Suggestion.similar_images.map { it.url }
         Log.d("Similar images", similarImages.toString())
         val description = Suggestion.details.description.value
         val common_names = Suggestion.details.common_names.joinToString(", ")
 
         withContext(Dispatchers.Main) {
-
+            currentSuggestionDisplay.text = ((i % plantResponse.result.classification.suggestions.size) + 1).toString() + " / " + (plantResponse.result.classification.suggestions.size).toString()
             plantNames.text = "Plant Name: $plantName\n\nCommon Names: $common_names"
             identificationResults.text =
                 "Probability: $probability\n\nDescription: $description"

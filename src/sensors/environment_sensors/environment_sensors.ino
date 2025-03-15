@@ -8,6 +8,8 @@
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
 #define AOUT_PIN 34
+#define MICROCONTROLLER_ID 1
+String microcontrollerIDStr = String(MICROCONTROLLER_ID);
 const int dryValue  = 3150;  // soil sensor value in air
 const int wetValue = 1250;   // soil sensor value in water
 DFRobot_DHT11 DHT;
@@ -46,7 +48,8 @@ void loop() {
 void readTemp() {
   DHT.read(DHT11_PIN);
   float temperatureC = DHT.temperature;
-  if(Database.set<float>(client, "Sensors/temperatureData", temperatureC)){
+  String path = "Sensors/" + microcontrollerIDStr + "/temperatureData";
+  if(Database.set<float>(client, path, temperatureC)){
     Serial.print("Temperature: "); Serial.print(temperatureC); Serial.print(" °C");
     Serial.println("- successfully stored");
   } else {
@@ -57,7 +60,8 @@ void readTemp() {
 void readHumidity() {
   DHT.read(DHT11_PIN);
   float humidity =  DHT.humidity;
-  if(Database.set<float>(client, "Sensors/humidityData", humidity)){
+  String path = "Sensors/" + microcontrollerIDStr + "/humidityData";
+  if(Database.set<float>(client, path, humidity)){
       Serial.print("Humidity: "); Serial.print(humidity);
       Serial.println("- successfully stored");
   } else {
@@ -69,7 +73,8 @@ void readSoilMoisture() {
   int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture)
   int soilMoisturePercent  = map(soilMoistureValue, dryValue, wetValue, 0, 100);
 
-  if(Database.set<int>(client, "Sensors/soilMoistureData", soilMoisturePercent)){
+  String path = "Sensors/" + microcontrollerIDStr + "/soilMoistureData";
+  if(Database.set<int>(client, path, soilMoisturePercent)){
     Serial.print("Soil Moisture Analog Reading: "); Serial.print(soilMoistureValue);
     Serial.print("Soil Moisture Percentage Reading: "); Serial.print(soilMoisturePercent);
     Serial.println("- successfully stored");
@@ -84,7 +89,9 @@ void readLux() {
   ir = lum >> 16;
   full = lum & 0xFFFF;
   int luxValue = tsl.calculateLux(full, ir);
-  if(Database.set<int>(client, "Sensors/luxData", luxValue)){
+  String path = "Sensors/" + microcontrollerIDStr + "/luxData";
+
+  if(Database.set<int>(client, path, luxValue)){
     Serial.print("Lux Level: "); Serial.print(luxValue);
     Serial.println("- successfully stored");
   } else {

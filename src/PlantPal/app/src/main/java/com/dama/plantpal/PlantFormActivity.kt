@@ -106,6 +106,7 @@ class PlantFormActivity : AppCompatActivity() {
                                 intent.putExtra("type", isIndoor)
 
                                 startActivity(intent)
+                                finish()
                             }
 
                         }

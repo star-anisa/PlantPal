@@ -161,6 +161,7 @@ class CameraActivity : AppCompatActivity() {
         intent.putExtra("type", type)
 
         startActivity(intent)
+        finish()
     }
 
     companion object {

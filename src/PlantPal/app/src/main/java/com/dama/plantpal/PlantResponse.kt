@@ -59,23 +59,14 @@ fun Suggestion.toMap(): Map<String, Any> {
 }
 
 data class PlantSensorDetails(
-//    val pid: String,
-//    val display_pid: String,
-//    val alias: String,
-//    val category: String,
-//    val max_light_mmol: Int,
-//    val min_light_mmol: Int,
-    val max_light_lux: Int,
-    val min_light_lux: Int,
-    val max_temp: Int,
-    val min_temp: Int,
-    val max_env_humid: Int,
-    val min_env_humid: Int,
-    val max_soil_moist: Int,
-    val min_soil_moist: Int,
-//    val max_soil_ec: Int,
-//    val min_soil_ec: Int,
-//    val image_url: String
+    val max_light_lux: String = "There is no light sensor values currently available for this plant",
+    val min_light_lux: String = "There is no light sensor values currently available for this plant",
+    val max_temp: String = "There is no temperature sensor values currently available for this plant",
+    val min_temp: String = "There is no temperature sensor values currently available for this plant",
+    val max_env_humid: String = "There is no humidity sensor values currently available for this plant",
+    val min_env_humid: String = "There is no humidity sensor values currently available for this plant",
+    val max_soil_moist: String = "There is no soil moisture sensor values currently available for this plant",
+    val min_soil_moist: String = "There is no soil moisture sensor values currently available for this plant",
 )
 
 fun PlantSensorDetails.toMap(): Map<String, Any> {
