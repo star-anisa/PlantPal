@@ -100,6 +100,7 @@ class CameraActivity : AppCompatActivity() {
                         viewBinding.viewFinder.visibility = View.GONE
                         viewBinding.imageCaptureButton.visibility = View.GONE
                         viewBinding.bottomMenu.visibility = View.VISIBLE
+                        viewBinding.galleryButton.visibility = View.GONE
                     }
                 }
             }
