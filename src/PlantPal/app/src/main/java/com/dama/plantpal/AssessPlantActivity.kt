@@ -285,23 +285,21 @@ class AssessPlantActivity : AppCompatActivity() {
     }
 
     private suspend fun displayPlantResponse(plantResponse: PlantResponse, i: Int) {
-        val Suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
+        val suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
 
-        val plantName = Suggestion.name
-        val probability = (Suggestion.probability * 100).roundToInt().toString() + "%"
-        val similarImages = Suggestion.similar_images.map { it.url }
+        val plantName = suggestion.name
+        val probability = (suggestion.probability * 100).roundToInt().toString() + "%"
+        val similarImages = suggestion.similar_images?.map { it.url } ?: emptyList() // don't remove these safe calls! android studio says they are unnecessary but they are very necessary!!
         Log.d("Similar images", similarImages.toString())
-        val description = Suggestion.details.description.value
-        val common_names = Suggestion.details.common_names.joinToString(", ")
+        val description = suggestion.details.description?.value ?: "No description available"
+        val commonNames = suggestion.details.common_names.orEmpty().joinToString(", ")
 
         withContext(Dispatchers.Main) {
             currentSuggestionDisplay.text = ((i % plantResponse.result.classification.suggestions.size) + 1).toString() + " / " + (plantResponse.result.classification.suggestions.size).toString()
-            plantNames.text = "Plant Name: $plantName\n\nCommon Names: $common_names"
-            identificationResults.text =
-                "Probability: $probability\n\nDescription: $description"
+            plantNames.text = "Plant Name: $plantName\n\nCommon Names: $commonNames"
+            identificationResults.text = "Probability: $probability\n\nDescription: $description"
             initialiseHorizontalScrollView(similarImages)
             loadingScreen.visibility = View.GONE
-
         }
     }
 }
