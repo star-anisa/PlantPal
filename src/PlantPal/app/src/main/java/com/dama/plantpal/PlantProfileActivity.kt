@@ -1,13 +1,21 @@
 package com.dama.plantpal
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -15,11 +23,24 @@ import androidx.core.content.ContextCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.bumptech.glide.request.RequestOptions
+import com.github.mikephil.charting.charts.LineChart
+import com.github.mikephil.charting.components.AxisBase
+import com.github.mikephil.charting.components.Legend
+import com.github.mikephil.charting.components.LegendEntry
+import com.github.mikephil.charting.components.LimitLine
+import com.github.mikephil.charting.components.XAxis
+import com.github.mikephil.charting.data.Entry
+import com.github.mikephil.charting.data.LineData
+import com.github.mikephil.charting.data.LineDataSet
+import com.github.mikephil.charting.formatter.IAxisValueFormatter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
-import com.google.gson.Gson
-import org.json.JSONArray
-import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
 
 class PlantProfileActivity : AppCompatActivity() {
 
@@ -73,6 +94,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var edibleParts: TextView
     private lateinit var propInstruction: TextView
     private lateinit var reAssessPlant: TextView
+    private lateinit var reassessHealthIndexButton : TextView
     private lateinit var delButton: TextView
     private lateinit var taxonomy: TextView
     private lateinit var plantRef: DatabaseReference
@@ -80,6 +102,12 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var diseaseViewButton: TextView
     private lateinit var sensorViewCard: CardView
     private lateinit var diseaseViewCard: CardView
+    private lateinit var healthChart: LineChart
+    private lateinit var lastEvaluatedText: TextView
+    private lateinit var timeframeSpinner: Spinner
+    private lateinit var diseaseStatusText: TextView
+    private var healthDataMap: Map<String, Any> = emptyMap()
+    private lateinit var reassessLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -130,20 +158,27 @@ class PlantProfileActivity : AppCompatActivity() {
         toxicity = findViewById(R.id.toxicity)
         propInstruction = findViewById(R.id.propInstruction)
         reAssessPlant = findViewById(R.id.reAssessButton)
+        reassessHealthIndexButton = findViewById(R.id.reassessHealthIndexButton)
         delButton = findViewById(R.id.deleteButton)
         taxonomy = findViewById(R.id.taxonomy)
         sensorViewButton = findViewById(R.id.sensorViewButton)
         diseaseViewButton = findViewById(R.id.diseaseViewButton)
+        diseaseStatusText = findViewById(R.id.diseaseStatusText)
         sensorViewCard = findViewById(R.id.sensorViewCard)
         diseaseViewCard = findViewById(R.id.diseaseViewCard)
+        lastEvaluatedText = findViewById(R.id.lastEvaluatedText)
+        healthChart = findViewById(R.id.healthChart)
         expansionStates = mutableMapOf(
             expandableCard.id to false,
             careExpandableCard.id to false
         )
-
+        timeframeSpinner = findViewById(R.id.timeframeSpinner)
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
         plantName = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
+        Log.d("confusuuused",plantName)
+        val durations = arrayOf("2 Days", "7 Days", "14 Days", "1 Month")
+        val spinner: Spinner = findViewById(R.id.timeframeSpinner)
 
         headerLayout.setOnClickListener { toggleExpandable(expandableCard, arrowIcon) }
         careHeaderLayout.setOnClickListener { toggleExpandable(careExpandableCard, careArrowIcon) }
@@ -153,6 +188,9 @@ class PlantProfileActivity : AppCompatActivity() {
         }
 
         val userId = auth.currentUser?.uid
+        if (userId != null) {
+            Log.d("user id", userId)
+        }
         plantRef = database.reference.child("users").child(userId!!).child("plants").child(plantName)
         delButton.setOnClickListener {
             plantRef.removeValue().addOnCompleteListener { task ->
@@ -165,6 +203,45 @@ class PlantProfileActivity : AppCompatActivity() {
                 }
             }
         }
+        val adapter: ArrayAdapter<String> = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            durations
+        )
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val selectedOption = parent?.getItemAtPosition(position).toString()
+                val durationDays = when (selectedOption) {
+                    "2 Days" -> 2
+                    "7 Days" -> 7
+                    "14 Days" -> 14
+                    "1 Month" -> 30
+                    else -> 2
+                }
+                displayHealthChart(healthDataMap, durationDays)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        reassessLauncher = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result: ActivityResult ->
+            if (result.resultCode == RESULT_OK) {
+                loadPlantData()
+            }
+        }
+
+        reassessHealthIndexButton.setOnClickListener {
+            val intent = Intent(this, CameraActivity::class.java).apply {
+                putExtra("cameraType", "reassess")
+                putExtra("plantName", plantName)
+                putExtra("userId", userId)
+                Log.d("testing", plantName + userId)
+            }
+            reassessLauncher.launch(intent)
+        }
+
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinner.adapter = adapter
         sensorViewButton.setOnClickListener {
             if (it.isEnabled) {
                 it.background = ContextCompat.getDrawable(this, R.drawable.dark_button)
@@ -185,6 +262,141 @@ class PlantProfileActivity : AppCompatActivity() {
             diseaseViewCard.visibility = View.VISIBLE
         }
         loadPlantData()
+   }
+    private fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
+        val entries = mutableListOf<Entry>()
+        val labels = mutableListOf<String>()
+        val dateFormat = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.getDefault())
+
+        val sortedData = data.entries.mapNotNull {
+            try {
+                val date = dateFormat.parse(it.key) ?: return@mapNotNull null
+                Pair(date, it.value.toString().toFloat())
+            } catch (e: Exception) {
+                Log.e("Chart", "Error parsing date: ${it.key}", e)
+                null
+            }
+        }.sortedBy { it.first }
+
+        if (sortedData.isEmpty()) return
+
+        val startDate = sortedData.first().first
+
+        val filteredData = sortedData
+            .groupBy { pair ->
+                val daysBetween = daysBetween(startDate, pair.first)
+                daysBetween / selectedDuration
+            }
+            .values
+            .mapNotNull { group ->
+                group.maxByOrNull { it.first }
+            }
+            .sortedBy { it.first }
+
+        filteredData.forEachIndexed { index, pair ->
+            entries.add(Entry(index.toFloat(), pair.second))
+            labels.add(SimpleDateFormat("dd MMM", Locale.getDefault()).format(pair.first))
+        }
+
+        val redColor = ContextCompat.getColor(this, R.color.del)
+        val orangeColor = ContextCompat.getColor(this, R.color.orange)
+        val greenColor = ContextCompat.getColor(this, R.color.darkG)
+
+        val colors = filteredData.map { (_, value) ->
+            when {
+                value < 1f -> redColor
+                value in 1f..1.5f -> orangeColor
+                else -> greenColor
+            }
+        }
+
+        val dataSet = LineDataSet(entries, "Health Index").apply {
+            color = Color.DKGRAY
+            lineWidth = 2f
+            setDrawCircles(true)
+            setCircleColors(colors)
+            valueTextColor = Color.BLACK
+            setDrawCircleHole(false)
+            valueTextSize = 12f
+            mode = LineDataSet.Mode.CUBIC_BEZIER
+            circleRadius = 5f
+        }
+
+
+        healthChart.apply {
+            this.data = LineData(dataSet)
+
+            xAxis.apply {
+                valueFormatter = object : IAxisValueFormatter {
+                    override fun getFormattedValue(value: Float, axis: AxisBase?): String {
+                        return labels.getOrNull(value.toInt()) ?: ""
+                    }
+                }
+                position = XAxis.XAxisPosition.BOTTOM
+                granularity = 1f
+                setDrawGridLines(false)
+                labelRotationAngle = 45f
+                axisLineColor = Color.DKGRAY
+                textColor = Color.BLACK
+                typeface = Typeface.SANS_SERIF
+            }
+
+            axisLeft.apply {
+                granularity = 0.5f
+                axisMinimum = 0f
+                axisMaximum = 2.5f
+                axisLineColor = Color.DKGRAY
+                textColor = Color.BLACK
+                typeface = Typeface.SANS_SERIF
+                addLimitLine(
+                    LimitLine(1.5f, "Health Threshold").apply {
+                        lineColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.del)
+                        lineWidth = 2f
+                        enableDashedLine(10f, 10f, 0f)
+                        textColor = Color.BLACK
+                        textSize = 12f
+                        labelPosition = LimitLine.LimitLabelPosition.RIGHT_BOTTOM
+                    }
+                )
+            }
+
+            legend.setCustom(listOf(
+                LegendEntry().apply {
+                    formColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.del)
+                    label = "Unhealthy"
+                    form = Legend.LegendForm.CIRCLE
+                },
+                LegendEntry().apply {
+                    formColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.orange)
+                    label = "Stressed"
+                    form = Legend.LegendForm.CIRCLE
+                },
+                LegendEntry().apply {
+                    formColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.darkG)
+                    label = "Healthy"
+                    form = Legend.LegendForm.CIRCLE
+                }
+            ))
+
+            axisRight.isEnabled = false
+            description.isEnabled = false
+            setTouchEnabled(true)
+            setPinchZoom(true)
+            animateXY(1000, 1000)
+
+            val marker = CustomMarkerView(this@PlantProfileActivity, R.layout.marker)
+            marker.chartView = this
+            this.marker = marker
+
+
+            invalidate()
+        }
+
+    }
+
+    private fun daysBetween(date1: Date, date2: Date): Int {
+        val diff = date2.time - date1.time
+        return TimeUnit.MILLISECONDS.toDays(diff).toInt()
     }
 
     private fun loadPlantData() {
@@ -193,28 +405,48 @@ class PlantProfileActivity : AppCompatActivity() {
         plantRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 if (!snapshot.exists()) return finish()
+                healthDataMap = snapshot.child("healthIndexesWithTimestamp").value as? Map<String, String> ?: return
+
+                displayHealthChart(healthDataMap, 2)
                 val iotId = snapshot.child("IotId").getValue(String::class.java) ?: return finish()
 
+                val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
+                val timestamp = latestHealthIndex?.get("timestamp") as? String
+                val formattedDate = if (timestamp != null) {
+                    try {
+                        val dateFormat = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.getDefault())
+                        val date = dateFormat.parse(timestamp)
+                        SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
+                    } catch (e: Exception) {
+                        "--"
+                    }
+                } else "--"
+                lastEvaluatedText.text = "Last evaluated: $formattedDate"
+                val healthValue = latestHealthIndex?.get("value")?.toString()?.toFloatOrNull() ?: 0f
+                when {
+                    healthValue < 1f -> setDiseaseStatus("Unhealthy", R.color.del)
+                    healthValue in 1f..1.5f -> setDiseaseStatus("Stressed", R.color.orange)
+                    else -> setDiseaseStatus("Healthy", R.color.darkG)
+                }
+                val diseaseWarning = findViewById<TextView>(R.id.diseaseWarning)
+                diseaseWarning.visibility = if (healthValue < 1f) View.VISIBLE else View.GONE
                 infoContainer.visibility = if (iotId != "None") View.VISIBLE else View.GONE
                 if (iotId == "None") {
-                    // Disable sensor view and show disease view
                     sensorViewButton.isEnabled = false
                     sensorViewButton.alpha = 0.5f
                     sensorViewCard.visibility = View.GONE
                     diseaseViewCard.visibility = View.VISIBLE
-                    diseaseViewButton.performClick() // Force select disease view
+                    diseaseViewButton.performClick()
                 } else {
-                    // Enable sensor view and default to it
                     sensorViewButton.isEnabled = true
                     sensorViewButton.alpha = 1f
-                    sensorViewButton.performClick() // Force select sensor view
+                    sensorViewButton.performClick()
                 }
-                // Load basic plant info
+
                 wateringInstruction.text = snapshot.child("best_watering").getValue(String::class.java) ?: "Not available"
                 soilInstruction.text = snapshot.child("best_soil_type").getValue(String::class.java) ?: "Not available"
                 lightInstruction.text = snapshot.child("best_light_condition").getValue(String::class.java) ?: "Not available"
 
-                // Load descriptive data
                 block.text = snapshot.child("description").getValue(String::class.java) ?: "Description not available"
                 commonNames.text = snapshot.child("commonNames")
                     .getValue(object : GenericTypeIndicator<List<String>>() {})
@@ -267,7 +499,6 @@ class PlantProfileActivity : AppCompatActivity() {
                         }
                     } ?: "No edible parts available"
 
-                // Load sensor thresholds
                 val minEnvHumid = snapshot.child("min_env_humid").getValue(Int::class.java) ?: 0
                 val maxEnvHumid = snapshot.child("max_env_humid").getValue(Int::class.java) ?: 0
                 val minTemp = snapshot.child("min_temp").getValue(Int::class.java) ?: 0
@@ -283,7 +514,6 @@ class PlantProfileActivity : AppCompatActivity() {
                 idealLight.text = "$minLightLux – $maxLightLux lux"
 
                 if (iotId != "None") {
-                    // Load sensor data from IoT device
                     val deviceSensorsRef = database.reference.child("Sensors").child(iotId)
                     deviceSensorsRef.addListenerForSingleValueEvent(object : ValueEventListener {
                         override fun onDataChange(sensorSnapshot: DataSnapshot) {
@@ -329,8 +559,22 @@ class PlantProfileActivity : AppCompatActivity() {
         })
     }
 
+    companion object {
+        private const val REQUEST_REASSESS = 1
+    }
 
 
+    private fun setDiseaseStatus(status: String, colorRes: Int) {
+        diseaseStatusText.text = status
+        diseaseStatusText.setTextColor(ContextCompat.getColor(this, colorRes))
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_REASSESS && resultCode == RESULT_OK) {
+            loadPlantData()
+        }
+    }
     private fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
         val buffer = (max - min).let { when {
             it <= 0 -> 0
