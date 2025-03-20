@@ -35,7 +35,6 @@ fun applyContrastStretch(bitmap: Bitmap): Bitmap {
     val height = bitmap.height
     val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
 
-    // Calculate histogram for the red channel
     val hist = IntArray(256)
     for (y in 0 until height) {
         for (x in 0 until width) {
@@ -45,12 +44,10 @@ fun applyContrastStretch(bitmap: Bitmap): Bitmap {
         }
     }
 
-    // Find 5th and 95th percentiles
     val totalPixels = width * height
     var low = findPercentile(hist, totalPixels, 0.05)
     var high = findPercentile(hist, totalPixels, 0.95)
 
-    // Apply contrast stretch to all channels
     for (y in 0 until height) {
         for (x in 0 until width) {
             val pixel = bitmap.getPixel(x, y)
@@ -120,6 +117,7 @@ fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
         ""
     }
 }
+
 
 //fun calculateVARIForPixel(pixel: Pixel): Float {
 //    val red = pixel.red

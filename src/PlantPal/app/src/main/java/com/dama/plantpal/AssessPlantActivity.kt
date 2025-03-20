@@ -2,8 +2,12 @@ package com.dama.plantpal
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -276,7 +280,11 @@ class AssessPlantActivity : AppCompatActivity() {
         val gson = Gson()
         return gson.fromJson(jsonString, PlantResponse::class.java)
     }
-
+    private fun String.capitalizeEachWord(): String {
+        return this.split(" ").joinToString(" ") { word ->
+            word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        }
+    }
     private suspend fun displayPlantResponse(plantResponse: PlantResponse, i: Int) {
         val Suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
 
@@ -288,14 +296,29 @@ class AssessPlantActivity : AppCompatActivity() {
         val common_names = Suggestion.details.common_names.joinToString(", ")
 
         withContext(Dispatchers.Main) {
-
-            plantNames.text = "Plant Name: $plantName\n\nCommon Names: $common_names"
-            identificationResults.text =
-                "Probability: $probability\n\nDescription: $description"
+            plantNames.text = formatTextWithBoldLabels("PLANT NAME: ${plantName.capitalizeEachWord()}\n\nCOMMON NAMES: ${common_names.capitalizeEachWord()}")
+            identificationResults.text = formatTextWithBoldLabels("PROBABILITY: $probability\n\nDESCRIPTION: $description")
             initialiseHorizontalScrollView(similarImages)
             loadingScreen.visibility = View.GONE
 
         }
+    }
+    fun formatTextWithBoldLabels(text: String): SpannableString {
+        val spannable = SpannableString(text)
+        val labels = listOf("PLANT NAME:", "COMMON NAMES:", "PROBABILITY:", "DESCRIPTION:")
+
+        labels.forEach { label ->
+            val startIndex = text.indexOf(label)
+            if (startIndex != -1) {
+                spannable.setSpan(
+                    StyleSpan(Typeface.BOLD),
+                    startIndex,
+                    startIndex + label.length,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+        return spannable
     }
 }
 

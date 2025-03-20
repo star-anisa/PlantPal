@@ -3,10 +3,14 @@ package com.dama.plantpal
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import android.view.View
 import android.widget.ImageView
@@ -20,6 +24,7 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.dama.plantpal.databinding.CameraBinding
@@ -28,9 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.*
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -42,29 +47,40 @@ class CameraActivity : AppCompatActivity() {
     private lateinit var loadingScreen: View
     private lateinit var loadingSpinner: ImageView
     private lateinit var loadingText: TextView
-    private val activityResultLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions()
-        ) { permissions ->
-            var permissionGranted = true
-            permissions.entries.forEach {
-                if (it.key in REQUIRED_PERMISSIONS && !it.value)
-                    permissionGranted = false
-            }
-            if (!permissionGranted) {
-                Toast.makeText(baseContext,
-                    "Permission request denied",
-                    Toast.LENGTH_SHORT).show()
+    private var currentPhotoPath: String? = null
+
+    private val activityResultLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        var allGranted = true
+        permissions.entries.forEach {
+            if (!it.value) allGranted = false
+        }
+        if (allGranted) {
+            if (isGalleryImageFlow()) {
+                processGalleryImage()
             } else {
                 startCamera()
             }
+        } else {
+            Toast.makeText(this, "Permissions required", Toast.LENGTH_SHORT).show()
+            finish()
         }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         viewBinding = CameraBinding.inflate(layoutInflater)
         setContentView(viewBinding.root)
 
+        initializeLoadingScreen()
+        setupCameraOrGalleryFlow()
+
+        viewBinding.imageCaptureButton.setOnClickListener { takePhoto() }
+        cameraExecutor = Executors.newSingleThreadExecutor()
+    }
+
+    private fun initializeLoadingScreen() {
         loadingScreen = findViewById(R.id.loadingScreen)
         loadingSpinner = findViewById(R.id.loadingSpinner)
         loadingText = findViewById(R.id.loadingScreenPlaceHolder)
@@ -73,22 +89,48 @@ class CameraActivity : AppCompatActivity() {
             .asGif()
             .load(R.drawable.loading_spinner)
             .into(loadingSpinner)
+    }
 
+    private fun setupCameraOrGalleryFlow() {
+        if (isGalleryImageFlow()) {
+            handleGalleryImageFlow()
+        } else {
+            handleCameraFlow()
+        }
+    }
+
+    private fun isGalleryImageFlow() = intent.hasExtra("galleryImageUri")
+
+    private fun handleGalleryImageFlow() {
+        viewBinding.viewFinder.visibility = View.GONE
+        viewBinding.imageCaptureButton.visibility = View.GONE
+        processGalleryImage()
+    }
+
+    private fun processGalleryImage() {
+        showLoading(true, "Processing image...")
+        intent.getStringExtra("galleryImageUri")?.let { uriString ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val uri = Uri.parse(uriString)
+                    val bitmap = loadBitmapFromUri(uri)
+                    bitmap?.let {
+                        processAndLaunchAssessment(it, uri.toString())
+                    } ?: run {
+                        showError("Failed to load image")
+                    }
+                } catch (e: Exception) {
+                    handleProcessingError(e)
+                }
+            }
+        }
+    }
+
+    private fun handleCameraFlow() {
         if (allPermissionsGranted()) {
             startCamera()
         } else {
             requestPermissions()
-        }
-
-        viewBinding.imageCaptureButton.setOnClickListener { takePhoto() }
-        cameraExecutor = Executors.newSingleThreadExecutor()
-    }
-
-    private fun showLoading(show: Boolean, message: String = "Processing...") {
-        runOnUiThread {
-            loadingText.text = message
-            loadingScreen.visibility = if (show) View.VISIBLE else View.GONE
-            viewBinding.imageCaptureButton.isEnabled = !show
         }
     }
 
@@ -96,14 +138,11 @@ class CameraActivity : AppCompatActivity() {
         val imageCapture = imageCapture ?: return
         showLoading(true, "Capturing image...")
 
-        val storageDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-        val tempFile = File.createTempFile(
-            "identification_check_photo_${System.currentTimeMillis()}",
-            ".jpg",
-            storageDir
-        ).apply { deleteOnExit() }
+        val photoFile = createImageFile().also { file ->
+            currentPhotoPath = file.absolutePath
+        }
 
-        val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(photoFile).build()
 
         imageCapture.takePicture(
             outputOptions,
@@ -112,83 +151,69 @@ class CameraActivity : AppCompatActivity() {
                 override fun onError(exc: ImageCaptureException) {
                     Log.e(TAG, "Photo capture failed: ${exc.message}", exc)
                     showLoading(false)
-                    runOnUiThread {
-                        Toast.makeText(baseContext, "Capture failed", Toast.LENGTH_SHORT).show()
-                    }
+                    showError("Capture failed")
                 }
 
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    Log.d(TAG, "Photo capture succeeded")
-                    runOnUiThread {
-                        Toast.makeText(baseContext, "Photo saved", Toast.LENGTH_SHORT).show()
+                    currentPhotoPath?.let { path ->
+                        processAndLaunchAssessment(
+                            BitmapFactory.decodeFile(path),
+                            Uri.fromFile(File(path)).toString()
+                        )
                     }
-                    moveToNextActivity(output)
                 }
             }
         )
     }
 
-    private fun startCamera() {
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
-
-        cameraProviderFuture.addListener({
-            val cameraProvider: ProcessCameraProvider = cameraProviderFuture.get()
-
-            val preview = Preview.Builder()
-                .build()
-                .also {
-                    it.surfaceProvider = viewBinding.viewFinder.surfaceProvider
-                }
-
-            imageCapture = ImageCapture.Builder().build()
-            val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
-            try {
-                cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(
-                    this, cameraSelector, preview, imageCapture)
-            } catch(exc: Exception) {
-                Log.e(TAG, "Use case binding failed", exc)
-            }
-        }, ContextCompat.getMainExecutor(this))
+    private fun createImageFile(): File {
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+        return File.createTempFile(
+            "JPEG_${timestamp}_",
+            ".jpg",
+            storageDir
+        ).apply { deleteOnExit() }
     }
 
-    private fun requestPermissions() {
-        activityResultLauncher.launch(REQUIRED_PERMISSIONS)
-    }
-
-    private fun allPermissionsGranted() = REQUIRED_PERMISSIONS.all {
-        ContextCompat.checkSelfPermission(
-            baseContext, it) == PackageManager.PERMISSION_GRANTED
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        cameraExecutor.shutdown()
-    }
-
-    private fun moveToNextActivity(output: ImageCapture.OutputFileResults) {
-        val processingType = intent.getStringExtra("cameraType") ?: ""
-        val imageUri = output.savedUri?.toString() ?: ""
-
-        showLoading(true, when(processingType) {
-            "reassess" -> "Analyzing plant health..."
-            else -> "Processing image..."
-        })
-
+    private fun processAndLaunchAssessment(bitmap: Bitmap, imageUri: String) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                when(processingType) {
-                    "reassess" -> handleReassessment(imageUri)
-                    else -> launchAssessmentActivity(imageUri)
+                when (intent.getStringExtra("cameraType")) {
+                    "disease" -> {
+                        withContext(Dispatchers.Main) {
+                            launchDiseaseAssessment(imageUri)
+                        }
+                    }
+                    else -> {
+                        val contrastedBitmap = applyContrastStretch(bitmap)
+                        val pixelData = extractPixelData(contrastedBitmap)
+                        val variValue = calculateVARI(pixelData)
+
+                        withContext(Dispatchers.Main) {
+                            if (intent.getStringExtra("cameraType") == "reassess") {
+                                handleReassessment(variValue.toString(), imageUri)
+                            } else {
+                                launchAssessmentActivity(imageUri, variValue.toString())
+                            }
+                        }
+                    }
                 }
-            } catch(e: Exception) {
+            } catch (e: Exception) {
                 handleProcessingError(e)
             }
         }
     }
 
-    private fun handleReassessment(imageUri: String) {
+    private fun launchDiseaseAssessment(imageUri: String) {
+        Intent(this, DiseaseAssessmentActivity::class.java).apply {
+            putExtra("IMAGE_URI", imageUri)
+            putExtra("plantName", intent.getStringExtra("plantName"))
+            startActivity(this)
+        }
+        finish()
+    }
+    private fun handleReassessment(variValue: String, imageUri: String) {
         val userId = intent.getStringExtra("userId") ?: run {
             showLoading(false)
             Toast.makeText(this, "User ID missing", Toast.LENGTH_SHORT).show()
@@ -196,108 +221,138 @@ class CameraActivity : AppCompatActivity() {
             return
         }
 
-        val rawPlantName = intent.getStringExtra("plantName")
-        val plantName = rawPlantName ?: run {
+        val plantName = intent.getStringExtra("plantName") ?: run {
             showLoading(false)
             Toast.makeText(this, "Plant name missing", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val ndviValue = processImage(Uri.parse(imageUri))
-                val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
+        val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
 
-                val updatePath = "users/$userId/plants/$plantName/healthIndexesWithTimestamp/$currentDate"
-                Log.d("FIREBASE_UPDATE", "Updating path: $updatePath")
 
-                val updates = hashMapOf<String, Any>(
-                    "healthIndexesWithTimestamp/$currentDate" to ndviValue,
-                    "latestHealthIndex" to mapOf(
-                        "value" to ndviValue,
-                        "timestamp" to currentDate
-                    )
-                )
+        val updates = hashMapOf<String, Any>(
+            "healthIndexesWithTimestamp/$currentDate" to variValue,
+            "latestHealthIndex" to mapOf(
+                "value" to variValue,
+                "timestamp" to currentDate,
+                "image" to imageUri
+            )
+        )
 
-                FirebaseDatabase.getInstance().reference
-                    .child("users")
-                    .child(userId)
-                    .child("plants")
-                    .child(plantName)
-                    .updateChildren(updates)
-                    .addOnCompleteListener { task ->
-                        showLoading(false)
-                        runOnUiThread {
-                            if (task.isSuccessful) {
-                                Log.d("FIREBASE_SUCCESS", "Update succeeded at: users/$userId/plants/$plantName")
-                                Toast.makeText(this@CameraActivity, "Health data updated!", Toast.LENGTH_SHORT).show()
-                                setResult(RESULT_OK)
-                            } else {
-                                Log.e("FIREBASE_ERROR", "Update failed at: users/$userId/plants/$plantName", task.exception)
-                                Toast.makeText(this@CameraActivity,
-                                    "Update failed: ${task.exception?.message}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                setResult(RESULT_CANCELED)
-                            }
-                            finish()
-                        }
-                    }
-            } catch(e: Exception) {
-                handleProcessingError(e)
+        showLoading(true, "Updating health data...")
+
+        FirebaseDatabase.getInstance().reference
+            .child("users")
+            .child(userId)
+            .child("plants")
+            .child(plantName)
+            .updateChildren(updates)
+            .addOnCompleteListener { task ->
+                showLoading(false)
+                if (task.isSuccessful) {
+                    Toast.makeText(this, "Health data updated!", Toast.LENGTH_SHORT).show()
+                    setResult(RESULT_OK)
+                } else {
+                    Toast.makeText(this, "Update failed: ${task.exception?.message}", Toast.LENGTH_SHORT).show()
+                    setResult(RESULT_CANCELED)
+                }
+                finish()
             }
+    }
+
+    private fun launchAssessmentActivity(imageUri: String, variValue: String) {
+        Intent(this, AssessPlantActivity::class.java).apply {
+            putExtra("IMAGE_URI", imageUri)
+            putExtra("VARI_VALUE", variValue)
+            putExtra("nickname", intent.getStringExtra("nickname"))
+            putExtra("userId", intent.getStringExtra("userId"))
+            putExtra("IotId", intent.getStringExtra("IotId"))
+            putExtra("type", intent.getStringExtra("type"))
+            startActivity(this)
+        }
+        showLoading(false)
+        finish()
+    }
+
+    private fun loadBitmapFromUri(uri: Uri): Bitmap? {
+        return try {
+            contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream)
+            }
+        } catch (e: Exception) {
+            null
         }
     }
 
-    private suspend fun launchAssessmentActivity(imageUri: String) {
-        withContext(Dispatchers.Main) {
-            Intent(this@CameraActivity, AssessPlantActivity::class.java).apply {
-                putExtra("IMAGE_URI", imageUri)
-                putExtra("nickname", intent.getStringExtra("nickname"))
-                putExtra("userId", intent.getStringExtra("userId"))
-                putExtra("IotId", intent.getStringExtra("IotId"))
-                putExtra("type", intent.getStringExtra("type"))
-                startActivity(this)
+    private fun startCamera() {
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
+
+        cameraProviderFuture.addListener({
+            val cameraProvider = cameraProviderFuture.get()
+            val preview = Preview.Builder().build().also {
+                it.setSurfaceProvider(viewBinding.viewFinder.surfaceProvider)
             }
-            showLoading(false)
+
+            imageCapture = ImageCapture.Builder().build()
+
+            try {
+                cameraProvider.unbindAll()
+                cameraProvider.bindToLifecycle(
+                    this,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
+                    imageCapture
+                )
+            } catch(exc: Exception) {
+                Log.e(TAG, "Camera binding failed", exc)
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun allPermissionsGranted() = REQUIRED_PERMISSIONS.all {
+        ContextCompat.checkSelfPermission(baseContext, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestPermissions() {
+        activityResultLauncher.launch(REQUIRED_PERMISSIONS)
+    }
+
+    // UI Helpers
+    private fun showLoading(show: Boolean, message: String = "Processing...") {
+        runOnUiThread {
+            loadingText.text = message
+            loadingScreen.visibility = if (show) View.VISIBLE else View.GONE
+            viewBinding.imageCaptureButton.isEnabled = !show
+        }
+    }
+
+    private fun showError(message: String) {
+        runOnUiThread {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             finish()
         }
     }
 
     private fun handleProcessingError(e: Exception) {
         Log.e(TAG, "Processing error: ${e.message}", e)
-        showLoading(false)
-        runOnUiThread {
-            Toast.makeText(
-                this@CameraActivity,
-                "Error: ${e.message ?: "Unknown error"}",
-                Toast.LENGTH_SHORT
-            ).show()
-            finish()
-        }
+        showError(e.message ?: "Unknown error occurred")
     }
 
-    private fun processImage(uri: Uri): String {
-        lateinit var averageVARI: String
-        val bitmap = loadBitmapFromUri(contentResolver, uri)
-        bitmap?.let {
-            val contrastedBitmap = applyContrastStretch(it)
-            val finalPixelData = extractPixelData(contrastedBitmap)
-            averageVARI = calculateVARI(finalPixelData).toString()
-        }
-        return averageVARI
+    override fun onDestroy() {
+        super.onDestroy()
+        cameraExecutor.shutdown()
     }
 
     companion object {
         private const val TAG = "PlantPalCamera"
-        private val REQUIRED_PERMISSIONS =
-            mutableListOf (
-                Manifest.permission.CAMERA
-            ).apply {
-                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
-                    add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                }
-            }.toTypedArray()
+        private val REQUIRED_PERMISSIONS = mutableListOf(
+            Manifest.permission.CAMERA
+        ).apply {
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+        }.toTypedArray()
     }
 }
