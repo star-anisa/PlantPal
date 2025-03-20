@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import com.dama.plantpal.PlantApiService.callPlantHealthAPI
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,52 +102,6 @@ class CheckDiseaseActivity : AppCompatActivity() {
         }
     }
 
-    private fun callPlantHealthAPI(imageBase64: String?): String? {
-        if (imageBase64 == null) return null
-
-        val apiKey = "bmB2Qt48Jz1XES7oZGw1LJZMGSjYK0anYuxPGChqLSVDPTcdKc"
-        val url = URL("https://plant.id/api/v3/health_assessment?details=local_name,description,url,treatment,classification,common_names,cause")
-
-        val jsonPayload = JSONObject().apply {
-            put("images", JSONArray().apply {
-                put(imageBase64)
-            })
-            put("latitude", 49.207)
-            put("longitude", 16.608)
-            put("similar_images", true)
-        }.toString()
-
-        return try {
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Api-Key", apiKey)
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.doOutput = true
-
-         //   Log.d("API_DEBUG", "Payload: $jsonPayload")
-
-            connection.outputStream.use { outputStream ->
-                outputStream.write(jsonPayload.toByteArray())
-                outputStream.flush()
-            }
-
-            // Check the response code
-            val responseCode = connection.responseCode
-            if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
-                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-           //     Log.d("API_SUCCESS", "Response Body: $responseBody")
-                responseBody
-            } else {
-                val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-           //     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
-                null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-     //       Log.e("API_ERROR", "Exception occurred: ${e.message}")
-            null
-        }
-    }
 
     private fun displayResults(apiResponse: String) {
         try {

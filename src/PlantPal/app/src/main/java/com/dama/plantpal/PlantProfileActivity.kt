@@ -1,12 +1,23 @@
 package com.dama.plantpal
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.text.InputType
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.util.Log
+import android.view.Window
+import androidx.appcompat.app.AlertDialog
 import android.view.View
 import android.widget.AdapterView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.widget.ArrayAdapter
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -16,6 +27,7 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -69,6 +81,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var careHeaderLayout: LinearLayout
     private lateinit var arrowIcon: ImageView
     private lateinit var plantBook: PlantBook
+    private lateinit var addIotButton: TextView
     private lateinit var fluctuationWarning: TextView
     private lateinit var expandableCard: CardView
     private lateinit var idealHumidity: TextView
@@ -106,9 +119,14 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var lastEvaluatedText: TextView
     private lateinit var timeframeSpinner: Spinner
     private lateinit var diseaseStatusText: TextView
+    private lateinit var checkDiseaseButton: TextView
+    private lateinit var iotIdText: TextView
+    private lateinit var removeIotButton: TextView
     private var healthDataMap: Map<String, Any> = emptyMap()
     private lateinit var reassessLauncher: ActivityResultLauncher<Intent>
-
+    private lateinit var galleryLauncher: ActivityResultLauncher<Intent>
+    private lateinit var diseaseCheckLauncher: ActivityResultLauncher<Intent>
+    private lateinit var diseaseGalleryLauncher: ActivityResultLauncher<Intent>
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_plant_profile)
@@ -123,6 +141,7 @@ class PlantProfileActivity : AppCompatActivity() {
         humidityText = findViewById(R.id.textView5)
         temperatureText = findViewById(R.id.textView6)
         waterText = findViewById(R.id.textView7)
+        addIotButton = findViewById(R.id.addIotButton)
         lightText = findViewById(R.id.textView8)
         statusHumidity = findViewById(R.id.statusHumidity)
         statusTemperature = findViewById(R.id.statusTemperature)
@@ -138,6 +157,7 @@ class PlantProfileActivity : AppCompatActivity() {
         idealHumidity = findViewById(R.id.idealHumidity)
         idealTemp = findViewById(R.id.idealTemp)
         idealSoilMoisture = findViewById(R.id.idealSoilMoisture)
+        checkDiseaseButton = findViewById(R.id.checkDiseaseButton)
         idealLight = findViewById(R.id.idealLight)
         lightInstruction = findViewById(R.id.lightInstruction)
         soilInstruction = findViewById(R.id.soilInstruction)
@@ -167,6 +187,8 @@ class PlantProfileActivity : AppCompatActivity() {
         sensorViewCard = findViewById(R.id.sensorViewCard)
         diseaseViewCard = findViewById(R.id.diseaseViewCard)
         lastEvaluatedText = findViewById(R.id.lastEvaluatedText)
+        iotIdText = findViewById(R.id.iotIdText)
+        removeIotButton = findViewById(R.id.removeIotButton)
         healthChart = findViewById(R.id.healthChart)
         expansionStates = mutableMapOf(
             expandableCard.id to false,
@@ -186,10 +208,24 @@ class PlantProfileActivity : AppCompatActivity() {
         reAssessPlant.setOnClickListener {
             startActivity(Intent(this, AssessPlantActivity::class.java))
         }
-
+        removeIotButton.setOnClickListener {
+            showRemoveDeviceConfirmation()
+        }
+        addIotButton.setOnClickListener { showAddDeviceDialog() }
         val userId = auth.currentUser?.uid
         if (userId != null) {
             Log.d("user id", userId)
+        }
+        diseaseCheckLauncher = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode == RESULT_OK) {
+
+            }
+        }
+
+        checkDiseaseButton.setOnClickListener {
+            showDiseaseCheckSourceDialog()
         }
         plantRef = database.reference.child("users").child(userId!!).child("plants").child(plantName)
         delButton.setOnClickListener {
@@ -208,6 +244,20 @@ class PlantProfileActivity : AppCompatActivity() {
             android.R.layout.simple_spinner_item,
             durations
         )
+
+        diseaseGalleryLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                result.data?.data?.let { uri ->
+                    val intent = Intent(this, CameraActivity::class.java).apply {
+                        putExtra("galleryImageUri", uri.toString())
+                        putExtra("cameraType", "disease")
+                        putExtra("plantName", plantName)
+                        putExtra("userId", auth.currentUser?.uid)
+                    }
+                    diseaseCheckLauncher.launch(intent)
+                }
+            }
+        }
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val selectedOption = parent?.getItemAtPosition(position).toString()
@@ -238,6 +288,24 @@ class PlantProfileActivity : AppCompatActivity() {
                 Log.d("testing", plantName + userId)
             }
             reassessLauncher.launch(intent)
+        }
+
+        galleryLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                result.data?.data?.let { uri ->
+                    val intent = Intent(this, CameraActivity::class.java).apply {
+                        putExtra("galleryImageUri", uri.toString())
+                        putExtra("cameraType", "reassess")
+                        putExtra("plantName", plantName)
+                        putExtra("userId", auth.currentUser?.uid)
+                    }
+                    reassessLauncher.launch(intent)
+                }
+            }
+        }
+
+        reassessHealthIndexButton.setOnClickListener {
+            showReassessmentSourceDialog()
         }
 
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -393,125 +461,329 @@ class PlantProfileActivity : AppCompatActivity() {
         }
 
     }
+    private fun showReassessmentSourceDialog() {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val whiteColor = ContextCompat.getColor(this, R.color.white)
 
+        val title = SpannableString("Select Assessment Method").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setItems(arrayOf("Take New Photo", "Choose from Gallery")) { _, which ->
+                when (which) {
+                    0 -> launchCameraReassessment()
+                    1 -> launchGalleryReassessment()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+        dialog.show()
+    }
+
+    private fun launchCameraReassessment() {
+        val intent = Intent(this, CameraActivity::class.java).apply {
+            putExtra("cameraType", "reassess")
+            putExtra("plantName", plantName)
+            putExtra("userId", auth.currentUser?.uid)
+        }
+        reassessLauncher.launch(intent)
+    }
+
+    private fun launchGalleryReassessment() {
+        val galleryIntent = Intent(Intent.ACTION_PICK).apply {
+            type = "image/*"
+        }
+        galleryLauncher.launch(galleryIntent)
+    }
+    private fun showAddDeviceDialog() {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val redColor = ContextCompat.getColor(this, R.color.red)
+        val whiteColor = ContextCompat.getColor(this, R.color.white)
+
+        val inputLayout = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = "Device ID"
+            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setHintTextColor(ColorStateList.valueOf(darkGreen))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val inputField = com.google.android.material.textfield.TextInputEditText(this).apply {
+            setTextColor(darkGreen)
+            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setPadding(32.dpToPx(), 16.dpToPx(), 32.dpToPx(), 16.dpToPx())
+        }
+
+        inputLayout.addView(inputField)
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32.dpToPx(), 16.dpToPx(), 32.dpToPx(), 16.dpToPx())
+            addView(inputLayout)
+        }
+
+        val title = SpannableString("CONNECT IOT DEVICE").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(container)
+            .setPositiveButton("ADD") { dialogInterface, _ ->
+                val iotId = inputField.text.toString().trim()
+                if (iotId.isNotEmpty()) {
+                    checkAndConnectIotDevice(iotId)
+                }
+                dialogInterface.dismiss()
+            }
+            .setNegativeButton("CANCEL", null)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+
+        dialog.show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+            setTextColor(darkGreen)
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        }
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
+            setTextColor(redColor)
+            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        }
+    }
+    private fun showDiseaseCheckSourceDialog() {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val whiteColor = ContextCompat.getColor(this, R.color.white)
+
+        val title = SpannableString("Select Image Source").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setItems(arrayOf("Take Photo", "Choose from Gallery")) { _, which ->
+                when (which) {
+                    0 -> launchDiseaseCamera()
+                    1 -> launchDiseaseGallery()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+            .apply {
+                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+                show()
+            }
+    }
+
+    private fun launchDiseaseCamera() {
+        val intent = Intent(this, CameraActivity::class.java).apply {
+            putExtra("cameraType", "disease")
+            putExtra("plantName", plantName)
+            putExtra("userId", auth.currentUser?.uid)
+        }
+        diseaseCheckLauncher.launch(intent)
+    }
+
+    private fun launchDiseaseGallery() {
+        val galleryIntent = Intent(Intent.ACTION_PICK).apply {
+            type = "image/*"
+        }
+        diseaseGalleryLauncher.launch(galleryIntent) // Use the disease-specific launcher
+    }
+    private fun checkAndConnectIotDevice(iotId: String) {
+        val sensorRef = database.reference.child("Sensors").child(iotId)
+        sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (snapshot.exists()) {
+                    plantRef.child("IotId").setValue(iotId)
+                        .addOnSuccessListener { loadPlantData() }
+                } else {
+                    Toast.makeText(this@PlantProfileActivity, "Device not found", Toast.LENGTH_SHORT).show()
+                }
+            }
+            override fun onCancelled(error: DatabaseError) {
+                Toast.makeText(this@PlantProfileActivity, "Database error", Toast.LENGTH_SHORT).show()
+            }
+        })
+    }
+
+    private fun Int.dpToPx(): Int = (this * resources.displayMetrics.density).toInt()
+    private fun showRemoveDeviceConfirmation() {
+
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val redColor = ContextCompat.getColor(this, R.color.red)
+        val whiteColor = ContextCompat.getColor(this, R.color.white)
+
+        val title = SpannableString("REMOVE IOT DEVICE").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val message = SpannableString("Are you sure you want to remove this IoT device?").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("REMOVE") { _, _ -> removeIotDevice() }
+            .setNegativeButton("CANCEL", null)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+
+        dialog.show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+            setTextColor(redColor)
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        }
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
+            setTextColor(darkGreen)
+            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        }
+    }
     private fun daysBetween(date1: Date, date2: Date): Int {
         val diff = date2.time - date1.time
         return TimeUnit.MILLISECONDS.toDays(diff).toInt()
     }
-
+    private fun removeIotDevice() {
+        plantRef.child("IotId").setValue("None").addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                Toast.makeText(this, "Device removed", Toast.LENGTH_SHORT).show()
+                loadPlantData() // Refresh the UI
+            } else {
+                Toast.makeText(this, "Failed to remove device", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     private fun loadPlantData() {
         val userId = auth.currentUser?.uid ?: return finish()
         val plantRef = database.reference.child("users").child(userId).child("plants").child(plantName)
+
         plantRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                if (!snapshot.exists()) return finish()
-                healthDataMap = snapshot.child("healthIndexesWithTimestamp").value as? Map<String, String> ?: return
-
-                displayHealthChart(healthDataMap, 2)
-                val iotId = snapshot.child("IotId").getValue(String::class.java) ?: return finish()
-
-                val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
-                val timestamp = latestHealthIndex?.get("timestamp") as? String
-                val formattedDate = if (timestamp != null) {
-                    try {
-                        val dateFormat = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.getDefault())
-                        val date = dateFormat.parse(timestamp)
-                        SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
-                    } catch (e: Exception) {
-                        "--"
-                    }
-                } else "--"
-                lastEvaluatedText.text = "Last evaluated: $formattedDate"
-                val healthValue = latestHealthIndex?.get("value")?.toString()?.toFloatOrNull() ?: 0f
-                when {
-                    healthValue < 1f -> setDiseaseStatus("Unhealthy", R.color.del)
-                    healthValue in 1f..1.5f -> setDiseaseStatus("Stressed", R.color.orange)
-                    else -> setDiseaseStatus("Healthy", R.color.darkG)
+                if (!snapshot.exists()) {
+                    finish()
+                    return
                 }
-                val diseaseWarning = findViewById<TextView>(R.id.diseaseWarning)
-                diseaseWarning.visibility = if (healthValue < 1f) View.VISIBLE else View.GONE
-                infoContainer.visibility = if (iotId != "None") View.VISIBLE else View.GONE
+
+                plantNickname.text = plantName
+                plantSpecies.text = snapshot.child("species").getValue(String::class.java) ?: "Unknown species"
+
+                val iotId = snapshot.child("IotId").getValue(String::class.java) ?: "None"
+                iotIdText.text = "IOT DEVICE: ${if (iotId == "None") "Not Connected" else iotId}"
+
+                addIotButton.visibility = if (iotId == "None") View.VISIBLE else View.GONE
+                removeIotButton.visibility = if (iotId != "None") View.VISIBLE else View.GONE
+
                 if (iotId == "None") {
                     sensorViewButton.isEnabled = false
                     sensorViewButton.alpha = 0.5f
+                    sensorViewButton.background = ContextCompat.getDrawable(this@PlantProfileActivity, R.drawable.light_button)
+                    sensorViewButton.setTextColor(ContextCompat.getColor(this@PlantProfileActivity, R.color.darkG)) // Explicit text color
                     sensorViewCard.visibility = View.GONE
                     diseaseViewCard.visibility = View.VISIBLE
-                    diseaseViewButton.performClick()
+                    diseaseViewButton.background = ContextCompat.getDrawable(this@PlantProfileActivity, R.drawable.dark_button)
+                    diseaseViewButton.setTextColor(ContextCompat.getColor(this@PlantProfileActivity, android.R.color.white))
                 } else {
                     sensorViewButton.isEnabled = true
                     sensorViewButton.alpha = 1f
+                    sensorViewButton.background = ContextCompat.getDrawable(this@PlantProfileActivity, R.drawable.dark_button)
+                    sensorViewButton.setTextColor(ContextCompat.getColor(this@PlantProfileActivity, android.R.color.white))
                     sensorViewButton.performClick()
                 }
 
-                wateringInstruction.text = snapshot.child("best_watering").getValue(String::class.java) ?: "Not available"
-                soilInstruction.text = snapshot.child("best_soil_type").getValue(String::class.java) ?: "Not available"
-                lightInstruction.text = snapshot.child("best_light_condition").getValue(String::class.java) ?: "Not available"
+                healthDataMap = snapshot.child("healthIndexesWithTimestamp").value as? Map<String, Any> ?: emptyMap()
+                displayHealthChart(healthDataMap, 2)
 
-                block.text = snapshot.child("description").getValue(String::class.java) ?: "Description not available"
-                commonNames.text = snapshot.child("commonNames")
-                    .getValue(object : GenericTypeIndicator<List<String>>() {})
-                    ?.let { list ->
-                        when {
-                            list.isEmpty() -> "No common names available"
-                            else -> list.joinToString(", ").capitalizeEachWord()
+                val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
+                val healthValue = latestHealthIndex?.get("value")?.toString()?.toFloatOrNull()
+                val timestamp = latestHealthIndex?.get("timestamp") as? String
+
+                val hasHealthData = latestHealthIndex?.containsKey("value") == true &&
+                        latestHealthIndex?.containsKey("timestamp") == true
+
+                val formattedDate = if (hasHealthData) {
+                    timestamp?.let {
+                        try {
+                            val dateFormat = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.getDefault())
+                            val date = dateFormat.parse(it)
+                            SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
+                        } catch (e: Exception) {
+                            "--"
                         }
-                    } ?: "No common names available"
-                synonym.text = snapshot.child("synonyms")
-                    .getValue(object : GenericTypeIndicator<List<String>>() {})
-                    ?.let { list ->
-                        when {
-                            list.isEmpty() -> "No synonyms available"
-                            else -> {
-                                val firstFive = list.take(5)
-                                firstFive.joinToString(", ").capitalizeEachWord() +
-                                        if (list.size > 5) "..." else ""
-                            }
-                        }
-                    } ?: "No synonyms available"
-                propInstruction.text = snapshot.child("propagation_methods")
-                    .getValue(object : GenericTypeIndicator<List<String>>() {})
-                    ?.let { list ->
-                        when {
-                            list.isEmpty() -> "No propagation methods available"
-                            else -> list.joinToString(", ").capitalizeEachWord()
-                        }
-                    } ?: "No synonyms available"
-                val taxonomyData = snapshot.child("taxonomy").getValue(Taxonomy::class.java)
+                    } ?: "--"
+                } else {
+                    "Not available"
+                }
+
+                lastEvaluatedText.text = "Last evaluated: $formattedDate"
+                diseaseStatusText.text = when {
+                    !hasHealthData -> "Status: Not available"
+                    healthValue == null -> "Invalid health data"
+                    healthValue < 1f -> "Unhealthy"
+                    healthValue in 1f..1.5f -> "Stressed"
+                    else -> "Healthy"
+                }
+                if (healthValue != null) {
+                    findViewById<TextView>(R.id.diseaseWarning).visibility = if (healthValue < 1f) View.VISIBLE else View.GONE
+                }
+
+                wateringInstruction.text = getStringOrJoinList(snapshot, "best_watering", "Not available")
+                soilInstruction.text = getStringOrJoinList(snapshot, "best_soil_type", "Not available")
+                lightInstruction.text = getStringOrJoinList(snapshot, "best_light_condition", "Not available")
+                propInstruction.text = getStringOrJoinList(snapshot, "propagation_methods", "Not available")
+
+                block.text = getStringOrJoinList(snapshot, "description", "Description not available")
+                commonNames.text = getStringOrJoinList(snapshot, "commonNames", "No common names")
+                synonym.text = getStringOrJoinList(snapshot, "synonyms", "No synonyms")
+                commonUses.text = getStringOrJoinList(snapshot, "common_uses", "No common uses")
+                culturalSignificance.text = getStringOrJoinList(snapshot, "cultural_significance", "No cultural info")
+                toxicity.text = getStringOrJoinList(snapshot, "toxicity", "No toxicity info")
+                edibleParts.text = getStringOrJoinList(snapshot, "edible_parts", "No edible parts")
+
+                val taxonomyData = snapshot.child("taxonomy").getValue(object : GenericTypeIndicator<Map<String, Any>>() {})
                 taxonomy.text = taxonomyData?.let {
                     """
-    Class: ${it.className}
-    Genus: ${it.genus}
-    Family: ${it.family}
-    Order: ${it.order}
-    Phylum: ${it.phylum}
-    Kingdom: ${it.kingdom}
+    Class: ${getStringValue(it["class"])}
+    Genus: ${getStringValue(it["genus"])}
+    Family: ${getStringValue(it["family"])}
+    Order: ${getStringValue(it["order"])}
+    Phylum: ${getStringValue(it["phylum"])}
+    Kingdom: ${getStringValue(it["kingdom"])}
     """.trimIndent()
-                } ?: "No taxonomy details available"
-                commonUses.text = snapshot.child("common_uses").getValue(String::class.java) ?: "No common uses available"
-                toxicity.text = snapshot.child("toxicity").getValue(String::class.java) ?: "No toxicity info available"
-                culturalSignificance.text = snapshot.child("cultural_significance").getValue(String::class.java) ?: "No cultural significance available"
-                edibleParts.text = snapshot.child("edible_parts")
-                    .getValue(object : GenericTypeIndicator<List<String>>() {})
-                    ?.let { list ->
-                        when {
-                            list.isEmpty() -> "No edible parts available"
-                            else -> list.joinToString(", ").capitalizeEachWord()
-                        }
-                    } ?: "No edible parts available"
+                } ?: "Taxonomy data not available"
 
-                val minEnvHumid = snapshot.child("min_env_humid").getValue(Int::class.java) ?: 0
-                val maxEnvHumid = snapshot.child("max_env_humid").getValue(Int::class.java) ?: 0
-                val minTemp = snapshot.child("min_temp").getValue(Int::class.java) ?: 0
-                val maxTemp = snapshot.child("max_temp").getValue(Int::class.java) ?: 0
-                val minSoilMoist = snapshot.child("min_soil_moist").getValue(Int::class.java) ?: 0
-                val maxSoilMoist = snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 0
-                val minLightLux = snapshot.child("min_light_lux").getValue(Int::class.java) ?: 0
-                val maxLightLux = snapshot.child("max_light_lux").getValue(Int::class.java) ?: 0
+                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: 0)
+                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: 0)
+                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: 0)
+                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: 0)
+                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?:0)
+                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 0)
+                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: 0)
+                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: 0)
 
-                idealHumidity.text = "$minEnvHumid% – $maxEnvHumid%"
-                idealTemp.text = "$minTemp°C – $maxTemp°C"
-                idealSoilMoisture.text = "$minSoilMoist% – $maxSoilMoist%"
-                idealLight.text = "$minLightLux – $maxLightLux lux"
+                idealHumidity.text = "$minEnvHumid% - $maxEnvHumid%"
+                idealTemp.text = "$minTemp°C - $maxTemp°C"
+                idealSoilMoisture.text = "$minSoilMoist% - $maxSoilMoist%"
+                idealLight.text = "$minLightLux - $maxLightLux lux"
 
                 if (iotId != "None") {
                     val deviceSensorsRef = database.reference.child("Sensors").child(iotId)
@@ -549,16 +821,17 @@ class PlantProfileActivity : AppCompatActivity() {
                 Glide.with(this@PlantProfileActivity)
                     .load(snapshot.child("image").getValue(String::class.java))
                     .apply(RequestOptions.bitmapTransform(RoundedCorners(16)))
+                    .error(R.drawable.login_page_image)
                     .into(latestPlantImage)
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Log.e("PlantProfileActivity", "Error loading data: ${error.message}")
+                Log.e("PlantProfileActivity", "Database error: ${error.message}")
+                Toast.makeText(this@PlantProfileActivity, "Failed to load plant data", Toast.LENGTH_SHORT).show()
                 finish()
             }
         })
     }
-
     companion object {
         private const val REQUEST_REASSESS = 1
     }
@@ -618,7 +891,22 @@ class PlantProfileActivity : AppCompatActivity() {
         val min_soil_ec: Int,
         val image_url: String
     )
+    private fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
+        val value = snapshot.child(field).value
+        return when (value) {
+            is String -> value.ifEmpty { default }
+            is List<*> -> value.joinToString(", ").ifEmpty { default }
+            else -> default
+        }
+    }
 
+    private fun getStringValue(value: Any?): String {
+        return when (value) {
+            is String -> value
+            is List<*> -> value.joinToString(", ")
+            else -> "N/A"
+        }
+    }
     private fun String.capitalizeEachWord(): String {
         return this.split(" ").joinToString(" ") { word ->
             word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }

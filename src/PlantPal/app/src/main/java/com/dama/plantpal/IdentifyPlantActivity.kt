@@ -141,7 +141,6 @@ class IdentifyPlantActivity : AppCompatActivity() {
                 outputStream.flush()
             }
 
-            // Check the response code
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
@@ -176,7 +175,6 @@ class IdentifyPlantActivity : AppCompatActivity() {
             connection.requestMethod = "GET"
             connection.setRequestProperty("Authorization", "Token $apiKey")
 
-            // Check the response code
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
@@ -222,7 +220,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
             val plantBookJSONObject = JSONObject(plantBookResponse)
             identificationDetails.append("Environmental Needs: $plantBookJSONObject")
-            identificationResults.text = "Plant Identification:\n$identificationDetails"
+            identificationResults.text = "PLANT IDENTIFICATION: \n$identificationDetails"
 
         } catch (e: Exception) {
             e.printStackTrace()

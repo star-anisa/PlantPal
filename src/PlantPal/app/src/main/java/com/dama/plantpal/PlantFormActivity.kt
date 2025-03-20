@@ -1,16 +1,39 @@
 package com.dama.plantpal
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import android.os.Build
+import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.view.View
 import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
 class PlantFormActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
+    private val CAMERA_REQUEST = 100
+    private val GALLERY_REQUEST = 200
+    private val PERMISSION_REQUEST_CODE = 300
+    private var currentNickname = ""
+    private var currentIotId = ""
+    private var currentType = ""
+    private var userIdToSend = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -19,31 +42,28 @@ class PlantFormActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance().reference
 
-        val IotRadioGroup = findViewById<RadioGroup>(R.id.radioGroup2)
-        val IotIdInput = findViewById<EditText>(R.id.editIotId)
+        val iotRadioGroup = findViewById<RadioGroup>(R.id.radioGroup2)
+        val iotIdInput = findViewById<EditText>(R.id.editIotId)
         val nicknameInput = findViewById<EditText>(R.id.editNickname)
         val indoorRadio = findViewById<RadioButton>(R.id.radio_indoor)
         val outdoorRadio = findViewById<RadioButton>(R.id.radio_outdoor)
         val registerButton = findViewById<TextView>(R.id.registerButton)
         val backButton = findViewById<ImageView>(R.id.backButton)
 
-
-        IotRadioGroup.setOnCheckedChangeListener { _, checkedId ->
+        iotRadioGroup.setOnCheckedChangeListener { _, checkedId ->
             when (checkedId) {
                 R.id.radio_yes -> {
-                    IotIdInput.visibility = View.VISIBLE
-                    IotIdInput.text?.clear()
+                    iotIdInput.visibility = View.VISIBLE
+                    iotIdInput.text?.clear()
                 }
-
                 R.id.radio_no -> {
-                    IotIdInput.visibility = View.GONE
-                    IotIdInput.text?.clear()
+                    iotIdInput.visibility = View.GONE
+                    iotIdInput.text?.clear()
                 }
             }
         }
 
         backButton.setOnClickListener {
-//            startActivity(Intent(this, HomePageActivity::class.java)) // removed this so that when it finishes it will go to the last activity in the back stack and not start a new homepage activity
             finish()
         }
 
@@ -54,74 +74,233 @@ class PlantFormActivity : AppCompatActivity() {
                 outdoorRadio.isChecked -> "Outdoor"
                 else -> ""
             }
-            val IotChecked = IotRadioGroup.checkedRadioButtonId
-            val IotId =
-                if (IotChecked == R.id.radio_yes) IotIdInput.text.toString().trim() else "None"
+            val iotChecked = iotRadioGroup.checkedRadioButtonId
+            val iotId = if (iotChecked == R.id.radio_yes) iotIdInput.text.toString().trim() else "None"
 
-            if (nickname.isEmpty()) {
-                Toast.makeText(this, "Please enter a nickname", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (isIndoor.isEmpty()) {
-                Toast.makeText(
-                    this,
-                    "Please select if the plant is indoor or outdoor",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@setOnClickListener
-            }
-            if (IotChecked == -1) {
-                Toast.makeText(
-                    this,
-                    "Please select if an IoT device is connected",
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@setOnClickListener
-            }
-            if (IotChecked == R.id.radio_yes && IotId.isEmpty()) {
-                Toast.makeText(this, "Please enter an IoT device ID", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-
-            val userId = auth.currentUser?.uid
-            if (userId != null) {
-                val plantsRef = database.child("users").child(userId).child("plants")
-                plantsRef.child(nickname)
-                    .addListenerForSingleValueEvent(object : ValueEventListener {
-                        override fun onDataChange(snapshot: DataSnapshot) {
-                            if (snapshot.exists()) {
-                                Toast.makeText(
-                                    this@PlantFormActivity,
-                                    "Plant with this nickname already exists",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-
-                                val intent = Intent(this@PlantFormActivity, CameraActivity::class.java)
-
-                                intent.putExtra("nickname", nickname)
-                                intent.putExtra("userId", userId)
-                                intent.putExtra("IotId", IotId)
-                                intent.putExtra("type", isIndoor)
-
-                                startActivity(intent)
-                                finish()
-                            }
-
-                        }
-
-                        override fun onCancelled(error: DatabaseError) {
-                            Toast.makeText(
-                                this@PlantFormActivity,
-                                "Database error: ${error.message}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    })
-            } else {
-                Toast.makeText(this, "User not authenticated", Toast.LENGTH_SHORT).show()
+            if (validateInputs(nickname, isIndoor, iotChecked, iotId)) {
+                checkFirebaseAndProceed(nickname, iotId, isIndoor)
             }
         }
+    }
+
+    private fun validateInputs(
+        nickname: String,
+        isIndoor: String,
+        iotChecked: Int,
+        iotId: String
+    ): Boolean {
+        return when {
+            nickname.isEmpty() -> {
+                showToast("Please enter a nickname")
+                false
+            }
+            isIndoor.isEmpty() -> {
+                showToast("Please select indoor/outdoor")
+                false
+            }
+            iotChecked == -1 -> {
+                showToast("Please select IoT connection")
+                false
+            }
+            (iotChecked == R.id.radio_yes && iotId.isEmpty()) -> {
+                showToast("Please enter IoT device ID")
+                false
+            }
+            else -> true
+        }
+    }
+
+    private fun checkFirebaseAndProceed(nickname: String, iotId: String, type: String) {
+        val userId = auth.currentUser?.uid ?: run {
+            showToast("User not authenticated")
+            return
+        }
+
+        database.child("users").child(userId).child("plants").child(nickname)
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (snapshot.exists()) {
+                        showToast("Plant nickname already exists")
+                    } else {
+                        currentNickname = nickname
+                        currentIotId = iotId
+                        currentType = type
+                        userIdToSend = userId
+
+                        if (checkPermissions()) {
+                            showImagePickDialog()
+                        } else {
+                            requestPermissions()
+                        }
+                    }
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    showToast("Database error: ${error.message}")
+                }
+            })
+    }
+
+    private fun checkPermissions(): Boolean {
+        val requiredPermissions = mutableListOf<String>().apply {
+            if (ContextCompat.checkSelfPermission(
+                    this@PlantFormActivity,
+                    Manifest.permission.CAMERA
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                add(Manifest.permission.CAMERA)
+            }
+
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                if (ContextCompat.checkSelfPermission(
+                        this@PlantFormActivity,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                }
+                if (ContextCompat.checkSelfPermission(
+                        this@PlantFormActivity,
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    add(Manifest.permission.READ_EXTERNAL_STORAGE)
+                }
+            }
+        }
+        return requiredPermissions.isEmpty()
+    }
+
+    private fun requestPermissions() {
+        val permissionsToRequest = mutableListOf<String>().apply {
+            if (ContextCompat.checkSelfPermission(
+                    this@PlantFormActivity,
+                    Manifest.permission.CAMERA
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                add(Manifest.permission.CAMERA)
+            }
+
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                if (ContextCompat.checkSelfPermission(
+                        this@PlantFormActivity,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                }
+                if (ContextCompat.checkSelfPermission(
+                        this@PlantFormActivity,
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    add(Manifest.permission.READ_EXTERNAL_STORAGE)
+                }
+            }
+        }.toTypedArray()
+
+        ActivityCompat.requestPermissions(
+            this,
+            permissionsToRequest,
+            PERMISSION_REQUEST_CODE
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSION_REQUEST_CODE) {
+            if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+                showImagePickDialog()
+            } else {
+                showToast("Permissions required to continue")
+            }
+        }
+    }
+
+    private fun showImagePickDialog() {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val redColor = ContextCompat.getColor(this, R.color.red) // Add this to colors.xml
+
+        val title = SpannableString("ADD PLANT PHOTO").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val items = resources.getStringArray(R.array.image_pick_options).map { original ->
+            SpannableString(original).apply {
+                setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }.toTypedArray()
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> openCamera()
+                    1 -> openGallery()
+                }
+            }
+            .setNegativeButton(R.string.cancel) { dialog, _ ->
+                dialog.dismiss()
+            }
+            .create()
+
+        dialog.window?.setBackgroundDrawable(ColorDrawable(ContextCompat.getColor(this, R.color.white)))
+
+        dialog.show()
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.let { button ->
+            button.setTextColor(redColor)
+            button.typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        }
+    }
+    private fun openCamera() {
+        Intent(this, CameraActivity::class.java).apply {
+            putExtra("nickname", currentNickname)
+            putExtra("userId", userIdToSend)
+            putExtra("IotId", currentIotId)
+            putExtra("type", currentType)
+            startActivityForResult(this, CAMERA_REQUEST)
+        }
+    }
+
+    private fun openGallery() {
+        Intent(Intent.ACTION_PICK).apply {
+            type = "image/*"
+            startActivityForResult(this, GALLERY_REQUEST)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode == RESULT_OK) {
+            when (requestCode) {
+                GALLERY_REQUEST -> handleGalleryResult(data)
+                CAMERA_REQUEST -> finish()
+            }
+        }
+    }
+
+    private fun handleGalleryResult(data: Intent?) {
+        data?.data?.let { uri ->
+            Intent(this, CameraActivity::class.java).apply {
+                putExtra("galleryImageUri", uri.toString())
+                putExtra("nickname", currentNickname)
+                putExtra("userId", userIdToSend)
+                putExtra("IotId", currentIotId)
+                putExtra("type", currentType)
+                startActivity(this)
+            }
+        }
+    }
+
+    private fun showToast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 }

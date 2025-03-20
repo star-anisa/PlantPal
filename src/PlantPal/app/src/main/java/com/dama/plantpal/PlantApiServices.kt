@@ -98,7 +98,6 @@ object PlantApiService {
         Log.d("plantname for searching plant book api", scientificName)
         val encodedName = URLEncoder.encode(scientificName, "UTF-8")
 
-        // Step 1: Search for the plant using the scientific name
         val searchUrl = URL("https://open.plantbook.io/api/v1/plant/search?alias=$encodedName")
         val searchResponse = try {
             val connection = searchUrl.openConnection() as HttpURLConnection
@@ -116,7 +115,6 @@ object PlantApiService {
             return null
         }
 
-        // Parse search response to get PID
         val pid = try {
             val searchJson = JSONObject(searchResponse)
             val resultsArray = searchJson.getJSONArray("results")
@@ -130,8 +128,6 @@ object PlantApiService {
             return null
         }
 
-        // Step 2: Get plant details using PID
-        // Fix: replace '+' with "%20" for URL path encoding
         val encodedPid = URLEncoder.encode(pid, "UTF-8").replace("+", "%20")
         val detailUrl = URL("https://open.plantbook.io/api/v1/plant/detail/$encodedPid/")
 
@@ -190,6 +186,51 @@ object PlantApiService {
         } catch (e: Exception) {
             Log.e("S3Upload", "Upload failed: ${e.message}", e)
             return null
+        }
+    }
+    fun callPlantHealthAPI(imageBase64: String?): String? {
+        if (imageBase64 == null) return null
+
+        val apiKey = "bmB2Qt48Jz1XES7oZGw1LJZMGSjYK0anYuxPGChqLSVDPTcdKc"
+        val url = URL("https://plant.id/api/v3/health_assessment?details=local_name,description,url,treatment,classification,common_names,cause")
+
+        val jsonPayload = JSONObject().apply {
+            put("images", JSONArray().apply {
+                put(imageBase64)
+            })
+            put("latitude", 49.207)
+            put("longitude", 16.608)
+            put("similar_images", true)
+        }.toString()
+
+        return try {
+            val connection = url.openConnection() as HttpURLConnection
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Api-Key", apiKey)
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.doOutput = true
+
+            //   Log.d("API_DEBUG", "Payload: $jsonPayload")
+
+            connection.outputStream.use { outputStream ->
+                outputStream.write(jsonPayload.toByteArray())
+                outputStream.flush()
+            }
+
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
+                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
+                //     Log.d("API_SUCCESS", "Response Body: $responseBody")
+                responseBody
+            } else {
+                val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                //     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
+                null
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            //       Log.e("API_ERROR", "Exception occurred: ${e.message}")
+            null
         }
     }
 
