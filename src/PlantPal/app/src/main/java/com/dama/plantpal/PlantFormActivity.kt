@@ -34,6 +34,8 @@ class PlantFormActivity : AppCompatActivity() {
     private var currentIotId = ""
     private var currentType = ""
     private var userIdToSend = ""
+    private var pendingIotUpdateUserId: String? = null
+    private var pendingIotUpdatePlant: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -127,10 +129,10 @@ class PlantFormActivity : AppCompatActivity() {
                         currentType = type
                         userIdToSend = userId
 
-                        if (checkPermissions()) {
-                            showImagePickDialog()
+                        if (iotId != "None") {
+                            checkIotIdAcrossAllUsers(iotId)
                         } else {
-                            requestPermissions()
+                            proceedWithImagePick()
                         }
                     }
                 }
@@ -139,6 +141,93 @@ class PlantFormActivity : AppCompatActivity() {
                     showToast("Database error: ${error.message}")
                 }
             })
+    }
+    private fun checkIotIdAcrossAllUsers(iotId: String) {
+        database.child("users").addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(usersSnapshot: DataSnapshot) {
+                var conflictFound = false
+                var existingUserId = ""
+                var existingPlantName = ""
+
+                usersSnapshot.children.forEach { userSnapshot ->
+                    userSnapshot.child("plants").children.forEach { plantSnapshot ->
+                        plantSnapshot.child("IotId").getValue(String::class.java)?.let { existingIotId ->
+                            if (existingIotId == iotId) {
+                                existingUserId = userSnapshot.key ?: ""
+                                existingPlantName = plantSnapshot.key ?: ""
+                                conflictFound = true
+                                return@forEach
+                            }
+                        }
+                    }
+                    if (conflictFound) return@forEach
+                }
+
+                if (conflictFound) {
+                    showIotConflictDialog(existingUserId, existingPlantName)
+                } else {
+                    proceedWithImagePick()
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                showToast("Database error: ${error.message}")
+            }
+        })
+    }
+    private fun showIotConflictDialog(existingUserId: String, existingPlantName: String) {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val redColor = ContextCompat.getColor(this, R.color.red)
+
+        val title = SpannableString("IoT ID Conflict").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val message = SpannableString("This IoT ID is already used by $existingPlantName. Move it to this plant?").apply {
+            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Move") { _, _ ->
+                // Store pending update instead of executing immediately
+                pendingIotUpdateUserId = existingUserId
+                pendingIotUpdatePlant = existingPlantName
+                proceedWithImagePick()
+            }
+            .setNegativeButton("Cancel") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .create().apply {
+                window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+                show()
+                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
+                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
+            }
+    }
+    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
+        val updates = hashMapOf<String, Any>(
+            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
+        )
+
+        database.updateChildren(updates).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                proceedWithImagePick()
+            } else {
+                showToast("Failed to update existing IoT assignment: ${task.exception?.message}")
+            }
+        }
+    }
+    private fun proceedWithImagePick() {
+        if (checkPermissions()) {
+            showImagePickDialog()
+        } else {
+            requestPermissions()
+        }
     }
 
     private fun checkPermissions(): Boolean {
@@ -262,6 +351,8 @@ class PlantFormActivity : AppCompatActivity() {
     }
     private fun openCamera() {
         Intent(this, CameraActivity::class.java).apply {
+            putExtra("pendingIotUserId", pendingIotUpdateUserId)
+            putExtra("pendingIotPlant", pendingIotUpdatePlant)
             putExtra("nickname", currentNickname)
             putExtra("userId", userIdToSend)
             putExtra("IotId", currentIotId)
@@ -272,6 +363,8 @@ class PlantFormActivity : AppCompatActivity() {
 
     private fun openGallery() {
         Intent(Intent.ACTION_PICK).apply {
+            putExtra("pendingIotUserId", pendingIotUpdateUserId)
+            putExtra("pendingIotPlant", pendingIotUpdatePlant)
             type = "image/*"
             startActivityForResult(this, GALLERY_REQUEST)
         }
@@ -285,11 +378,17 @@ class PlantFormActivity : AppCompatActivity() {
                 CAMERA_REQUEST -> finish()
             }
         }
+        if (resultCode == RESULT_CANCELED) {
+            pendingIotUpdateUserId = null
+            pendingIotUpdatePlant = null
+        }
     }
 
     private fun handleGalleryResult(data: Intent?) {
         data?.data?.let { uri ->
             Intent(this, CameraActivity::class.java).apply {
+                putExtra("pendingIotUserId", pendingIotUpdateUserId)
+                putExtra("pendingIotPlant", pendingIotUpdatePlant)
                 putExtra("galleryImageUri", uri.toString())
                 putExtra("nickname", currentNickname)
                 putExtra("userId", userIdToSend)
