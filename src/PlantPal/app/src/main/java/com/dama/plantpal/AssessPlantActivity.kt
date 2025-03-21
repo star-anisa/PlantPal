@@ -1,67 +1,58 @@
 package com.dama.plantpal
 
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
-import android.text.method.ScrollingMovementMethod
-import android.util.Base64
 import android.util.Log
-import android.widget.Button
+import android.view.View
+import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
-import com.amazonaws.auth.BasicAWSCredentials
-import com.amazonaws.regions.Regions
-import com.amazonaws.services.s3.AmazonS3Client
-import com.amazonaws.services.s3.model.PutObjectRequest
-import com.google.firebase.database.FirebaseDatabase
-import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
-import com.dama.plantpal.PlantApiService.callPlantBookAPI
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.lifecycleScope
+import com.google.firebase.database.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
+import com.bumptech.glide.Glide
+import com.dama.plantpal.PlantApiService.callPlantBookAPI
+import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
+import com.dama.plantpal.PlantApiService.uploadImageToS3
+import com.google.gson.Gson
+import kotlin.math.roundToInt
 
 class AssessPlantActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
     private lateinit var captureImageURL: Uri
     private lateinit var identificationResults: TextView
+    private lateinit var loadingScreen: View
+    private lateinit var loadingSpinner: ImageView
+    private lateinit var loadingText: TextView
+    private lateinit var plantNames: TextView
+    private lateinit var currentSuggestionDisplay: TextView
     private lateinit var nickname: String
     private lateinit var userId: String
-    private lateinit var plantName: String
+    private lateinit var IotId: String
+    private lateinit var type: String
 
-    private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        if (success) {
-            captureImage.setImageURI(captureImageURL)
-            CoroutineScope(Dispatchers.IO).launch {
-                analyzeImage(captureImageURL)
-            }
-        }
-    }
+    private var currentSuggestionIndex = 0
 
-    private val galleryContract = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let {
-            captureImage.setImageURI(it)
-            CoroutineScope(Dispatchers.IO).launch {
-                analyzeImage(it)
-            }
-        }
-    }
+//    private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+//        if (success) {
+//            loadingScreen.visibility = View.VISIBLE
+//            loadingText.text = "Retrieving Plant Identification Results"
+//
+//            captureImage.setImageURI(captureImageURL)
+//            CoroutineScope(Dispatchers.IO).launch {
+//                analyzeImage(captureImageURL)
+//            }
+//        }
+//    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,166 +60,209 @@ class AssessPlantActivity : AppCompatActivity() {
 
         nickname = intent.getStringExtra("nickname") ?: ""
         userId = intent.getStringExtra("userId") ?: ""
-        plantName = nickname  // You can adjust this if plantName should be different
+        IotId = intent.getStringExtra("IotId")?: ""
+        type = intent.getStringExtra("type")?: ""
+        val imageUriString = intent.getStringExtra("IMAGE_URI")
+        val imageUri = Uri.parse(imageUriString)
+
+        loadingScreen = findViewById(R.id.loadingScreen)
+        loadingSpinner = findViewById(R.id.loadingSpinner)
+        Glide.with(this)
+            .asGif()
+            .load(R.drawable.loading_spinner)
+            .into(loadingSpinner)
+        loadingText = findViewById(R.id.loadingScreenPlaceHolder)
 
         captureImage = findViewById(R.id.checkIdentificationImage)
         identificationResults = findViewById(R.id.IdentificationResults)
-        identificationResults.movementMethod = ScrollingMovementMethod()
-
-        val buttonTakePicture = findViewById<Button>(R.id.IdentificationCheckCamera)
-        val buttonChooseFromGallery = findViewById<Button>(R.id.IdentificationCheckGallery)
-
-        captureImageURL = createImageUri()
-
-        buttonTakePicture.setOnClickListener {
-            cameraContract.launch(captureImageURL)
-        }
-
-        buttonChooseFromGallery.setOnClickListener {
-            galleryContract.launch("image/*")
-        }
+        plantNames = findViewById(R.id.plantNames)
+        currentSuggestionDisplay = findViewById(R.id.textView5)
+        captureImage.setImageURI(imageUri)
+        analyzeImage(imageUri)
     }
 
-    private fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri): String? {
-        val accessKey = "AKIATNVEV3J4MVTOWV2L"
-        val secretKey = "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"
-        val credentials = BasicAWSCredentials(accessKey, secretKey)
+    private fun initialiseHorizontalScrollView(imageUrls: List<String>) {
+        val root: LinearLayout = findViewById(R.id.horizontal_gallery)
+        root.removeAllViews()
 
-        val s3Client = AmazonS3Client(credentials).apply {
-            setRegion(com.amazonaws.regions.Region.getRegion(Regions.EU_NORTH_1))
+        val horizontalScrollView = HorizontalScrollView(this)
+        val layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        horizontalScrollView.layoutParams = layoutParams
+
+        val linearLayout = LinearLayout(this)
+        val linearParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        linearLayout.orientation = LinearLayout.HORIZONTAL
+        linearLayout.layoutParams = linearParams
+        linearLayout.setPadding(0, 0, 0, 0)
+
+        horizontalScrollView.addView(linearLayout)
+
+        val params = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(0, 0, 0, 0)
+
+        for (imageUrl in imageUrls) {
+            Log.d("ScrollViewDebug", "Loading image: $imageUrl")
+            val imageView = ImageView(this)
+            imageView.layoutParams = params
+            imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+            imageView.setPadding(0, 0, 0, 0)
+
+            Glide.with(this)
+                .load(imageUrl)
+                .override(500, 500)
+                .into(imageView)
+
+            linearLayout.addView(imageView)
         }
-
-        val bucketName = "plantpal-2"
-        val key = "DEVELOPMENT/$userId/$nickname/${System.currentTimeMillis()}.jpg"
-
-        try {
-            contentResolver.openInputStream(uri)?.let { inputStream ->
-                val tempFile = File.createTempFile("temp_image", ".jpg")
-                tempFile.outputStream().use { outputStream ->
-                    inputStream.copyTo(outputStream)
-                }
-                Log.d("S3Upload", "Temp file created: ${tempFile.absolutePath}")
-                Log.d("S3Upload", "File size: ${tempFile.length()} bytes")
-
-                val request = PutObjectRequest(bucketName, key, tempFile)
-                s3Client.putObject(request)
-                Log.d("S3Upload", "Image uploaded successfully to S3: $bucketName/$key")
-
-                val imageUrl = s3Client.getUrl(bucketName, key).toString()
-                Log.d("S3Upload", "Image URL: $imageUrl")
-
-                tempFile.delete()
-                Log.d("S3Upload", "Temp file deleted")
-                return imageUrl
-            } ?: run {
-                Log.e("S3Upload", "Failed to open input stream from URI")
-                return null
-            }
-        } catch (e: Exception) {
-            Log.e("S3Upload", "Upload failed: ${e.message}", e)
-            return null
-        }
-    }
-
-    private fun createImageUri(): Uri {
-        val image = File(filesDir, "identification_check_photo.png")
-        return FileProvider.getUriForFile(this, "com.dama.plantpal.FileProvider", image)
+        root.addView(horizontalScrollView)
     }
 
     private fun analyzeImage(imageUri: Uri) {
-        val imageBase64 = imageUriToBase64(contentResolver, imageUri)
-        val imageUrl = uploadImageToS3(contentResolver, imageUri)
-        if (imageUrl == null) {
-            Log.e("AnalyzeImage", "Image upload failed; aborting analysis.")
-            return
-        }
+        lifecycleScope.launch {
+            try {
+                loadingScreen.visibility = View.VISIBLE
+                loadingText.text = "Retrieving Plant Identification Results"
+                lateinit var vari: String
+                var plantBookResponse: String?
+                val imageBase64 = imageUriToBase64(contentResolver, imageUri)
+                val imageUrl = withContext(Dispatchers.IO) {
+                    uploadImageToS3(contentResolver, imageUri, userId, nickname)
+                }
+                if (imageUrl == null) {
+                    loadingScreen.visibility = View.GONE
 
-        CoroutineScope(Dispatchers.IO).launch {
-            val ndviData = processImage(imageUri) // Process the image (e.g., NDVI)
-            val apiResponse = callPlantIdentificationAPI(imageBase64) ?: ""
-            var plantBookResponse: String? = null
+                    Log.e("AnalyzeImage", "Image upload failed; aborting analysis.")
+                    return@launch
+                }
+                val apiResponse = withContext(Dispatchers.IO) {
+                    callPlantIdentificationAPI(imageBase64)
+                }
 
-            if (apiResponse.isNotEmpty()) {
-                plantBookResponse = callPlantBookAPI(apiResponse)
-                Log.d("PlantBookResponse", plantBookResponse ?: "No response")
-            } else {
-                Log.d("Error", "Couldn't identify plant")
-            }
+                val plantResponse = apiResponse?.let { parsePlantResponse(it) }!!
+                displayPlantResponse(plantResponse, currentSuggestionIndex)
 
-            updatePlantImageInFirebase(
-                userId, nickname, imageUrl, ndviData,
-                imageHistory = "",
-                healthHistory = "",
-                plantIdData = apiResponse,
-                plantBookData = plantBookResponse,
-                context = this@AssessPlantActivity
-            )
+                findViewById<TextView>(R.id.noButton).setOnClickListener {
+                    currentSuggestionIndex++
+                    lifecycleScope.launch {
+                        displayPlantResponse(plantResponse, currentSuggestionIndex)
+                    }
+                }
 
-            withContext(Dispatchers.Main) {
-                val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
-                startActivity(intent)
+                findViewById<TextView>(R.id.yesButton).setOnClickListener {
+                    lifecycleScope.launch {
+                        loadingScreen.visibility = View.VISIBLE
+                        loadingText.text = "Calculating Plant Health Index\n\nRetrieving Ideal Sensor Values"
+
+                        plantBookResponse = withContext(Dispatchers.IO) {
+                            callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
+                        }
+                        val gson = Gson()
+                        val plantSensorDetails = plantBookResponse?.let {
+                            gson.fromJson(it, PlantSensorDetails::class.java)
+                        } ?: PlantSensorDetails()
+
+                        Log.d("plantbookrepsonse", plantBookResponse.toString())
+
+                        vari = withContext(Dispatchers.Default) {// TODO this is taking a loooong time, find a fix
+                            processImage(imageUri)
+                        }
+                        Log.d("vari", vari)
+
+                        registerPlantInFirebase(
+                            userId, nickname, IotId, type, imageUrl, vari,
+                            imageHistory = "",
+                            healthHistory = "",
+                            plantIdResponse = plantResponse,
+                            suggestionIndex = currentSuggestionIndex,
+                            plantBookData = plantSensorDetails,
+                            context = this@AssessPlantActivity
+                        )
+
+                        val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
+                        startActivity(intent)
+                        loadingScreen.visibility = View.GONE
+                        finish()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("AnalyzeImage", "Error analyzing image: ${e.message}", e)
+                Toast.makeText(
+                    this@AssessPlantActivity,
+                    "Failed to analyze image: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadingScreen.visibility = View.GONE
             }
         }
     }
 
-    // Stub: Converts image Uri to a Base64 string.
-    private fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
-        return try {
-            val inputStream = contentResolver.openInputStream(uri)
-            val bytes = inputStream?.readBytes() ?: ByteArray(0)
-            Base64.encodeToString(bytes, Base64.DEFAULT)
-        } catch (e: Exception) {
-            Log.e("ImageBase64", "Failed to convert image to Base64: ${e.message}", e)
-            ""
-        }
-    }
-
-    private fun processImage(uri: Uri): String? {
-        var healthIndex: String? = null
+    private fun processImage(uri: Uri): String {
+        lateinit var averageVARI: String
         val bitmap = loadBitmapFromUri(contentResolver, uri)
         bitmap?.let {
             val contrastedBitmap = applyContrastStretch(it)
             val finalPixelData = extractPixelData(contrastedBitmap)
-            val averageVARI = calculateVARI(finalPixelData)
-
-            healthIndex = JSONObject().apply {
-                put("averageVARI", averageVARI)
-            }.toString()
-
-            Log.d("VARI_DEBUG", "Calculated VARI: $healthIndex")
+            averageVARI = calculateVARI(finalPixelData).toString()
         }
-        return healthIndex
+        return averageVARI
     }
 
-
-    private fun updatePlantImageInFirebase(
+    private fun registerPlantInFirebase(
         userId: String,
         nickname: String,
+        IotId: String,
+        type: String,
         imageUrl: String,
-        ndviData: String?,
+        vari: String?,
         imageHistory: String?,
         healthHistory: String?,
-        plantIdData: String?,
-        plantBookData: String?,
+        plantIdResponse: PlantResponse,
+        suggestionIndex: Int,
+        plantBookData: PlantSensorDetails,
         context: Context
     ) {
         val database = FirebaseDatabase.getInstance().reference
-        val plantRef = database.child("users").child(userId).child("plants").child(nickname)
+        val plantRef = database.child("users").child(userId).child("plants")
 
         val updates = mutableMapOf<String, Any>(
+            "favorite" to "no",
+            "IotId" to IotId,
+            "type" to type,
             "image" to imageUrl,
-            "healthIndex" to (ndviData ?: ""),
-            "plantId" to (plantIdData ?: ""),
-            "plantBook" to (plantBookData ?: "")
+            "healthIndex" to (vari ?: "Unable to calculate VARI"),
         )
+
+        plantIdResponse.let { response ->
+            val classification = response.result.classification
+            val suggestions = classification.suggestions
+
+            if (suggestions.isNotEmpty()) {
+                val suggestion = suggestions[suggestionIndex % suggestions.size]
+
+                updates.putAll(suggestion.toMap())
+            }
+        }
+
+        updates.putAll(plantBookData.toMap())
+        Log.d("about to upload to firebase", updates.toString())
+
         val timestamp = System.currentTimeMillis()
         imageHistory?.let { history ->
-            updates["imageHistory/$timestamp"] = history
+            updates["imageHistory_$timestamp"] = history
         }
         healthHistory?.let { history ->
-            updates["healthIndexHistory/$timestamp"] = history
+            updates["healthIndexHistory_$timestamp"] = history
         }
-        plantRef.updateChildren(updates)
+        plantRef.child(nickname).setValue(updates)
             .addOnSuccessListener {
                 Toast.makeText(
                     context,
@@ -244,4 +278,30 @@ class AssessPlantActivity : AppCompatActivity() {
                 ).show()
             }
     }
+
+    private fun parsePlantResponse(jsonString: String): PlantResponse {
+        val gson = Gson()
+        return gson.fromJson(jsonString, PlantResponse::class.java)
+    }
+
+    private suspend fun displayPlantResponse(plantResponse: PlantResponse, i: Int) {
+        val suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
+
+        val plantName = suggestion.name
+        val probability = (suggestion.probability * 100).roundToInt().toString() + "%"
+        val similarImages = suggestion.similar_images?.map { it.url } ?: emptyList() // don't remove these safe calls! android studio says they are unnecessary but they are very necessary!!
+        Log.d("Similar images", similarImages.toString())
+        val description = suggestion.details.description?.value ?: "No description available"
+        val commonNames = suggestion.details.common_names.orEmpty().joinToString(", ")
+
+        withContext(Dispatchers.Main) {
+            currentSuggestionDisplay.text = ((i % plantResponse.result.classification.suggestions.size) + 1).toString() + " / " + (plantResponse.result.classification.suggestions.size).toString()
+            plantNames.text = "Plant Name: $plantName\n\nCommon Names: $commonNames"
+            identificationResults.text = "Probability: $probability\n\nDescription: $description"
+            initialiseHorizontalScrollView(similarImages)
+            loadingScreen.visibility = View.GONE
+        }
+    }
 }
+
+//TODO allow for image selection from gallery

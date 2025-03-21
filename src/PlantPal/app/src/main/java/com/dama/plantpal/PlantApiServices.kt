@@ -1,8 +1,15 @@
 package com.dama.plantpal
 
+import android.content.ContentResolver
+import android.net.Uri
 import android.util.Log
+import com.amazonaws.auth.BasicAWSCredentials
+import com.amazonaws.regions.Regions
+import com.amazonaws.services.s3.AmazonS3Client
+import com.amazonaws.services.s3.model.PutObjectRequest
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -11,7 +18,7 @@ object PlantApiService {
 
     fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey =""
+        val apiKey = BuildConfig.PLANT_ID_API_KEY
         val url = URL(
             "https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering," +
                     "best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering,propagation_methods,taxonomy&language=en"
@@ -58,8 +65,8 @@ object PlantApiService {
     }
 
     fun getAccessToken(): String? {
-        val apiId = ""
-        val apiSecret = ""
+        val apiId = BuildConfig.PLANT_BOOK_CLIENT_ID
+        val apiSecret = BuildConfig.PLANT_BOOK_CLIENT_SECRET
         val url = URL("https://open.plantbook.io/api/v1/token/")
 
         return try {
@@ -84,26 +91,11 @@ object PlantApiService {
         }
     }
 
-    fun callPlantBookAPI(identificationResponse: String): String? {
+    fun callPlantBookAPI(plantName: String): String? {
         val accessToken = getAccessToken() ?: return null
 
-        // Extract the scientific name from the identification response
-        val scientificName = try {
-            val identificationJson = JSONObject(identificationResponse)
-            val suggestions = identificationJson.getJSONObject("result")
-                .getJSONObject("classification")
-                .getJSONArray("suggestions")
-            if (suggestions.length() == 0) {
-                Log.e("API_ERROR", "No suggestions found in identification response")
-                return null
-            }
-            suggestions.getJSONObject(0).getString("name")
-        } catch (e: Exception) {
-            Log.e("API_ERROR", "Error parsing identification response: ${e.message}", e)
-            return null
-        }
-
-        // URL-encode the scientific name for safe use in a URL
+        val scientificName = plantName.replace("-", " ").lowercase()
+        Log.d("plantname for searching plant book api", scientificName)
         val encodedName = URLEncoder.encode(scientificName, "UTF-8")
 
         // Step 1: Search for the plant using the scientific name
@@ -159,5 +151,47 @@ object PlantApiService {
             null
         }
     }
+
+    fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri, userId: String, nickname: String): String? {
+        val accessKey = BuildConfig.S3_ACCESS_KEY
+        val secretKey = BuildConfig.S3_SECRET_KEY
+        val credentials = BasicAWSCredentials(accessKey, secretKey)
+
+        val s3Client = AmazonS3Client(credentials).apply {
+            setRegion(com.amazonaws.regions.Region.getRegion(Regions.EU_NORTH_1))
+        }
+
+        val bucketName = "plantpal-2"
+        val key = "DEVELOPMENT/$userId/$nickname/${System.currentTimeMillis()}.jpg"
+
+        try {
+            contentResolver.openInputStream(uri)?.let { inputStream ->
+                val tempFile = File.createTempFile("temp_image", ".jpg")
+                tempFile.outputStream().use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+                Log.d("S3Upload", "Temp file created: ${tempFile.absolutePath}")
+                Log.d("S3Upload", "File size: ${tempFile.length()} bytes")
+
+                val request = PutObjectRequest(bucketName, key, tempFile)
+                s3Client.putObject(request)
+                Log.d("S3Upload", "Image uploaded successfully to S3: $bucketName/$key")
+
+                val imageUrl = s3Client.getUrl(bucketName, key).toString()
+                Log.d("S3Upload", "Image URL: $imageUrl")
+
+                tempFile.delete()
+                Log.d("S3Upload", "Temp file deleted")
+                return imageUrl
+            } ?: run {
+                Log.e("S3Upload", "Failed to open input stream from URI")
+                return null
+            }
+        } catch (e: Exception) {
+            Log.e("S3Upload", "Upload failed: ${e.message}", e)
+            return null
+        }
+    }
+
 
 }

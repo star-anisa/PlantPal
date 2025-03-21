@@ -30,6 +30,18 @@ android {
 
         val plantBookApiKey = apiKeys.getProperty("PLANT_BOOK_API_KEY", "default_value")
         buildConfigField("String", "PLANT_BOOK_API_KEY", "\"$plantBookApiKey\"")
+
+        val plantBookClientId = apiKeys.getProperty("PLANT_BOOK_CLIENT_ID", "default_value")
+        buildConfigField("String", "PLANT_BOOK_CLIENT_ID", "\"$plantBookClientId\"")
+
+        val plantBookClientSecret = apiKeys.getProperty("PLANT_BOOK_CLIENT_SECRET", "default_value")
+        buildConfigField("String", "PLANT_BOOK_CLIENT_SECRET", "\"$plantBookClientSecret\"")
+
+        val s3AccessKey = apiKeys.getProperty("S3_ACCESS_KEY", "default_value")
+        buildConfigField("String", "S3_ACCESS_KEY", "\"$s3AccessKey\"")
+
+        val s3SecretKey = apiKeys.getProperty("S3_SECRET_KEY", "default_value")
+        buildConfigField("String", "S3_SECRET_KEY", "\"$s3SecretKey\"")
     }
 
     buildTypes {
@@ -99,9 +111,16 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     implementation("io.github.cdimascio:dotenv-kotlin:6.5.0")
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-//    implementation("software.amazon.awssdk:s3:2.30.27")
-//    implementation("software.amazon.awssdk:auth:2.30.27")
     implementation("com.amazonaws:aws-android-sdk-s3:2.79.0")
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
+    implementation("com.google.code.gson:gson:2.12.1")
 
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-video:1.4.1")
+
+    implementation("androidx.camera:camera-view:1.4.1")
+    implementation("androidx.camera:camera-extensions:1.4.1")
 }

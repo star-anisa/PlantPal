@@ -55,18 +55,19 @@ class IdentifyPlantActivity : AppCompatActivity() {
         identificationResults.movementMethod = ScrollingMovementMethod()
 
 
-        val buttonTakePicture = findViewById<Button>(R.id.IdentificationCheckCamera)
-        val buttonChooseFromGallery = findViewById<Button>(R.id.IdentificationCheckGallery)
+        //TODO fix
+//        val buttonTakePicture = findViewById<Button>(R.id.IdentificationCheckCamera)
+//        val buttonChooseFromGallery = findViewById<Button>(R.id.IdentificationCheckGallery)
 
         captureImageURL = createImageUri()
 
-        buttonTakePicture.setOnClickListener {
-            cameraContract.launch(captureImageURL)
-        }
-
-        buttonChooseFromGallery.setOnClickListener {
-            galleryContract.launch("image/*")
-        }
+//        buttonTakePicture.setOnClickListener {
+//            cameraContract.launch(captureImageURL)
+//        }
+//
+//        buttonChooseFromGallery.setOnClickListener {
+//            galleryContract.launch("image/*")
+//        }
     }
 
     private fun createImageUri(): Uri {
