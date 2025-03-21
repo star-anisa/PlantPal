@@ -209,6 +209,8 @@ class CameraActivity : AppCompatActivity() {
         Intent(this, DiseaseAssessmentActivity::class.java).apply {
             putExtra("IMAGE_URI", imageUri)
             putExtra("plantName", intent.getStringExtra("plantName"))
+            val userId = intent.getStringExtra("userId") ?: ""
+            putExtra("userId", userId)
             startActivity(this)
         }
         finish()
@@ -263,6 +265,8 @@ class CameraActivity : AppCompatActivity() {
 
     private fun launchAssessmentActivity(imageUri: String, variValue: String) {
         Intent(this, AssessPlantActivity::class.java).apply {
+            putExtra("pendingIotUserId", intent.getStringExtra("pendingIotUserId"))
+            putExtra("pendingIotPlant", intent.getStringExtra("pendingIotPlant"))
             putExtra("IMAGE_URI", imageUri)
             putExtra("VARI_VALUE", variValue)
             putExtra("nickname", intent.getStringExtra("nickname"))
@@ -318,7 +322,6 @@ class CameraActivity : AppCompatActivity() {
         activityResultLauncher.launch(REQUIRED_PERMISSIONS)
     }
 
-    // UI Helpers
     private fun showLoading(show: Boolean, message: String = "Processing...") {
         runOnUiThread {
             loadingText.text = message

@@ -41,7 +41,7 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var userId: String
     private lateinit var IotId: String
     private lateinit var type: String
-
+    private lateinit var database: DatabaseReference
     private var currentSuggestionIndex = 0
 
 //    private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -80,6 +80,7 @@ class AssessPlantActivity : AppCompatActivity() {
         plantNames = findViewById(R.id.plantNames)
         captureImage.setImageURI(imageUri)
         analyzeImage(imageUri)
+        database = FirebaseDatabase.getInstance().reference
     }
 
     private fun initialiseHorizontalScrollView(imageUrls: List<String>) {
@@ -228,54 +229,71 @@ class AssessPlantActivity : AppCompatActivity() {
         plantBookData: PlantSensorDetails,
         context: Context
     ) {
-        val database = FirebaseDatabase.getInstance().reference
-        val plantRef = database.child("users").child(userId).child("plants")
+        val updates = hashMapOf<String, Any>()
 
-        val updates = mutableMapOf<String, Any>(
-            "favorite" to "no",
-            "IotId" to IotId,
-            "type" to type,
-            "image" to imageUrl,
-            "healthIndex" to (vari ?: "")
-        )
-
-        plantIdResponse.let { response ->
-            val classification = response.result.classification
-            val suggestions = classification.suggestions
-
-            if (suggestions.isNotEmpty()) {
-                val suggestion = suggestions[suggestionIndex % suggestions.size]
-
-                updates.putAll(suggestion.toMap())
+        Log.d("hbyjj",  intent.getStringExtra("pendingIotUserId")
+        + intent.getStringExtra("pendingIotPlant"))
+        intent.getStringExtra("pendingIotUserId")?.let { existingUserId ->
+            intent.getStringExtra("pendingIotPlant")?.let { existingPlantName ->
+                updates["users/$existingUserId/plants/$existingPlantName/IotId"] = "None"
             }
         }
 
-        updates.putAll(plantBookData.toMap())
+        if (IotId != "None") {
+            updates["users/$userId/plants/$nickname/IotId"] = IotId
+        }
 
-        val timestamp = System.currentTimeMillis()
-        imageHistory?.let { history ->
-            updates["imageHistory_$timestamp"] = history
-        }
-        healthHistory?.let { history ->
-            updates["healthIndexHistory_$timestamp"] = history
-        }
-        plantRef.child(nickname).setValue(updates)
-            .addOnSuccessListener {
-                Toast.makeText(
-                    context,
-                    "Plant image and history updated successfully!",
-                    Toast.LENGTH_SHORT
-                ).show()
+        updates.putAll(hashMapOf(
+            "users/$userId/plants/$nickname/favorite" to "no",
+            "users/$userId/plants/$nickname/type" to type,
+            "users/$userId/plants/$nickname/image" to imageUrl,
+            "users/$userId/plants/$nickname/healthIndex" to (vari ?: "")
+        ))
+
+        plantIdResponse.result.classification.suggestions
+            .getOrNull(suggestionIndex)
+            ?.let { suggestion ->
+                updates.apply {
+                    put("users/$userId/plants/$nickname/plantName", suggestion.name ?: "Unknown Plant")
+                    put("users/$userId/plants/$nickname/probability", suggestion.probability ?: 0.0)
+                }
             }
-            .addOnFailureListener { e ->
-                Toast.makeText(
-                    context,
-                    "Failed to update plant data: ${e.message}",
-                    Toast.LENGTH_SHORT
-                ).show()
+
+        updates.apply {
+            plantBookData?.let {
+                put("users/$userId/plants/$nickname/max_env_humid", it.max_env_humid ?: 0)
+                put("users/$userId/plants/$nickname/min_env_humid", it.min_env_humid ?: 0)
             }
+        }
+
+        database.updateChildren(updates).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                handleSuccess()
+            } else {
+                handleFailure(task.exception)
+            }
+        }
     }
 
+    private fun handleSuccess() {
+        clearPendingIotUpdates()
+        val intent = Intent(this, HomePageActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(intent)
+        finish()
+    }
+
+    private fun handleFailure(exception: Exception?) {
+        Log.e("Registration", "Save failed", exception)
+        Toast.makeText(this, "Failed to save plant: ${exception?.message}", Toast.LENGTH_LONG).show()
+        finish()
+    }
+
+    private fun clearPendingIotUpdates() {
+        intent.removeExtra("pendingIotUserId")
+        intent.removeExtra("pendingIotPlant")
+    }
     private fun parsePlantResponse(jsonString: String): PlantResponse {
         val gson = Gson()
         return gson.fromJson(jsonString, PlantResponse::class.java)
@@ -286,21 +304,41 @@ class AssessPlantActivity : AppCompatActivity() {
         }
     }
     private suspend fun displayPlantResponse(plantResponse: PlantResponse, i: Int) {
-        val Suggestion = plantResponse.result.classification.suggestions[i % plantResponse.result.classification.suggestions.size]
+        val Suggestion = plantResponse.result.classification.suggestions.getOrNull(i % plantResponse.result.classification.suggestions.size)
 
-        val plantName = Suggestion.name
-        val probability = Suggestion.probability
-        val similarImages = Suggestion.similar_images.map { it.url }
-        Log.d("Similar images", similarImages.toString())
-        val description = Suggestion.details.description.value
-        val common_names = Suggestion.details.common_names.joinToString(", ")
+        if (Suggestion == null) {
+            withContext(Dispatchers.Main) {
+                plantNames.text = "Plant identification not available"
+                identificationResults.text = "Could not retrieve plant details"
+                loadingScreen.visibility = View.GONE
+            }
+            return
+        }
+
+        val plantName = Suggestion.name ?: "Unknown plant"
+        val probability = Suggestion.probability?.toString() ?: "N/A"
+        val similarImages = Suggestion.similar_images?.mapNotNull { it.url } ?: emptyList()
+        val description = Suggestion.details?.description?.value ?: "Description not available"
+        val common_names = Suggestion.details?.common_names?.joinToString(", ") ?: "No common names available"
 
         withContext(Dispatchers.Main) {
-            plantNames.text = formatTextWithBoldLabels("PLANT NAME: ${plantName.capitalizeEachWord()}\n\nCOMMON NAMES: ${common_names.capitalizeEachWord()}")
-            identificationResults.text = formatTextWithBoldLabels("PROBABILITY: $probability\n\nDESCRIPTION: $description")
-            initialiseHorizontalScrollView(similarImages)
-            loadingScreen.visibility = View.GONE
+            plantNames.text = formatTextWithBoldLabels(
+                "PLANT NAME: ${plantName.capitalizeEachWord()}\n\n" +
+                        "COMMON NAMES: ${common_names.capitalizeEachWord()}"
+            )
 
+            identificationResults.text = formatTextWithBoldLabels(
+                "PROBABILITY: $probability\n\n" +
+                        "DESCRIPTION: $description"
+            )
+
+            if (similarImages.isNotEmpty()) {
+                initialiseHorizontalScrollView(similarImages)
+            } else {
+                findViewById<LinearLayout>(R.id.horizontal_gallery).visibility = View.GONE
+            }
+
+            loadingScreen.visibility = View.GONE
         }
     }
     fun formatTextWithBoldLabels(text: String): SpannableString {
