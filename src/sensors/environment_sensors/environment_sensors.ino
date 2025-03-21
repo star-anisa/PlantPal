@@ -1,5 +1,5 @@
-#include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <WiFiManager.h>
 #include <FirebaseClient.h>
 #include <DFRobot_DHT11.h>
 #include <Wire.h>
@@ -7,14 +7,16 @@
 #include <Adafruit_TSL2591.h>
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
+//soil moisture sensor
 #define AOUT_PIN 34
 #define MICROCONTROLLER_ID 1
 String microcontrollerIDStr = String(MICROCONTROLLER_ID);
-const int dryValue  = 3150;  // soil sensor value in air
+const int dryValue  = 3253;  // soil sensor value in air
 const int wetValue = 1250;   // soil sensor value in water
 DFRobot_DHT11 DHT;
-#define DHT11_PIN 4
+#define DHT11_PIN 18
 Adafruit_TSL2591 tsl = Adafruit_TSL2591(2591);
+const int ledPin = 19; // led is used to see when the esp32 is connected to internet successfully, if on its connected, if off its not connected
 
 WiFiClientSecure ssl;
 DefaultNetwork network;
@@ -30,9 +32,9 @@ bool signupOK = false;
 
 void setup() {
   Serial.begin(115200);
+  configureSensors();
   connectToWifi();
   connectToFirebase();
-  configureSensors();
 }
 
 void loop() {
@@ -71,7 +73,7 @@ void readHumidity() {
 
 void readSoilMoisture() {
   int soilMoistureValue = analogRead(AOUT_PIN); // read the analog value from sensor (soil moisture)
-  int soilMoisturePercent  = map(soilMoistureValue, dryValue, wetValue, 0, 100);
+  int soilMoisturePercent = constrain(map(soilMoistureValue, dryValue, wetValue, 0, 100), 0, 100);
 
   String path = "Sensors/" + microcontrollerIDStr + "/soilMoistureData";
   if(Database.set<int>(client, path, soilMoisturePercent)){
@@ -100,16 +102,22 @@ void readLux() {
 }
 
 void connectToWifi() {
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD); // how to configure this when using in app (will have to figure out how the user can choose a wifi and type in its password) also need to figure out how this would work in cicd pipeline, as esp32 and sensors cannot be connected (may have to just mock data )
-  Serial.println("Connecting to wifi");
-  while(WiFi.status() != WL_CONNECTED){
-    Serial.println(".");
-    delay(300);
-  }
-  Serial.print("Connected with IP: ");
-  Serial.println(WiFi.localIP());
-  Serial.println();
-  ssl.setInsecure();
+  WiFi.mode(WIFI_STA);
+  WiFiManager wm;
+  // wm.resetSettings(); // uncomment to forget previously saved wifi networks and passwords
+  bool res;
+  res = wm.autoConnect("AutoConnectAP"); // name of access point, no password set
+  if(!res) {
+        Serial.println("Failed to connect");
+        digitalWrite (ledPin, LOW); // may not need this
+        ESP.restart();
+    } 
+    else {
+        //if you get here you have connected to the WiFi    
+        Serial.println("connected yayyyyyyyyy!!");
+        ssl.setInsecure();
+        digitalWrite (ledPin, HIGH);
+    }
 }
 
 void connectToFirebase() {
@@ -133,10 +141,17 @@ void configureSensors() {
 
   // light sensor
   tsl.begin();
-  tsl.setGain(TSL2591_GAIN_LOW);    // 1x gain (bright light)
-  tsl.setTiming(TSL2591_INTEGRATIONTIME_300MS);
-}
+  //tsl.setGain(TSL2591_GAIN_LOW);    // 1x gain (bright light)
+  tsl.setGain(TSL2591_GAIN_MED);      // 25x gain
+  //tsl.setGain(TSL2591_GAIN_HIGH);   // 428x gain
+  
+  tsl.setTiming(TSL2591_INTEGRATIONTIME_100MS);  // shortest integration time (bright light)
+  // tsl.setTiming(TSL2591_INTEGRATIONTIME_200MS);
+  // tsl.setTiming(TSL2591_INTEGRATIONTIME_300MS);
+  // tsl.setTiming(TSL2591_INTEGRATIONTIME_400MS);
+  // tsl.setTiming(TSL2591_INTEGRATIONTIME_500MS);
+  // tsl.setTiming(TSL2591_INTEGRATIONTIME_600MS);  // longest integration time (dim light)
 
-// TODO sensor takes a while to stabilise when there is a change in temp will need to find a way to only show the user the temp once it has become stable (eg if past 5 values are the same, or if get an average of past x values, )
-// send to correct users account 
-// Allow user to dynamically calibrate sensors 
+  // led for seeing if esp32 is connected to internet
+  pinMode (ledPin, OUTPUT);
+}
