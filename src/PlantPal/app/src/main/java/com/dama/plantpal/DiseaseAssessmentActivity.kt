@@ -289,7 +289,6 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
         finish()
     }
 
-    // Helper functions
     private fun sanitizePlantName(name: String): String {
         return name.replace("[^a-zA-Z0-9]".toRegex(), "_")
     }

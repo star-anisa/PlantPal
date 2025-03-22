@@ -112,6 +112,17 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var taxonomy: TextView
     private lateinit var plantRef: DatabaseReference
     private lateinit var sensorViewButton: TextView
+    private lateinit var diseaseHeaderLayout: LinearLayout
+    private lateinit var diseaseExpandableCard: CardView
+    private lateinit var diseaseArrowIcon: ImageView
+    private lateinit var diseaseName: TextView
+    private lateinit var diseaseProbability: TextView
+    private lateinit var diseaseDescription: TextView
+    private lateinit var chemicalTreatment: TextView
+    private lateinit var biologicalTreatment: TextView
+    private lateinit var preventionTreatment: TextView
+    private lateinit var similarImagesContainer: LinearLayout
+    private lateinit var diseaseLearnMore: TextView
     private lateinit var diseaseViewButton: TextView
     private lateinit var sensorViewCard: CardView
     private lateinit var diseaseViewCard: CardView
@@ -163,6 +174,17 @@ class PlantProfileActivity : AppCompatActivity() {
         soilInstruction = findViewById(R.id.soilInstruction)
         wateringInstruction = findViewById(R.id.wateringInstruction)
         careArrowIcon = findViewById(R.id.careArrowIcon)
+        diseaseHeaderLayout = findViewById(R.id.diseaseHeaderLayout)
+        diseaseExpandableCard = findViewById(R.id.diseaseExpandableCard)
+        diseaseArrowIcon = findViewById(R.id.diseaseArrowIcon)
+        diseaseName = findViewById(R.id.diseaseName)
+        diseaseProbability = findViewById(R.id.diseaseProbability)
+        diseaseDescription = findViewById(R.id.diseaseDescription)
+        chemicalTreatment = findViewById(R.id.chemicalTreatment)
+        biologicalTreatment = findViewById(R.id.biologicalTreatment)
+        preventionTreatment = findViewById(R.id.preventionTreatment)
+        similarImagesContainer = findViewById(R.id.similarImagesContainer)
+        diseaseLearnMore = findViewById(R.id.diseaseLearnMore)
         careExpandableCard = findViewById(R.id.careExpandableCard)
         describeContainer = findViewById(R.id.describeContainer)
         describeHeaderCard = findViewById(R.id.describeHeaderCard)
@@ -229,15 +251,7 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         plantRef = database.reference.child("users").child(userId!!).child("plants").child(plantName)
         delButton.setOnClickListener {
-            plantRef.removeValue().addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    Toast.makeText(this, "Data deleted successfully", Toast.LENGTH_SHORT).show()
-                    val intent = Intent(this, HomePageActivity::class.java)
-                    startActivity(intent)
-                } else {
-                    Toast.makeText(this, "Failed to delete data", Toast.LENGTH_SHORT).show()
-                }
-            }
+            showDeleteConfirmationDialog()
         }
         val adapter: ArrayAdapter<String> = ArrayAdapter(
             this,
@@ -279,7 +293,9 @@ class PlantProfileActivity : AppCompatActivity() {
                 loadPlantData()
             }
         }
-
+        diseaseHeaderLayout.setOnClickListener {
+            toggleExpandable(diseaseExpandableCard, diseaseArrowIcon)
+        }
         reassessHealthIndexButton.setOnClickListener {
             val intent = Intent(this, CameraActivity::class.java).apply {
                 putExtra("cameraType", "reassess")
@@ -461,6 +477,56 @@ class PlantProfileActivity : AppCompatActivity() {
         }
 
     }
+    private fun showDeleteConfirmationDialog() {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val whiteColor = ContextCompat.getColor(this, R.color.white)
+        val redColor = ContextCompat.getColor(this, R.color.red)
+
+        val title = SpannableString("DELETE PLANT").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage("Are you sure you want to permanently delete this plant? Iot device attached will be considered removed.")
+            .setPositiveButton("DELETE") { _, _ ->
+                handlePlantDeletion()
+            }
+            .setNegativeButton("CANCEL", null)
+            .create()
+            .apply {
+                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+                show()
+                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(redColor)
+                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(darkGreen)
+            }
+    }
+
+    private fun handlePlantDeletion() {
+
+        plantRef.child("IotId").get().addOnSuccessListener { snapshot ->
+            val iotId = snapshot.getValue(String::class.java) ?: "None"
+
+            if (iotId != "None") {
+                val sensorUpdates = hashMapOf<String, Any>(
+                    "Sensors/$iotId/connectedUser" to "None",
+                    "Sensors/$iotId/connectedPlant" to "None"
+                )
+                database.reference.updateChildren(sensorUpdates)
+            }
+
+            plantRef.removeValue().addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    Toast.makeText(this, "Plant deleted", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this, HomePageActivity::class.java))
+                    finish()
+                } else {
+                    Toast.makeText(this, "Deletion failed", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
     private fun showReassessmentSourceDialog() {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
         val whiteColor = ContextCompat.getColor(this, R.color.white)
@@ -552,7 +618,6 @@ class PlantProfileActivity : AppCompatActivity() {
         dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
         dialog.show()
 
-        // Style dialog buttons
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
             setTextColor(darkGreen)
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
@@ -562,7 +627,6 @@ class PlantProfileActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         }
     }
-
     private fun handleDeviceConnection(iotId: String) {
         val sensorRef = database.reference.child("Sensors").child(iotId)
         val userId = auth.currentUser?.uid ?: return
@@ -574,37 +638,13 @@ class PlantProfileActivity : AppCompatActivity() {
                     return
                 }
 
-                // Check if device is already connected elsewhere
                 val previousUser = snapshot.child("connectedUser").getValue(String::class.java)
                 val previousPlant = snapshot.child("connectedPlant").getValue(String::class.java)
 
-                val updates = hashMapOf<String, Any>()
-
-                // Clear previous connection if exists
-                if (!previousUser.isNullOrEmpty() && !previousPlant.isNullOrEmpty()) {
-                    updates["users/$previousUser/plants/$previousPlant/IotId"] = "None"
-                }
-
-                // Set new connections
-                updates["users/$userId/plants/$plantName/IotId"] = iotId
-                updates["Sensors/$iotId/connectedUser"] = userId
-                updates["Sensors/$iotId/connectedPlant"] = plantName
-
-                database.reference.updateChildren(updates).addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        loadPlantData() // Refresh UI
-                        Toast.makeText(
-                            this@PlantProfileActivity,
-                            "Device connected successfully",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    } else {
-                        Toast.makeText(
-                            this@PlantProfileActivity,
-                            "Connection failed: ${task.exception?.message}",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                if (!previousPlant.isNullOrEmpty() && previousPlant != "None") {
+                    showDeviceReassignmentDialog(iotId, userId, previousUser, previousPlant)
+                } else {
+                    proceedWithDeviceConnection(iotId, userId, null, null)
                 }
             }
 
@@ -612,6 +652,76 @@ class PlantProfileActivity : AppCompatActivity() {
                 Toast.makeText(this@PlantProfileActivity, "Database error", Toast.LENGTH_SHORT).show()
             }
         })
+    }
+    private fun showDeviceReassignmentDialog(
+        iotId: String,
+        newUserId: String,
+        oldUserId: String?,
+        oldPlantName: String?
+    ) {
+        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+        val whiteColor = ContextCompat.getColor(this, R.color.white)
+        val redColor = ContextCompat.getColor(this, R.color.red)
+
+        val title = SpannableString("Device Already in Use").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val message = SpannableString("This device is currently connected to '$oldPlantName'. " +
+                "Do you want to move it to this plant?").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Move Device") { _, _ ->
+                proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldPlantName)
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+            .apply {
+                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+                show()
+
+                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
+                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
+            }
+    }
+
+    private fun proceedWithDeviceConnection(
+        iotId: String,
+        newUserId: String,
+        oldUserId: String?,
+        oldPlantName: String?
+    ) {
+        val updates = hashMapOf<String, Any>()
+
+        if (oldUserId != null && oldPlantName != null) {
+            updates["users/$oldUserId/plants/$oldPlantName/IotId"] = "None"
+        }
+
+        updates["users/$newUserId/plants/$plantName/IotId"] = iotId
+        updates["Sensors/$iotId/connectedUser"] = newUserId
+        updates["Sensors/$iotId/connectedPlant"] = plantName
+
+        database.reference.updateChildren(updates).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                loadPlantData()
+                Toast.makeText(
+                    this@PlantProfileActivity,
+                    "Device connected successfully",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                Toast.makeText(
+                    this@PlantProfileActivity,
+                    "Connection failed: ${task.exception?.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
     private fun showDiseaseCheckSourceDialog() {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
@@ -714,12 +824,24 @@ class PlantProfileActivity : AppCompatActivity() {
         return TimeUnit.MILLISECONDS.toDays(diff).toInt()
     }
     private fun removeIotDevice() {
-        plantRef.child("IotId").setValue("None").addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                Toast.makeText(this, "Device removed", Toast.LENGTH_SHORT).show()
-                loadPlantData() // Refresh the UI
-            } else {
-                Toast.makeText(this, "Failed to remove device", Toast.LENGTH_SHORT).show()
+        plantRef.child("IotId").get().addOnSuccessListener { snapshot ->
+            val currentIotId = snapshot.getValue(String::class.java) ?: "None"
+
+            if (currentIotId != "None") {
+                val updates = hashMapOf<String, Any>(
+                    "users/${auth.uid}/plants/$plantName/IotId" to "None",
+                    "Sensors/$currentIotId/connectedUser" to "None",
+                    "Sensors/$currentIotId/connectedPlant" to "None"
+                )
+
+                database.reference.updateChildren(updates).addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        Toast.makeText(this, "Device removed", Toast.LENGTH_SHORT).show()
+                        loadPlantData()
+                    } else {
+                        Toast.makeText(this, "Failed to update sensor", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
     }
@@ -734,6 +856,14 @@ class PlantProfileActivity : AppCompatActivity() {
                     return
                 }
 
+                if (snapshot.hasChild("diagnosis")) {
+                    showDiseaseInfo(snapshot.child("diagnosis"))
+                    diseaseHeaderLayout.visibility = View.VISIBLE
+                } else {
+                    diseaseHeaderLayout.visibility = View.GONE
+                    diseaseExpandableCard.visibility = View.GONE
+                }
+
                 plantNickname.text = plantName
                 plantSpecies.text = snapshot.child("species").getValue(String::class.java) ?: "Unknown species"
 
@@ -742,7 +872,21 @@ class PlantProfileActivity : AppCompatActivity() {
 
                 addIotButton.visibility = if (iotId == "None") View.VISIBLE else View.GONE
                 removeIotButton.visibility = if (iotId != "None") View.VISIBLE else View.GONE
+                if (iotId != "None") {
+                    database.reference.child("Sensors").child(iotId)
+                        .addListenerForSingleValueEvent(object : ValueEventListener {
+                            override fun onDataChange(sensorSnapshot: DataSnapshot) {
+                                val connectedPlant = sensorSnapshot.child("connectedPlant").getValue(String::class.java)
+                                iotIdText.text = "IOT DEVICE: $iotId"
+                            }
 
+                            override fun onCancelled(error: DatabaseError) {
+                                iotIdText.text = "IOT DEVICE: $iotId"
+                            }
+                        })
+                } else {
+                    iotIdText.text = "IOT DEVICE: Not Connected"
+                }
                 if (iotId == "None") {
                     sensorViewButton.isEnabled = false
                     sensorViewButton.alpha = 0.5f
@@ -914,7 +1058,34 @@ class PlantProfileActivity : AppCompatActivity() {
         statusText.text = status
         return backgroundRes == R.drawable.orange
     }
+    private fun showDiseaseInfo(diagnosisSnapshot: DataSnapshot) {
 
+        diseaseName.text = diagnosisSnapshot.child("name").getValue(String::class.java) ?: "Unknown Disease"
+        val probability = diagnosisSnapshot.child("probability").getValue(Double::class.java) ?: 0.0
+        diseaseProbability.text = "Probability: ${"%.1f".format(probability * 100)}%"
+
+        diseaseDescription.text = diagnosisSnapshot.child("details/description").getValue(String::class.java) ?: "No description available"
+
+        val chemical = diagnosisSnapshot.child("details/treatment/chemical").getValue(object : GenericTypeIndicator<List<String>>() {}) ?: emptyList()
+        chemicalTreatment.text = if (chemical.isNotEmpty()) {
+            "Chemical:\n• ${chemical.joinToString("\n• ")}"
+        } else "No chemical treatment recommended"
+
+        val biological = diagnosisSnapshot.child("details/treatment/biological").getValue(object : GenericTypeIndicator<List<String>>() {}) ?: emptyList()
+        biologicalTreatment.text = if (biological.isNotEmpty()) {
+            "Biological:\n• ${biological.joinToString("\n• ")}"
+        } else "No biological treatment recommended"
+
+        val prevention = diagnosisSnapshot.child("details/treatment/prevention").getValue(object : GenericTypeIndicator<List<String>>() {}) ?: emptyList()
+        preventionTreatment.text = if (prevention.isNotEmpty()) {
+            "Prevention:\n• ${prevention.joinToString("\n• ")}"
+        } else "No prevention methods specified"
+
+
+
+
+
+    }
     private fun toggleExpandable(sectionKey: CardView, arrowIcon: ImageView) {
         val isExpanded = expansionStates[sectionKey.id] ?: false
         sectionKey.visibility = if (isExpanded) View.GONE else View.VISIBLE
