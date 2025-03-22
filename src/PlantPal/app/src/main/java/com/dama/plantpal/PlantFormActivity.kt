@@ -199,7 +199,6 @@ class PlantFormActivity : AppCompatActivity() {
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton("Move") { _, _ ->
-                // Store pending update instead of executing immediately
                 pendingIotUpdateUserId = existingUserId
                 pendingIotUpdatePlant = existingPlantName
                 proceedWithImagePick()

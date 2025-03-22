@@ -18,7 +18,7 @@ object PlantApiService {
 
     fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = "5tNNW2xPmj2SYw4Uu274ncpTcR4GKSbD5ocLLTqH3PUUgNifmQ"
+        val apiKey = ""
         val url = URL(
             "https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering," +
                     "best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering,propagation_methods,taxonomy&language=en"
@@ -65,7 +65,7 @@ object PlantApiService {
     }
 
     fun getAccessToken(): String? {
-        val apiId = "O6nkNNijqrGBdK86voVEiLDUE90qg7KNA2L4Ruvn"
+        val apiId = ""
         val apiSecret = "81IJDMYNovVe1Rd2MQ8MQZuHU4eomlAb7FoTTxikSoTQRGLn61B3M4qp0q6qBNEaV9dOwL0gq80roKFO6oPNtkLL5cp0wYOJWvbO0wGah3hTbcGfGAXecP7Vr6Uwrne2"
         val url = URL("https://open.plantbook.io/api/v1/token/")
 
@@ -149,8 +149,8 @@ object PlantApiService {
     }
 
     fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri, userId: String, nickname: String): String? {
-        val accessKey = "AKIATNVEV3J4MVTOWV2L"
-        val secretKey = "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"
+        val accessKey = ""
+        val secretKey = ""
         val credentials = BasicAWSCredentials(accessKey, secretKey)
 
         val s3Client = AmazonS3Client(credentials).apply {
@@ -191,7 +191,7 @@ object PlantApiService {
     fun callPlantHealthAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
 
-        val apiKey = "5tNNW2xPmj2SYw4Uu274ncpTcR4GKSbD5ocLLTqH3PUUgNifmQ"
+        val apiKey = ""
         val url = URL("https://plant.id/api/v3/health_assessment?details=local_name,description,url,treatment,classification,common_names,cause")
 
         val jsonPayload = JSONObject().apply {

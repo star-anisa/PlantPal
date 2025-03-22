@@ -601,7 +601,7 @@
             android:id="@+id/idealConditionsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="600dp"
+            android:layout_marginTop="800dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/toggleContainer">
@@ -1491,53 +1491,62 @@
                     </androidx.cardview.widget.CardView>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-
-            <LinearLayout
+            <!-- Disease Information Section -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/diseaseContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-
-                android:padding="8dp">
+                android:layout_marginTop="16dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/describeContainer">
 
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/diseaseHeaderCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginHorizontal="16dp"
                     app:cardBackgroundColor="@color/white"
                     app:cardCornerRadius="8dp"
-                    app:cardElevation="4dp">
+                    app:cardElevation="2dp"
+                    app:layout_constraintTop_toTopOf="parent">
 
                     <LinearLayout
+                        android:id="@+id/diseaseHeaderLayout"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:orientation="horizontal"
                         android:padding="16dp">
 
                         <TextView
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:text="DISEASE DETAILS"
-                            android:textColor="@color/black"
+                            android:layout_weight="1"
+                            android:text="🩺 DISEASE DIAGNOSIS"
+                            android:textColor="@color/red"
                             android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="8dp"/>
+                            android:textStyle="bold"/>
 
-                        <TextView
-                            android:id="@+id/diseaseDescription"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"/>
+                        <ImageView
+                            android:id="@+id/diseaseArrowIcon"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:src="@drawable/arrow_down"
+                            app:tint="@color/red"/>
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/diseaseExpandableCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    app:cardBackgroundColor="@color/white"
+                    android:layout_marginHorizontal="16dp"
+                    android:visibility="gone"
                     app:cardCornerRadius="8dp"
-                    app:cardElevation="4dp">
+                    app:cardElevation="1dp"
+                    app:layout_constraintTop_toBottomOf="@id/diseaseHeaderCard">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1546,127 +1555,89 @@
                         android:padding="16dp">
 
                         <TextView
+                            android:id="@+id/diseaseName"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="CHEMICAL TREATMENT"
-                            android:textColor="@color/black"
-                            android:textSize="14sp"
                             android:textStyle="bold"
-                            android:layout_marginBottom="8dp"/>
-
-                        <TextView
-                            android:id="@+id/chemicalTreatment"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-                </androidx.cardview.widget.CardView>
-
-                <androidx.cardview.widget.CardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="4dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="BIOLOGICAL TREATMENT"
-                            android:textColor="@color/black"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="8dp"/>
-
-                        <TextView
-                            android:id="@+id/biologicalTreatment"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-                </androidx.cardview.widget.CardView>
-
-                <androidx.cardview.widget.CardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="4dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="PREVENTION METHODS"
-                            android:textColor="@color/black"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="8dp"/>
-
-                        <TextView
-                            android:id="@+id/preventionMethods"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-                </androidx.cardview.widget.CardView>
-
-                <!-- Additional Diagnosis Details -->
-                <androidx.cardview.widget.CardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="4dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="ADDITIONAL DETAILS"
-                            android:textColor="@color/black"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="8dp"/>
+                            android:textSize="16sp"
+                            android:textColor="@color/red"
+                            android:text="No disease check performed yet"/>
 
                         <TextView
                             android:id="@+id/diseaseProbability"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"/>
+                            android:layout_marginTop="4dp"
+                            android:textSize="14sp"/>
 
                         <TextView
-                            android:id="@+id/diseaseLocalName"
+                            android:id="@+id/diseaseDescription"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"
-                            android:layout_marginTop="4dp"/>
+                            android:layout_marginTop="8dp"
+                            android:textSize="14sp"/>
+
+                        <!-- Treatment Sections -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Treatment"
+                            android:textStyle="bold"
+                            android:layout_marginTop="16dp"
+                            android:textColor="@color/red"/>
+
+                        <TextView
+                            android:id="@+id/chemicalTreatment"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textSize="14sp"/>
+
+                        <TextView
+                            android:id="@+id/biologicalTreatment"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textSize="14sp"/>
+
+                        <TextView
+                            android:id="@+id/preventionTreatment"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textSize="14sp"/>
+
+                        <!-- Similar Images -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Similar Images"
+                            android:textStyle="bold"
+                            android:layout_marginTop="16dp"
+                            android:textColor="@color/red"/>
+
+                        <LinearLayout
+                            android:id="@+id/similarImagesContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginTop="8dp">
+
+                            <!-- Images will be added programmatically -->
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/diseaseLearnMore"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="@color/darkG"
+                            android:textStyle="italic"
+                            android:textSize="14sp"/>
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
-            </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <TextView

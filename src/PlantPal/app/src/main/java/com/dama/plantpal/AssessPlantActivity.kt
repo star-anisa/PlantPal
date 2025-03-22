@@ -230,43 +230,40 @@ class AssessPlantActivity : AppCompatActivity() {
         context: Context
     ) {
         val updates = hashMapOf<String, Any>()
-
-        Log.d("hbyjj",  intent.getStringExtra("pendingIotUserId")
-        + intent.getStringExtra("pendingIotPlant"))
+        val plantRef = database.child("users").child(userId).child("plants").child(nickname)
         intent.getStringExtra("pendingIotUserId")?.let { existingUserId ->
             intent.getStringExtra("pendingIotPlant")?.let { existingPlantName ->
-                updates["users/$existingUserId/plants/$existingPlantName/IotId"] = "None"
+                val pendingPlantRef = database.child("users").child(existingUserId)
+                    .child("plants").child(existingPlantName)
+                // Update the IoT id field for the pending plant to "None"
+                pendingPlantRef.child("IotId").setValue("None")
             }
         }
 
         if (IotId != "None") {
-            updates["users/$userId/plants/$nickname/IotId"] = IotId
+            updates["IotId"] = IotId
         }
 
         updates.putAll(hashMapOf(
-            "users/$userId/plants/$nickname/favorite" to "no",
-            "users/$userId/plants/$nickname/type" to type,
-            "users/$userId/plants/$nickname/image" to imageUrl,
-            "users/$userId/plants/$nickname/healthIndex" to (vari ?: "")
+            "favorite" to "no",
+            "type" to type,
+            "image" to imageUrl,
+            "healthIndex" to (vari ?: "")
         ))
 
-        plantIdResponse.result.classification.suggestions
-            .getOrNull(suggestionIndex)
-            ?.let { suggestion ->
-                updates.apply {
-                    put("users/$userId/plants/$nickname/plantName", suggestion.name ?: "Unknown Plant")
-                    put("users/$userId/plants/$nickname/probability", suggestion.probability ?: 0.0)
-                }
-            }
+        plantIdResponse.let { response ->
+            val classification = response.result.classification
+            val suggestions = classification.suggestions
 
-        updates.apply {
-            plantBookData?.let {
-                put("users/$userId/plants/$nickname/max_env_humid", it.max_env_humid ?: 0)
-                put("users/$userId/plants/$nickname/min_env_humid", it.min_env_humid ?: 0)
+            if (suggestions.isNotEmpty()) {
+                val suggestion = suggestions[suggestionIndex % suggestions.size]
+
+                updates.putAll(suggestion.toMap())
             }
         }
+        updates.putAll(plantBookData.toMap())
 
-        database.updateChildren(updates).addOnCompleteListener { task ->
+        plantRef.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 handleSuccess()
             } else {
