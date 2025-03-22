@@ -175,6 +175,11 @@ class PlantFormActivity : AppCompatActivity() {
             }
         })
     }
+    private fun String.capitalizeEachWord(): String {
+        return this.split(" ").joinToString(" ") { word ->
+            word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        }
+    }
     private fun showIotConflictDialog(existingUserId: String, existingPlantName: String) {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
         val redColor = ContextCompat.getColor(this, R.color.red)
@@ -185,7 +190,7 @@ class PlantFormActivity : AppCompatActivity() {
             setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val message = SpannableString("This IoT ID is already used by $existingPlantName. Move it to this plant?").apply {
+        val message = SpannableString("This IoT ID is already used by ${existingPlantName.capitalizeEachWord()}. Move it to this plant?").apply {
             setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
