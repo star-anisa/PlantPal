@@ -542,7 +542,7 @@ class PlantProfileActivity : AppCompatActivity() {
             .setPositiveButton("ADD") { dialogInterface, _ ->
                 val iotId = inputField.text.toString().trim()
                 if (iotId.isNotEmpty()) {
-                    checkAndConnectIotDevice(iotId)
+                    handleDeviceConnection(iotId)
                 }
                 dialogInterface.dismiss()
             }
@@ -550,18 +550,68 @@ class PlantProfileActivity : AppCompatActivity() {
             .create()
 
         dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-
         dialog.show()
 
+        // Style dialog buttons
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
             setTextColor(darkGreen)
             typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         }
-
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
             setTextColor(redColor)
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         }
+    }
+
+    private fun handleDeviceConnection(iotId: String) {
+        val sensorRef = database.reference.child("Sensors").child(iotId)
+        val userId = auth.currentUser?.uid ?: return
+
+        sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (!snapshot.exists()) {
+                    Toast.makeText(this@PlantProfileActivity, "Device not found", Toast.LENGTH_SHORT).show()
+                    return
+                }
+
+                // Check if device is already connected elsewhere
+                val previousUser = snapshot.child("connectedUser").getValue(String::class.java)
+                val previousPlant = snapshot.child("connectedPlant").getValue(String::class.java)
+
+                val updates = hashMapOf<String, Any>()
+
+                // Clear previous connection if exists
+                if (!previousUser.isNullOrEmpty() && !previousPlant.isNullOrEmpty()) {
+                    updates["users/$previousUser/plants/$previousPlant/IotId"] = "None"
+                }
+
+                // Set new connections
+                updates["users/$userId/plants/$plantName/IotId"] = iotId
+                updates["Sensors/$iotId/connectedUser"] = userId
+                updates["Sensors/$iotId/connectedPlant"] = plantName
+
+                database.reference.updateChildren(updates).addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        loadPlantData() // Refresh UI
+                        Toast.makeText(
+                            this@PlantProfileActivity,
+                            "Device connected successfully",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        Toast.makeText(
+                            this@PlantProfileActivity,
+                            "Connection failed: ${task.exception?.message}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Toast.makeText(this@PlantProfileActivity, "Database error", Toast.LENGTH_SHORT).show()
+            }
+        })
     }
     private fun showDiseaseCheckSourceDialog() {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
