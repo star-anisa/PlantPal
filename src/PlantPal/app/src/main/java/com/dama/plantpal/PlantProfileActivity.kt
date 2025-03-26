@@ -123,6 +123,8 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var diseaseExpandableCard: CardView
     private lateinit var diseaseArrowIcon: ImageView
     private lateinit var diseaseDescription: TextView
+    private var sensorListener: ValueEventListener? = null
+    private var currentSensorRef: DatabaseReference? = null
 
     private lateinit var chemicalTreatment: TextView
     private lateinit var biologicalTreatment: TextView
@@ -1202,36 +1204,39 @@ class PlantProfileActivity : AppCompatActivity() {
                     "$minLightLux - $maxLightLux lux"
 
                 if (iotId != "None") {
-                    val deviceSensorsRef = database.reference.child("Sensors").child(iotId)
-                    deviceSensorsRef.addListenerForSingleValueEvent(object : ValueEventListener {
+
+                    currentSensorRef = database.reference.child("Sensors").child(iotId)
+                    sensorListener = object : ValueEventListener {
                         override fun onDataChange(sensorSnapshot: DataSnapshot) {
                             val humidity = sensorSnapshot.child("humidityData").getValue(Int::class.java) ?: 0
                             val temp = sensorSnapshot.child("temperatureData").getValue(Int::class.java) ?: 0
                             val soilMoisture = sensorSnapshot.child("soilMoistureData").getValue(Int::class.java) ?: 0
                             val light = sensorSnapshot.child("luxData").getValue(Int::class.java) ?: 0
 
-                            humidityText.text = "$humidity%"
-                            temperatureText.text = "${temp}°C"
-                            waterText.text = "$soilMoisture%"
-                            lightText.text = light.toString()
+                            runOnUiThread {
+                                humidityText.text = "$humidity%"
+                                temperatureText.text = "${temp}°C"
+                                waterText.text = "$soilMoisture%"
+                                lightText.text = light.toString()
 
-                            val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, minEnvHumid, maxEnvHumid)
-                            val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, minTemp, maxTemp)
-                            val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, minSoilMoist, maxSoilMoist)
-                            val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, minLightLux, maxLightLux)
+                                val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, minEnvHumid, maxEnvHumid)
+                                val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, minTemp, maxTemp)
+                                val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, minSoilMoist, maxSoilMoist)
+                                val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, minLightLux, maxLightLux)
 
-                            val anyOrange = humidityIsOrange || tempIsOrange || waterIsOrange || lightIsOrange
-                            val params = idealConditionsCard.layoutParams as ConstraintLayout.LayoutParams
-                            params.topMargin = if (anyOrange) resources.getDimensionPixelSize(R.dimen.margin_orange)
-                            else resources.getDimensionPixelSize(R.dimen.margin_default)
-                            idealConditionsCard.layoutParams = params
-                            fluctuationWarning.visibility = if (anyOrange) View.VISIBLE else View.GONE
+                                val anyOrange = humidityIsOrange || tempIsOrange || waterIsOrange || lightIsOrange
+                                val params = idealConditionsCard.layoutParams as ConstraintLayout.LayoutParams
+                                params.topMargin = if (anyOrange) resources.getDimensionPixelSize(R.dimen.margin_orange)
+                                else resources.getDimensionPixelSize(R.dimen.margin_default)
+                                idealConditionsCard.layoutParams = params
+                                fluctuationWarning.visibility = if (anyOrange) View.VISIBLE else View.GONE
+                            }
                         }
-
                         override fun onCancelled(error: DatabaseError) {
                             Log.e("PlantProfileActivity", "Sensor data error: ${error.message}")
                         }
-                    })
+                    }
+                    currentSensorRef?.addValueEventListener(sensorListener!!)
                 }
 
                 Glide.with(this@PlantProfileActivity)
