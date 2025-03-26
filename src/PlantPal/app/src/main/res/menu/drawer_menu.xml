@@ -6,19 +6,4 @@
         android:title="User Guide"
         android:icon="@drawable/guide"
          />
-    <item
-        android:id="@+id/nav_identify"
-        android:title="Identify"
-        android:icon="@drawable/find"
-       />
-    <item
-        android:id="@+id/nav_instructions"
-        android:title="Care Instructions"
-        android:icon="@drawable/charity"
-        />
-    <item
-        android:id="@+id/nav_disease"
-        android:title="Disease Detection"
-        android:icon="@drawable/disease"
-        />
 </menu>

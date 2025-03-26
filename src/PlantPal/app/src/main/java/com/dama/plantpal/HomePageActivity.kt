@@ -79,18 +79,11 @@ class HomePageActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.addPlant).setOnClickListener {
             startActivity(Intent(this, PlantFormActivity::class.java))
-//            finish()
         }
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_guide -> {} // TODO: Implement navigation to guide screen
-                R.id.nav_identify -> {} // TODO: Implement navigation to identify screen
-                R.id.nav_instructions -> {} // TODO: Implement navigation to instructions screen
-                R.id.nav_disease -> {
-                    val intent = Intent(this, NDVICameraActivity::class.java) // i have this as the ndvi page for now but change if u need to
-                    startActivity(intent)
-                } // TODO: Implement navigation to disease screen
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true

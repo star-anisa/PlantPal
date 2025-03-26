@@ -27,6 +27,9 @@ import com.dama.plantpal.PlantApiService.callPlantBookAPI
 import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
 import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.google.gson.Gson
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class AssessPlantActivity : AppCompatActivity() {
 
@@ -43,18 +46,6 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var type: String
     private lateinit var database: DatabaseReference
     private var currentSuggestionIndex = 0
-
-//    private val cameraContract = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-//        if (success) {
-//            loadingScreen.visibility = View.VISIBLE
-//            loadingText.text = "Retrieving Plant Identification Results"
-//
-//            captureImage.setImageURI(captureImageURL)
-//            CoroutineScope(Dispatchers.IO).launch {
-//                analyzeImage(captureImageURL)
-//            }
-//        }
-//    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -169,13 +160,9 @@ class AssessPlantActivity : AppCompatActivity() {
                         }
                         val gson = Gson()
                         val plantSensorDetails = gson.fromJson(plantBookResponse, PlantSensorDetails::class.java)
-
-                        Log.d("plantbookrepsonse", plantBookResponse.toString())
-
                         vari = withContext(Dispatchers.Default) {// TODO this is taking a loooong time, find a fix
                             processImage(imageUri)
                         }
-                        Log.d("vari", vari)
 
                         registerPlantInFirebase(
                             userId, nickname, IotId, type, imageUrl, vari,
@@ -214,7 +201,6 @@ class AssessPlantActivity : AppCompatActivity() {
         }
         return averageVARI
     }
-
     private fun registerPlantInFirebase(
         userId: String,
         nickname: String,
@@ -231,11 +217,11 @@ class AssessPlantActivity : AppCompatActivity() {
     ) {
         val updates = hashMapOf<String, Any>()
         val plantRef = database.child("users").child(userId).child("plants").child(nickname)
+
         intent.getStringExtra("pendingIotUserId")?.let { existingUserId ->
             intent.getStringExtra("pendingIotPlant")?.let { existingPlantName ->
                 val pendingPlantRef = database.child("users").child(existingUserId)
                     .child("plants").child(existingPlantName)
-                // Update the IoT id field for the pending plant to "None"
                 pendingPlantRef.child("IotId").setValue("None")
             }
         }
@@ -252,20 +238,33 @@ class AssessPlantActivity : AppCompatActivity() {
         ))
 
         plantIdResponse.let { response ->
-            val classification = response.result.classification
-            val suggestions = classification.suggestions
-
-            if (suggestions.isNotEmpty()) {
-                val suggestion = suggestions[suggestionIndex % suggestions.size]
-
+            response.result.classification.suggestions.getOrNull(suggestionIndex)?.let { suggestion ->
                 updates.putAll(suggestion.toMap())
             }
         }
+
         updates.putAll(plantBookData.toMap())
 
         plantRef.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                handleSuccess()
+                val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(
+                    Date()
+                )
+                val galleryUpdate = hashMapOf<String, Any>(
+                    "imageGallery/$timestamp" to mapOf(
+                        "url" to imageUrl,
+                        "timestamp" to timestamp
+                    )
+                )
+
+                plantRef.updateChildren(galleryUpdate).addOnCompleteListener { galleryTask ->
+                    if (galleryTask.isSuccessful) {
+                        handleSuccess()
+                    } else {
+                        Log.e("Registration", "Gallery update failed", galleryTask.exception)
+                        handleSuccess() // Proceed even if gallery update fails
+                    }
+                }
             } else {
                 handleFailure(task.exception)
             }

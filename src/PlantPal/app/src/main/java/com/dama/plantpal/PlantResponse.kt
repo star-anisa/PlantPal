@@ -56,7 +56,7 @@ data class Description(
 
 fun Suggestion.toMap(): Map<String, Any> {
     return mapOf(
-        "plantName" to name,
+        "species" to name,
         "probability" to probability,
         "similarImages" to similar_images.map { it.url },
         "commonNames" to details.common_names,
