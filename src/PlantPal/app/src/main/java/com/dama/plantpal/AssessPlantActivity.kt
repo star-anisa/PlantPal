@@ -27,13 +27,10 @@ import com.dama.plantpal.PlantApiService.callPlantBookAPI
 import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
 import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.google.gson.Gson
-<<<<<<< HEAD
 import kotlin.math.roundToInt
-=======
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
->>>>>>> 72bd9b8 (added plant alnbum, edit profile picture option, added api keys, disease population, add to album option)
 
 class AssessPlantActivity : AppCompatActivity() {
 
@@ -165,16 +162,12 @@ class AssessPlantActivity : AppCompatActivity() {
                             callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
                         }
                         val gson = Gson()
-<<<<<<< HEAD
                         val plantSensorDetails = plantBookResponse?.let {
                             gson.fromJson(it, PlantSensorDetails::class.java)
                         } ?: PlantSensorDetails()
 
                         Log.d("plantbookrepsonse", plantBookResponse.toString())
 
-=======
-                        val plantSensorDetails = gson.fromJson(plantBookResponse, PlantSensorDetails::class.java)
->>>>>>> 72bd9b8 (added plant alnbum, edit profile picture option, added api keys, disease population, add to album option)
                         vari = withContext(Dispatchers.Default) {// TODO this is taking a loooong time, find a fix
                             processImage(imageUri)
                         }
@@ -278,7 +271,7 @@ class AssessPlantActivity : AppCompatActivity() {
                         handleSuccess()
                     } else {
                         Log.e("Registration", "Gallery update failed", galleryTask.exception)
-                        handleSuccess() // Proceed even if gallery update fails
+                        handleSuccess()
                     }
                 }
             } else {
@@ -371,5 +364,3 @@ class AssessPlantActivity : AppCompatActivity() {
         return spannable
     }
 }
-
-//TODO allow for image selection from gallery

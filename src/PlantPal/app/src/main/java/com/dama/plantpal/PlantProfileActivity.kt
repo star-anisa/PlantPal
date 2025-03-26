@@ -1150,7 +1150,7 @@ class PlantProfileActivity : AppCompatActivity() {
                 wateringInstruction.text = getStringOrJoinList(snapshot, "best_watering", "Not available")
                 soilInstruction.text = getStringOrJoinList(snapshot, "best_soil_type", "Not available")
                 lightInstruction.text = getStringOrJoinList(snapshot, "best_light_condition", "Not available")
-                propInstruction.text = getStringOrJoinList(snapshot, "propagation_methods", "Not available")
+                propInstruction.text = getStringOrJoinList(snapshot, "propagation_methods", "Not available").capitalizeEachWord()
 
                 block.text = getStringOrJoinList(snapshot, "description", "Description not available")
                 commonNames.text = getStringOrJoinList(snapshot, "commonNames", "No common names").capitalizeEachWord()
@@ -1172,19 +1172,34 @@ class PlantProfileActivity : AppCompatActivity() {
     """.trimIndent()
                 } ?: "Taxonomy data not available"
 
-                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: 0)
-                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: 0)
-                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: 0)
-                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: 0)
-                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?:0)
-                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 0)
-                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: 0)
-                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: 0)
+                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: 10934)
+                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: 10934)
+                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: 10934)
+                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: 10934)
+                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?: 10934)
+                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 10934)
+                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: 10934)
+                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: 10934)
 
-                idealHumidity.text = "$minEnvHumid% - $maxEnvHumid%"
-                idealTemp.text = "$minTemp°C - $maxTemp°C"
-                idealSoilMoisture.text = "$minSoilMoist% - $maxSoilMoist%"
-                idealLight.text = "$minLightLux - $maxLightLux lux"
+                idealHumidity.text = if (minEnvHumid == 10934 || maxEnvHumid == 10934)
+                    "Not Available"
+                else
+                    "$minEnvHumid% - $maxEnvHumid%"
+
+                idealTemp.text = if (minTemp == 10934 || maxTemp == 10934)
+                    "Not Available"
+                else
+                    "$minTemp°C - $maxTemp°C"
+
+                idealSoilMoisture.text = if (minSoilMoist == 10934 || maxSoilMoist == 10934)
+                    "Not Available"
+                else
+                    "$minSoilMoist% - $maxSoilMoist%"
+
+                idealLight.text = if (minLightLux == 10934 || maxLightLux == 10934)
+                    "Not Available"
+                else
+                    "$minLightLux - $maxLightLux lux"
 
                 if (iotId != "None") {
                     val deviceSensorsRef = database.reference.child("Sensors").child(iotId)
