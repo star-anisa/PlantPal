@@ -75,14 +75,14 @@ fun Suggestion.toMap(): Map<String, Any> {
 }
 
 data class PlantSensorDetails(
-    val max_light_lux: Int = 10934,
-    val min_light_lux: Int = 10934,
-    val max_temp: Int = 10934,
-    val min_temp: Int = 10934,
-    val max_env_humid: Int = 10934,
-    val min_env_humid: Int = 10934,
-    val max_soil_moist: Int = 10934,
-    val min_soil_moist: Int = 10934,
+    val max_light_lux: Int =157634525,
+    val min_light_lux: Int = 157634525,
+    val max_temp: Int = 157634525,
+    val min_temp: Int = 157634525,
+    val max_env_humid: Int = 157634525,
+    val min_env_humid: Int = 157634525,
+    val max_soil_moist: Int = 157634525,
+    val min_soil_moist: Int = 157634525,
 )
 
 fun PlantSensorDetails.toMap(): Map<String, Any> {

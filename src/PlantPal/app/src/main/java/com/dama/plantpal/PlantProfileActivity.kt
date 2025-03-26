@@ -1172,31 +1172,31 @@ class PlantProfileActivity : AppCompatActivity() {
     """.trimIndent()
                 } ?: "Taxonomy data not available"
 
-                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: 10934)
-                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: 10934)
-                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: 10934)
-                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: 10934)
-                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?: 10934)
-                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 10934)
-                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: 10934)
-                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: 10934)
+                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: 157634525)
+                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: 157634525)
+                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: 157634525)
+                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: 157634525)
+                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?: 157634525)
+                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 157634525)
+                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: 157634525)
+                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: 157634525)
 
-                idealHumidity.text = if (minEnvHumid == 10934 || maxEnvHumid == 10934)
+                idealHumidity.text = if (minEnvHumid == 157634525|| maxEnvHumid == 157634525)
                     "Not Available"
                 else
                     "$minEnvHumid% - $maxEnvHumid%"
 
-                idealTemp.text = if (minTemp == 10934 || maxTemp == 10934)
+                idealTemp.text = if (minTemp == 157634525 || maxTemp == 157634525)
                     "Not Available"
                 else
                     "$minTemp°C - $maxTemp°C"
 
-                idealSoilMoisture.text = if (minSoilMoist == 10934 || maxSoilMoist == 10934)
+                idealSoilMoisture.text = if (minSoilMoist == 157634525 || maxSoilMoist == 157634525)
                     "Not Available"
                 else
                     "$minSoilMoist% - $maxSoilMoist%"
 
-                idealLight.text = if (minLightLux == 10934 || maxLightLux == 10934)
+                idealLight.text = if (minLightLux == 157634525|| maxLightLux == 157634525)
                     "Not Available"
                 else
                     "$minLightLux - $maxLightLux lux"
@@ -1308,17 +1308,30 @@ class PlantProfileActivity : AppCompatActivity() {
         }
     }
     private fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
-        val buffer = (max - min).let { when {
-            it <= 0 -> 0
-            it < 10 -> 1
-            else -> (it * 0.1).toInt()
-        }}
+        val isDataUnavailable = (min == 157634525 || max == 157634525)
+
+        if (isDataUnavailable) {
+            box.background = ContextCompat.getDrawable(this, R.drawable.darkgreen)
+            statusText.text = "N/A"
+            return false
+        }
+
+        val buffer = (max - min).let {
+            when {
+                it <= 0 -> 0
+                it < 10 -> 1
+                else -> (it * 0.1).toInt()
+            }
+        }
+
         val (backgroundRes, status) = when {
             currentValue < min -> Pair(R.drawable.red, "Low")
             currentValue > max -> Pair(R.drawable.red, "High")
-            currentValue <= min + buffer || currentValue >= max - buffer -> Pair(R.drawable.orange, if (currentValue <= min + buffer) "Low" else "High")
+            currentValue <= min + buffer || currentValue >= max - buffer ->
+                Pair(R.drawable.orange, if (currentValue <= min + buffer) "Low" else "High")
             else -> Pair(R.drawable.green, "Ideal")
         }
+
         box.background = ContextCompat.getDrawable(this, backgroundRes)
         statusText.text = status
         return backgroundRes == R.drawable.orange
