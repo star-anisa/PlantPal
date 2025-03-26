@@ -3,10 +3,19 @@ package com.dama.plantpal
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+<<<<<<< HEAD
+=======
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+>>>>>>> 72bd9b8 (added plant alnbum, edit profile picture option, added api keys, disease population, add to album option)
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+<<<<<<< HEAD
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.ImageCapture
 import androidx.core.content.ContextCompat
@@ -17,6 +26,21 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.core.Preview
+=======
+import android.provider.MediaStore
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.util.Log
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+>>>>>>> 72bd9b8 (added plant alnbum, edit profile picture option, added api keys, disease population, add to album option)
 import androidx.camera.core.CameraSelector
 import android.util.Log
 import android.view.View
@@ -30,10 +54,13 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
+import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.dama.plantpal.databinding.CameraBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -83,6 +110,26 @@ class CameraActivity : AppCompatActivity() {
             .load(R.drawable.loading_spinner)
             .into(loadingSpinner)
 
+<<<<<<< HEAD
+=======
+    private fun setupCameraOrGalleryFlow() {
+        if (isGalleryImageFlow()) {
+            handleGalleryImageFlow()
+        } else {
+            handleCameraFlow()
+        }
+    }
+
+    private fun isGalleryImageFlow() = intent.hasExtra("galleryImageUri")
+
+    private fun handleGalleryImageFlow() {
+        viewBinding.viewFinder.visibility = View.GONE
+        viewBinding.imageCaptureButton.visibility = View.GONE
+        processGalleryImage()
+    }
+
+    private fun handleCameraFlow() {
+>>>>>>> 72bd9b8 (added plant alnbum, edit profile picture option, added api keys, disease population, add to album option)
         if (allPermissionsGranted()) {
             startCamera()
         } else {
@@ -111,21 +158,101 @@ class CameraActivity : AppCompatActivity() {
             ContextCompat.getMainExecutor(this),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onError(exc: ImageCaptureException) {
-                    Log.e(TAG, "Photo capture failed: ${exc.message}", exc)
                     showLoading(false)
                     showError("Capture failed")
                 }
 
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                     currentPhotoPath?.let { path ->
-                        processAndLaunchAssessment(
-                            BitmapFactory.decodeFile(path),
-                            Uri.fromFile(File(path)).toString()
-                        )
+                        val imageUri = Uri.fromFile(File(path))
+                        val bitmap = BitmapFactory.decodeFile(path)
+                        val isNewPlant = intent.hasExtra("nickname")
+
+                        if (isNewPlant) {
+                            processAndLaunchAssessment(bitmap, imageUri.toString())
+                        } else {
+                            showAddToAlbumDialog(imageUri.toString()) { addSelected ->
+                                if (addSelected) {
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        addImageToFirebaseAlbum(imageUri)
+                                    }
+                                }
+                                processAndLaunchAssessment(bitmap, imageUri.toString())
+                            }
+                        }
                     }
-                }
+                    }
+
             }
         )
+    }
+
+private fun showAddToAlbumDialog(imageUri: String, decisionCallback: (Boolean) -> Unit) {
+    val darkGreen = ContextCompat.getColor(this, R.color.darkG)
+    val redColor = ContextCompat.getColor(this, R.color.del)
+    val whiteColor = ContextCompat.getColor(this, R.color.white)
+
+    val title = SpannableString("Add to PlantPal Album").apply {
+        setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    MaterialAlertDialogBuilder(this).apply {
+        setTitle(title)
+        setMessage("Would you like to add this photo to your plant's digital album?")
+        setPositiveButton("Add") { _, _ ->
+            decisionCallback(true)
+        }
+        setNegativeButton("Cancel") { _, _ ->
+            decisionCallback(false)
+        }
+        create().apply {
+            window?.setBackgroundDrawable(ColorDrawable(whiteColor))
+            show()
+
+            getButton(AlertDialog.BUTTON_POSITIVE).apply {
+                setTextColor(darkGreen)
+                typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            }
+            getButton(AlertDialog.BUTTON_NEGATIVE).apply {
+                setTextColor(redColor)
+                typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            }
+
+            findViewById<TextView>(android.R.id.message)?.apply {
+                setTextColor(darkGreen)
+                typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            }
+        }
+    }
+}
+
+    private fun processGalleryImage() {
+        showLoading(true, "Processing image...")
+        intent.getStringExtra("galleryImageUri")?.let { uriString ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val uri = Uri.parse(uriString)
+                    val bitmap = loadBitmapFromUri(uri)
+                    bitmap?.let {
+                        withContext(Dispatchers.Main) {
+                            showAddToAlbumDialog(uriString) { addSelected ->
+                                if (addSelected) {
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        addImageToFirebaseAlbum(uri)
+                                    }
+                                }
+                                processAndLaunchAssessment(it, uriString)
+                            }
+                        }
+                    } ?: run {
+                        showError("Failed to load image")
+                    }
+                } catch (e: Exception) {
+                    handleProcessingError(e)
+                }
+            }
+        }
     }
 
     private fun createImageFile(): File {
@@ -292,6 +419,7 @@ class CameraActivity : AppCompatActivity() {
         }
     }
 
+<<<<<<< HEAD
     private fun takePhoto() {
         val imageCapture = imageCapture ?: return
         showLoading(true, "Capturing image...")
@@ -342,6 +470,57 @@ class CameraActivity : AppCompatActivity() {
                 }
             }
         )
+=======
+
+    private fun addImageToFirebaseAlbum(localUri: Uri) {
+        val userId = intent.getStringExtra("userId") ?: return
+        val plantName = intent.getStringExtra("plantName") ?: return
+        val nickname = plantName
+
+        showLoading(true, "Uploading to Cloud...")
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val s3Url = uploadImageToS3(
+                    contentResolver = contentResolver,
+                    uri = localUri,
+                    userId = userId,
+                    nickname = nickname
+                ) ?: throw Exception("S3 upload failed")
+
+                val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(Date())
+
+                FirebaseDatabase.getInstance().reference
+                    .child("users").child(userId)
+                    .child("plants").child(plantName)
+                    .child("imageGallery").push()
+                    .setValue(hashMapOf(
+                        "timestamp" to timestamp,
+                        "url" to s3Url
+                    ))
+                    .await()
+
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@CameraActivity, "Added to album!", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@CameraActivity, "Upload failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    showLoading(false)
+                }
+            }
+        }
+    }
+
+    private fun showError(message: String) {
+        runOnUiThread {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            finish()
+        }
+>>>>>>> 72bd9b8 (added plant alnbum, edit profile picture option, added api keys, disease population, add to album option)
     }
 
     private fun startCamera() {

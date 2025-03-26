@@ -13,13 +13,11 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Image container with FrameLayout -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="3">
 
-            <!-- Main image -->
             <ImageView
                 android:id="@+id/itemImage"
                 android:layout_width="match_parent"
@@ -27,7 +25,6 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/ic_launcher_background"/>
 
-            <!-- Favorite icon positioned top-right -->
             <ImageView
                 android:id="@+id/favoriteIcon"
                 android:layout_width="24dp"

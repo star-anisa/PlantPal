@@ -18,7 +18,7 @@ object PlantApiService {
 
     fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = ""
+        val apiKey = BuildConfig.PLANT_ID_API_KEY
         val url = URL(
             "https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering," +
                     "best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering,propagation_methods,taxonomy&language=en"
@@ -65,8 +65,8 @@ object PlantApiService {
     }
 
     fun getAccessToken(): String? {
-        val apiId = ""
-        val apiSecret = "81IJDMYNovVe1Rd2MQ8MQZuHU4eomlAb7FoTTxikSoTQRGLn61B3M4qp0q6qBNEaV9dOwL0gq80roKFO6oPNtkLL5cp0wYOJWvbO0wGah3hTbcGfGAXecP7Vr6Uwrne2"
+        val apiId = BuildConfig.PLANT_BOOK_CLIENT_ID
+        val apiSecret = BuildConfig.PLANT_BOOK_CLIENT_SECRET
         val url = URL("https://open.plantbook.io/api/v1/token/")
 
         return try {
@@ -149,8 +149,8 @@ object PlantApiService {
     }
 
     fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri, userId: String, nickname: String): String? {
-        val accessKey = ""
-        val secretKey = ""
+        val accessKey = BuildConfig.S3_ACCESS_KEY
+        val secretKey = BuildConfig.S3_SECRET_KEY
         val credentials = BasicAWSCredentials(accessKey, secretKey)
 
         val s3Client = AmazonS3Client(credentials).apply {
@@ -191,7 +191,7 @@ object PlantApiService {
     fun callPlantHealthAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
 
-        val apiKey = ""
+        val apiKey = BuildConfig.PLANT_ID_API_KEY
         val url = URL("https://plant.id/api/v3/health_assessment?details=local_name,description,url,treatment,classification,common_names,cause")
 
         val jsonPayload = JSONObject().apply {
@@ -209,9 +209,6 @@ object PlantApiService {
             connection.setRequestProperty("Api-Key", apiKey)
             connection.setRequestProperty("Content-Type", "application/json")
             connection.doOutput = true
-
-            //   Log.d("API_DEBUG", "Payload: $jsonPayload")
-
             connection.outputStream.use { outputStream ->
                 outputStream.write(jsonPayload.toByteArray())
                 outputStream.flush()
@@ -220,16 +217,13 @@ object PlantApiService {
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                //     Log.d("API_SUCCESS", "Response Body: $responseBody")
                 responseBody
             } else {
                 val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                //     Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
                 null
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            //       Log.e("API_ERROR", "Exception occurred: ${e.message}")
             null
         }
     }
