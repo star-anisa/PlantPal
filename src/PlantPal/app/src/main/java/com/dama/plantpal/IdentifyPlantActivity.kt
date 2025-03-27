@@ -115,7 +115,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
     private fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = BuildConfig.PLANT_ID_API_KEY;
+        val apiKey = "bmB2Qt48Jz1XES7oZGw1LJZMGSjYK0anYuxPGChqLSVDPTcdKc"
         val url = URL("https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering,best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering&language=en")
 
         val jsonPayload = JSONObject().apply {
@@ -141,7 +141,6 @@ class IdentifyPlantActivity : AppCompatActivity() {
                 outputStream.flush()
             }
 
-            // Check the response code
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
@@ -160,7 +159,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
     }
 
     private fun callPlantBookAPI(apiResponse: String): String? {
-        val apiKey = BuildConfig.PLANT_BOOK_API_KEY;
+        val apiKey = "e11320d76dbf7b15cca457d7f08dd84b60574de3"
         val jsonResponse = JSONObject(apiResponse)
         val firstPlantName = jsonResponse.getJSONObject("result")
             .getJSONObject("classification")
@@ -176,7 +175,6 @@ class IdentifyPlantActivity : AppCompatActivity() {
             connection.requestMethod = "GET"
             connection.setRequestProperty("Authorization", "Token $apiKey")
 
-            // Check the response code
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
                 val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
@@ -222,7 +220,7 @@ class IdentifyPlantActivity : AppCompatActivity() {
 
             val plantBookJSONObject = JSONObject(plantBookResponse)
             identificationDetails.append("Environmental Needs: $plantBookJSONObject")
-            identificationResults.text = "Plant Identification:\n$identificationDetails"
+            identificationResults.text = "PLANT IDENTIFICATION: \n$identificationDetails"
 
         } catch (e: Exception) {
             e.printStackTrace()

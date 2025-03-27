@@ -1,5 +1,7 @@
 package com.dama.plantpal
 
+import com.google.gson.annotations.SerializedName
+
 data class PlantResponse(
     val result: Result
 )
@@ -25,8 +27,10 @@ data class SimilarImage(
 
 data class Details(
     val common_names: List<String>,
+    val synonyms: List<String>,
     val description: Description,
     val edible_parts: List<String>,
+    val taxonomy: Taxonomy,
     val propagation_methods: List<String>,
     val best_light_condition: String,
     val best_soil_type: String,
@@ -36,13 +40,23 @@ data class Details(
     val best_watering: String
 )
 
+data class Taxonomy(
+    @SerializedName("class")
+    val className: String = "No class name",
+    val genus: String = "No genus name",
+    val family: String = "No family name",
+    val order: String = "No order name",
+    val phylum: String = "No phylum name",
+    val kingdom: String = "No kingdom name"
+)
+
 data class Description(
     val value: String
 )
 
 fun Suggestion.toMap(): Map<String, Any> {
     return mapOf(
-        "plantName" to name,
+        "species" to name,
         "probability" to probability,
         "similarImages" to similar_images.map { it.url },
         "commonNames" to details.common_names,
@@ -54,19 +68,21 @@ fun Suggestion.toMap(): Map<String, Any> {
         "common_uses" to details.common_uses,
         "cultural_significance" to details.cultural_significance,
         "toxicity" to details.toxicity,
-        "best_watering" to details.best_watering
+        "best_watering" to details.best_watering,
+        "synonyms" to details.synonyms,
+        "taxonomy" to details.taxonomy
     )
 }
 
 data class PlantSensorDetails(
-    val max_light_lux: String = "There is no light sensor values currently available for this plant",
-    val min_light_lux: String = "There is no light sensor values currently available for this plant",
-    val max_temp: String = "There is no temperature sensor values currently available for this plant",
-    val min_temp: String = "There is no temperature sensor values currently available for this plant",
-    val max_env_humid: String = "There is no humidity sensor values currently available for this plant",
-    val min_env_humid: String = "There is no humidity sensor values currently available for this plant",
-    val max_soil_moist: String = "There is no soil moisture sensor values currently available for this plant",
-    val min_soil_moist: String = "There is no soil moisture sensor values currently available for this plant",
+    val max_light_lux: Int =157634525,
+    val min_light_lux: Int = 157634525,
+    val max_temp: Int = 157634525,
+    val min_temp: Int = 157634525,
+    val max_env_humid: Int = 157634525,
+    val min_env_humid: Int = 157634525,
+    val max_soil_moist: Int = 157634525,
+    val min_soil_moist: Int = 157634525,
 )
 
 fun PlantSensorDetails.toMap(): Map<String, Any> {
