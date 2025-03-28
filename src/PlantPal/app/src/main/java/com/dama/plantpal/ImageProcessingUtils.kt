@@ -8,6 +8,17 @@ import android.net.Uri
 import android.util.Base64
 import android.util.Log
 
+fun calculateHealthIndex(contentResolver: ContentResolver, uri: Uri): String {
+    lateinit var averageVARI: String
+    val bitmap = loadBitmapFromUri(contentResolver, uri)
+    bitmap?.let {
+        val contrastedBitmap = applyContrastStretch(it)
+        val finalPixelData = extractPixelData(contrastedBitmap)
+        averageVARI = calculateVARI(finalPixelData).toString()
+    }
+    return averageVARI
+}
+
 fun loadBitmapFromUri(contentResolver: ContentResolver, uri: Uri): Bitmap? {
     return try {
         contentResolver.openInputStream(uri)?.use { inputStream ->
@@ -118,7 +129,6 @@ fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
     }
 }
 
-
 //fun calculateVARIForPixel(pixel: Pixel): Float {
 //    val red = pixel.red
 //    val green = pixel.green
@@ -139,7 +149,5 @@ fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
 //    return if (pixelCount > 0) totalVARI / pixelCount else 0f
 //}
 
-
-
-data class Pixel(val red: Int, val green: Int, val blue: Int)
+//data class Pixel(val red: Int, val green: Int, val blue: Int)
 

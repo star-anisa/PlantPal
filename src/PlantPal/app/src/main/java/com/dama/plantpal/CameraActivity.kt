@@ -1,7 +1,6 @@
 package com.dama.plantpal
 
 import android.Manifest
-import android.content.ContentValues.TAG
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -51,7 +50,6 @@ class CameraActivity : AppCompatActivity() {
     private lateinit var viewBinding: CameraBinding
     private var imageCapture: ImageCapture? = null
     private lateinit var cameraExecutor: ExecutorService
-    private lateinit var capturedImageUri: Uri
     private var currentPhotoPath: String? = null
     private lateinit var loadingScreen: View
     private lateinit var loadingSpinner: ImageView
@@ -67,11 +65,9 @@ class CameraActivity : AppCompatActivity() {
                     permissionGranted = false
             }
             if (!permissionGranted) {
-                Toast.makeText(
-                    baseContext,
-                    "Permission request denied",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showToast(
+                    this,
+                    "Permission request denied")
             } else {
                 startCamera()
             }
@@ -109,7 +105,6 @@ class CameraActivity : AppCompatActivity() {
         viewBinding.imageCaptureButton.visibility = View.GONE
         cameraExecutor = Executors.newSingleThreadExecutor()
         processGalleryImage()
-
     }
 
     private fun handleCameraFlow() {
@@ -288,14 +283,14 @@ class CameraActivity : AppCompatActivity() {
     private fun handleReassessment(variValue: String, imageUri: String) {
         val userId = intent.getStringExtra("userId") ?: run {
             showLoading(false)
-            Toast.makeText(this, "User ID missing", Toast.LENGTH_SHORT).show()
+            showToast(this, "User ID missing")
             finish()
             return
         }
 
         val plantName = intent.getStringExtra("plantName") ?: run {
             showLoading(false)
-            Toast.makeText(this, "Plant name missing", Toast.LENGTH_SHORT).show()
+            showToast(this, "Plant name missing")
             finish()
             return
         }
@@ -323,14 +318,12 @@ class CameraActivity : AppCompatActivity() {
             .addOnCompleteListener { task ->
                 showLoading(false)
                 if (task.isSuccessful) {
-                    Toast.makeText(this, "Health data updated!", Toast.LENGTH_SHORT).show()
+                    showToast(this, "Health data updated!")
                     setResult(RESULT_OK)
                 } else {
-                    Toast.makeText(
+                    showToast(
                         this,
-                        "Update failed: ${task.exception?.message}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                        "Update failed: ${task.exception?.message}")
                     setResult(RESULT_CANCELED)
                 }
                 finish()
@@ -399,14 +392,14 @@ class CameraActivity : AppCompatActivity() {
 //                    Log.e(TAG, "Photo capture failed: ${exc.message}", exc)
 //                    showLoading(false)
 //                    runOnUiThread {
-//                        Toast.makeText(baseContext, "Capture failed", Toast.LENGTH_SHORT).show()
+//                        showToast(baseContext, "Capture failed", Toast.LENGTH_SHORT).show()
 //                    }
 //                }
 //
 //                override fun
 //                        onImageSaved(output: ImageCapture.OutputFileResults){
 //                    val msg = "Photo capture succeeded"
-//                    Toast.makeText(baseContext, msg, Toast.LENGTH_SHORT).show()
+//                    showToast(baseContext, msg, Toast.LENGTH_SHORT).show()
 //                    Log.d(TAG, msg)
 //
 //                    capturedImageUri = Uri.fromFile(tempFile)
@@ -422,7 +415,7 @@ class CameraActivity : AppCompatActivity() {
 //                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
 //                    Log.d(TAG, "Photo capture succeeded")
 //                    runOnUiThread {
-//                        Toast.makeText(baseContext, "Photo saved", Toast.LENGTH_SHORT).show()
+//                        showToast(baseContext, "Photo saved", Toast.LENGTH_SHORT).show()
 //                    }
 //                    moveToNextActivity(output)
 //                }
@@ -462,16 +455,13 @@ class CameraActivity : AppCompatActivity() {
                     .await()
 
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CameraActivity, "Added to album!", Toast.LENGTH_SHORT)
-                        .show()
+                    showToast(this@CameraActivity, "Added to album!")
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(
+                    showToast(
                         this@CameraActivity,
-                        "Upload failed: ${e.message}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                        "Upload failed: ${e.message}")
                 }
             } finally {
                 withContext(Dispatchers.Main) {
@@ -483,7 +473,7 @@ class CameraActivity : AppCompatActivity() {
 
     private fun showError(message: String) {
         runOnUiThread {
-            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            showToast(this, message)
             finish()
         }
 
@@ -571,7 +561,7 @@ class CameraActivity : AppCompatActivity() {
         private fun handleReassessment(imageUri: String) {
             val userId = intent.getStringExtra("userId") ?: run {
                 showLoading(false)
-                Toast.makeText(this, "User ID missing", Toast.LENGTH_SHORT).show()
+                showToast(this, "User ID missing")
                 finish()
                 return
             }
@@ -579,7 +569,7 @@ class CameraActivity : AppCompatActivity() {
             val rawPlantName = intent.getStringExtra("plantName")
             val plantName = rawPlantName ?: run {
                 showLoading(false)
-                Toast.makeText(this, "Plant name missing", Toast.LENGTH_SHORT).show()
+                showToast(this, "Plant name missing")
                 finish()
                 return
             }
@@ -616,11 +606,9 @@ class CameraActivity : AppCompatActivity() {
                                         "FIREBASE_SUCCESS",
                                         "Update succeeded at: users/$userId/plants/$plantName"
                                     )
-                                    Toast.makeText(
+                                    showToast(
                                         this@CameraActivity,
-                                        "Health data updated!",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                        "Health data updated!")
                                     setResult(RESULT_OK)
                                 } else {
                                     Log.e(
@@ -628,11 +616,9 @@ class CameraActivity : AppCompatActivity() {
                                         "Update failed at: users/$userId/plants/$plantName",
                                         task.exception
                                     )
-                                    Toast.makeText(
+                                    showToast(
                                         this@CameraActivity,
-                                        "Update failed: ${task.exception?.message}",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                        "Update failed: ${task.exception?.message}")
                                     setResult(RESULT_CANCELED)
                                 }
                                 finish()
@@ -663,11 +649,9 @@ class CameraActivity : AppCompatActivity() {
             Log.e(TAG, "Processing error: ${e.message}", e)
             showLoading(false)
             runOnUiThread {
-                Toast.makeText(
+                showToast(
                     this@CameraActivity,
-                    "Error: ${e.message ?: "Unknown error"}",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    "Error: ${e.message ?: "Unknown error"}")
                 finish()
             }
         }

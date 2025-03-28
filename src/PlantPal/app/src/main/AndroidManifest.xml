@@ -5,14 +5,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-
-    <uses-feature android:name="android.hardware.camera.any" />
-
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+
+    <uses-feature android:name="android.hardware.camera.any" />
 
     <application
         android:allowBackup="true"
@@ -47,18 +45,6 @@
         <activity
             android:name=".WelcomeActivity"
             android:exported="true" />
-        <activity
-            android:name=".CheckDiseaseActivity"
-            android:exported="false" />
-        <activity
-            android:name=".IdentifyPlantActivity"
-            android:exported="false" />
-        <activity
-            android:name=".NDVICameraActivity"
-            android:exported="false" />
-        <activity
-            android:name=".DisplaySensorDataActivity"
-            android:exported="false" />
         <activity
             android:name=".RegisterActivity"
             android:exported="false" />
