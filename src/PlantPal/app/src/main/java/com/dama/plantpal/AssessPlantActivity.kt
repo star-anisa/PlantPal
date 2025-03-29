@@ -28,9 +28,6 @@ class AssessPlantActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
     private lateinit var identificationResults: TextView
-//    private lateinit var loadingScreen: View
-//    private lateinit var loadingSpinner: ImageView
-//    private lateinit var loadingText: TextView
     private lateinit var plantNames: TextView
     private lateinit var nickname: String
     private lateinit var userId: String
@@ -51,14 +48,6 @@ class AssessPlantActivity : AppCompatActivity() {
         type = intent.getStringExtra("type")?: ""
         val imageUriString = intent.getStringExtra("IMAGE_URI")
         val imageUri = Uri.parse(imageUriString)
-
-//        loadingScreen = findViewById(R.id.loadingScreen)
-//        loadingSpinner = findViewById(R.id.loadingSpinner)
-//        Glide.with(this)
-//            .asGif()
-//            .load(R.drawable.loading_spinner)
-//            .into(loadingSpinner)
-//        loadingText = findViewById(R.id.loadingScreenPlaceHolder)
         loadingHelper = LoadingHelper(this).apply {
             init(R.id.loadingScreen, R.id.loadingSpinner, R.id.loadingScreenPlaceHolder)
         }
@@ -215,62 +204,6 @@ class AssessPlantActivity : AppCompatActivity() {
         }
     }
 
-//    private suspend fun handleReassessment(imageUri: Uri) {
-//        val userId = intent.getStringExtra("userId") ?: run {
-////            loadingHelper.cleanup()
-//            showToast(this, "User ID missing")
-//            finish()
-//            return
-//        }
-//
-//        val nickname = intent.getStringExtra("nickname") ?: run {
-////            loadingHelper.cleanup()
-//            showToast(this, "Plant nickname missing")
-//            finish()
-//            return
-//        }
-//
-//        withContext(Dispatchers.Main) {
-//            if (!isDestroyed) loadingHelper.showLoading("Calculating Health Index")
-//        }
-//
-//        val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
-//        val vari = withContext(Dispatchers.IO) {
-//            calculateHealthIndex(contentResolver, imageUri)
-//        }
-//        val updates = hashMapOf<String, Any>(
-//            "healthIndexesWithTimestamp/$currentDate" to vari,
-//            "latestHealthIndex" to mapOf(
-//                "value" to vari,
-//                "timestamp" to currentDate,
-//                "image" to imageUri
-//            )
-//        )
-//
-////        loadingHelper.showLoading("Updating health data...")
-//
-//        FirebaseDatabase.getInstance().reference
-//            .child("users")
-//            .child(userId)
-//            .child("plants")
-//            .child(nickname)
-//            .updateChildren(updates)
-//            .addOnCompleteListener { task ->
-////                loadingHelper.cleanup()
-//                if (task.isSuccessful) {
-//                    showToast(this, "Health data updated!")
-//                    setResult(RESULT_OK)
-//                } else {
-//                    showToast(
-//                        this,
-//                        "Update failed: ${task.exception?.message}")
-//                    setResult(RESULT_CANCELED)
-//                }
-////                loadingHelper.cleanup()
-//                finish()
-//            }
-//    }
-
     private suspend fun handleReassessment(imageUri: Uri) {
         val userId = intent.getStringExtra("userId") ?: run {
             withContext(Dispatchers.Main) {
@@ -291,9 +224,8 @@ class AssessPlantActivity : AppCompatActivity() {
                 loadingHelper.showLoading("Calculating Health Index")
             }
 
-            val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
+            val timestamp = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
 
-            // Ensure heavy computation runs on IO thread
             val vari = withContext(Dispatchers.IO) {
                 calculateHealthIndex(contentResolver, imageUri)
             }
@@ -303,15 +235,21 @@ class AssessPlantActivity : AppCompatActivity() {
             }
 
             val updates = hashMapOf<String, Any>(
-                "healthIndexesWithTimestamp/$currentDate" to vari,
+                "healthIndexesWithTimestamp/$timestamp" to vari,
                 "latestHealthIndex" to mapOf(
                     "value" to vari,
-                    "timestamp" to currentDate,
-                    "image" to imageUri.toString() // Convert URI to string
+                    "timestamp" to timestamp,
+                    "image" to imageUrl
                 )
             )
 
-            // Firebase operations should also be off the main thread
+            val galleryUpdate = hashMapOf<String, Any>(
+                "imageGallery/$timestamp" to mapOf(
+                    "url" to imageUrl,
+                    "timestamp" to timestamp
+                )
+            )
+
             withContext(Dispatchers.IO) {
                 FirebaseDatabase.getInstance().reference
                     .child("users")
@@ -319,7 +257,7 @@ class AssessPlantActivity : AppCompatActivity() {
                     .child("plants")
                     .child(nickname)
                     .updateChildren(updates)
-                    .await() // Use await() instead of callback for coroutines
+                    .await()
             }
 
             withContext(Dispatchers.Main) {
