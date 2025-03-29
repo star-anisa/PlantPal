@@ -59,7 +59,7 @@ class PlantProfileActivity : AppCompatActivity() {
 
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
-    private lateinit var plantName: String
+    private lateinit var nickname: String
     private lateinit var plantNickname: TextView
     private lateinit var plantSpecies: TextView
     private lateinit var latestPlantImage: ImageView
@@ -81,7 +81,6 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var headerLayout: LinearLayout
     private lateinit var careHeaderLayout: LinearLayout
     private lateinit var arrowIcon: ImageView
-//    private lateinit var plantBook: PlantSensorDetails
     private lateinit var addIotButton: TextView
     private lateinit var fluctuationWarning: TextView
     private lateinit var expandableCard: CardView
@@ -123,8 +122,6 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var chemicalTreatment: TextView
     private lateinit var biologicalTreatment: TextView
     private lateinit var preventionTreatment: TextView
-//    private lateinit var similarImagesContainer: LinearLayout
-//    private lateinit var diseaseLearnMore: TextView
     private lateinit var diseaseViewButton: TextView
     private lateinit var sensorViewCard: CardView
     private lateinit var diseaseViewCard: CardView
@@ -226,11 +223,10 @@ class PlantProfileActivity : AppCompatActivity() {
             careExpandableCard.id to false,
             albumExpandableCard.id to false
         )
-        timeframeSpinner = findViewById(R.id.timeframeSpinner)
+//        timeframeSpinner = findViewById(R.id.timeframeSpinner)
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
-        plantName = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
-        Log.d("confusuuused",plantName)
+        nickname = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
         val durations = arrayOf("2 Days", "7 Days", "14 Days", "1 Month")
         val spinner: Spinner = findViewById(R.id.timeframeSpinner)
         albumRecyclerView.layoutManager = GridLayoutManager(this, 2)
@@ -263,7 +259,7 @@ class PlantProfileActivity : AppCompatActivity() {
         checkDiseaseButton.setOnClickListener {
             showDiseaseCheckSourceDialog()
         }
-        plantRef = database.reference.child("users").child(userId!!).child("plants").child(plantName)
+        plantRef = database.reference.child("users").child(userId!!).child("plants").child(nickname)
         delButton.setOnClickListener {
             showDeleteConfirmationDialog()
         }
@@ -278,8 +274,8 @@ class PlantProfileActivity : AppCompatActivity() {
                 result.data?.data?.let { uri ->
                     val intent = Intent(this, CameraActivity::class.java).apply {
                         putExtra("galleryImageUri", uri.toString())
-                        putExtra("cameraType", "disease")
-                        putExtra("plantName", plantName)
+                        putExtra("assessmentType", "disease")
+                        putExtra("nickname", nickname)
                         putExtra("userId", auth.currentUser?.uid)
                     }
                     diseaseCheckLauncher.launch(intent)
@@ -312,10 +308,10 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         reassessHealthIndexButton.setOnClickListener {
             val intent = Intent(this, CameraActivity::class.java).apply {
-                putExtra("cameraType", "reassess")
-                putExtra("plantName", plantName)
+                putExtra("assessmentType", "reassess")
+                putExtra("nickname", nickname)
                 putExtra("userId", userId)
-                Log.d("testing", plantName + userId)
+                Log.d("testing", nickname + userId)
             }
             reassessLauncher.launch(intent)
         }
@@ -325,8 +321,8 @@ class PlantProfileActivity : AppCompatActivity() {
                 result.data?.data?.let { uri ->
                     val intent = Intent(this, CameraActivity::class.java).apply {
                         putExtra("galleryImageUri", uri.toString())
-                        putExtra("cameraType", "reassess")
-                        putExtra("plantName", plantName)
+                        putExtra("assessmentType", "reassess")
+                        putExtra("nickname", nickname)
                         putExtra("userId", auth.currentUser?.uid)
                     }
                     reassessLauncher.launch(intent)
@@ -665,7 +661,7 @@ class PlantProfileActivity : AppCompatActivity() {
     }
     private fun updateProfileImage(imageUrl: String) {
         val userId = auth.currentUser?.uid ?: return
-        database.reference.child("users").child(userId).child("plants").child(plantName)
+        database.reference.child("users").child(userId).child("plants").child(nickname)
             .child("image").setValue(imageUrl)
             .addOnSuccessListener {
                 Glide.with(this)
@@ -703,8 +699,8 @@ class PlantProfileActivity : AppCompatActivity() {
 
     private fun launchCameraReassessment() {
         val intent = Intent(this, CameraActivity::class.java).apply {
-            putExtra("cameraType", "reassess")
-            putExtra("plantName", plantName)
+            putExtra("assessmentType", "reassess")
+            putExtra("nickname", nickname)
             putExtra("userId", auth.currentUser?.uid)
         }
         reassessLauncher.launch(intent)
@@ -807,7 +803,7 @@ class PlantProfileActivity : AppCompatActivity() {
         iotId: String,
         newUserId: String,
         oldUserId: String?,
-        oldPlantName: String?
+        oldnickname: String?
     ) {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
         val whiteColor = ContextCompat.getColor(this, R.color.white)
@@ -818,7 +814,7 @@ class PlantProfileActivity : AppCompatActivity() {
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val message = SpannableString("This device is currently connected to '$oldPlantName'. " +
+        val message = SpannableString("This device is currently connected to '$oldnickname'. " +
                 "Do you want to move it to this plant?").apply {
             setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -827,7 +823,7 @@ class PlantProfileActivity : AppCompatActivity() {
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton("Move Device") { _, _ ->
-                proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldPlantName)
+                proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldnickname)
             }
             .setNegativeButton("Cancel", null)
             .create()
@@ -867,17 +863,17 @@ class PlantProfileActivity : AppCompatActivity() {
         iotId: String,
         newUserId: String,
         oldUserId: String?,
-        oldPlantName: String?
+        oldnickname: String?
     ) {
         val updates = hashMapOf<String, Any>()
 
-        if (oldUserId != null && oldPlantName != null) {
-            updates["users/$oldUserId/plants/$oldPlantName/IotId"] = "None"
+        if (oldUserId != null && oldnickname != null) {
+            updates["users/$oldUserId/plants/$oldnickname/IotId"] = "None"
         }
 
-        updates["users/$newUserId/plants/$plantName/IotId"] = iotId
+        updates["users/$newUserId/plants/$nickname/IotId"] = iotId
         updates["Sensors/$iotId/connectedUser"] = newUserId
-        updates["Sensors/$iotId/connectedPlant"] = plantName
+        updates["Sensors/$iotId/connectedPlant"] = nickname
 
         database.reference.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
@@ -919,8 +915,8 @@ class PlantProfileActivity : AppCompatActivity() {
 
     private fun launchDiseaseCamera() {
         val intent = Intent(this, CameraActivity::class.java).apply {
-            putExtra("cameraType", "disease")
-            putExtra("plantName", plantName)
+            putExtra("assessmentType", "disease")
+            putExtra("nickname", nickname)
             putExtra("userId", auth.currentUser?.uid)
         }
         diseaseCheckLauncher.launch(intent)
@@ -932,23 +928,6 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         diseaseGalleryLauncher.launch(galleryIntent)
     }
-//    private fun checkAndConnectIotDevice(iotId: String) {
-//        val sensorRef = database.reference.child("Sensors").child(iotId)
-//        sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
-//            override fun onDataChange(snapshot: DataSnapshot) {
-//                if (snapshot.exists()) {
-//                    plantRef.child("IotId").setValue(iotId)
-//                        .addOnSuccessListener { loadPlantData() }
-//                } else {
-//                    Toast.makeText(this@PlantProfileActivity, "Device not found", Toast.LENGTH_SHORT).show()
-//                }
-//            }
-//            override fun onCancelled(error: DatabaseError) {
-//                Toast.makeText(this@PlantProfileActivity, "Database error", Toast.LENGTH_SHORT).show()
-//            }
-//        })
-//    }
-
 
     private fun showRemoveDeviceConfirmation() {
 
@@ -998,7 +977,7 @@ class PlantProfileActivity : AppCompatActivity() {
 
             if (currentIotId != "None") {
                 val updates = hashMapOf<String, Any>(
-                    "users/${auth.uid}/plants/$plantName/IotId" to "None",
+                    "users/${auth.uid}/plants/$nickname/IotId" to "None",
                     "Sensors/$currentIotId/connectedUser" to "None",
                     "Sensors/$currentIotId/connectedPlant" to "None"
                 )
@@ -1016,7 +995,7 @@ class PlantProfileActivity : AppCompatActivity() {
     }
     private fun loadPlantData() {
         val userId = auth.currentUser?.uid ?: return finish()
-        val plantRef = database.reference.child("users").child(userId).child("plants").child(plantName)
+        val plantRef = database.reference.child("users").child(userId).child("plants").child(nickname)
 
         plantRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
@@ -1033,7 +1012,7 @@ class PlantProfileActivity : AppCompatActivity() {
                     diseaseExpandableCard.visibility = View.GONE
                 }
 
-                plantNickname.text = plantName.capitalizeEachWord()
+                plantNickname.text = nickname.capitalizeEachWord()
                 plantSpecies.text = snapshot.child("species").getValue(String::class.java) ?: "Unknown species".capitalizeEachWord()
 
                 val iotId = snapshot.child("IotId").getValue(String::class.java) ?: "None"
@@ -1339,25 +1318,6 @@ class PlantProfileActivity : AppCompatActivity() {
         expansionStates[sectionKey.id] = !isExpanded
     }
 
-//    data class PlantBook(
-//        val pid: String,
-//        val display_pid: String,
-//        val alias: String,
-//        val category: String,
-//        val max_light_mmol: Int,
-//        val min_light_mmol: Int,
-//        val max_light_lux: Int,
-//        val min_light_lux: Int,
-//        val max_temp: Int,
-//        val min_temp: Int,
-//        val max_env_humid: Int,
-//        val min_env_humid: Int,
-//        val max_soil_moist: Int,
-//        val min_soil_moist: Int,
-//        val max_soil_ec: Int,
-//        val min_soil_ec: Int,
-//        val image_url: String
-//    )
     private fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
         val value = snapshot.child(field).value
         return when (value) {
@@ -1374,10 +1334,5 @@ class PlantProfileActivity : AppCompatActivity() {
             else -> "N/A"
         }
     }
-//    private fun String.capitalizeEachWord(): String {
-//        return this.split(" ").joinToString(" ") { word ->
-//            word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-//        }
-//    }
 }
 

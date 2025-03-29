@@ -9,7 +9,6 @@ import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
@@ -32,14 +31,14 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private lateinit var loadingText: TextView
     private lateinit var diseaseNames: TextView
     private var currentSuggestionIndex = 0
-    private lateinit var plantName: String
+    private lateinit var nickname: String
     private lateinit var userId: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_disease_assessment)
+        setContentView(R.layout.activity_plant_or_disease_identification)
 
-        plantName = sanitizePlantName(intent.getStringExtra("plantName") ?: "")
+        nickname = sanitizePlantName(intent.getStringExtra("nickname") ?: "")
         userId = intent.getStringExtra("userId") ?: ""
         val imageUriString = intent.getStringExtra("IMAGE_URI")
         val imageUri = Uri.parse(imageUriString)
@@ -58,9 +57,9 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
             .into(loadingSpinner)
         loadingText = findViewById(R.id.loadingScreenPlaceHolder)
 
-        captureImage = findViewById(R.id.checkDiseaseImage)
-        identificationResults = findViewById(R.id.diseaseResults)
-        diseaseNames = findViewById(R.id.diseaseNames)
+        captureImage = findViewById(R.id.userPlantImage)
+        identificationResults = findViewById(R.id.results)
+        diseaseNames = findViewById(R.id.suggestedNames)
     }
 
     private fun setupImage(imageUri: Uri) {
@@ -85,7 +84,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                         contentResolver = contentResolver,
                         uri = imageUri,
                         userId = userId,
-                        nickname = plantName
+                        nickname = nickname
                     )
                 }
 
@@ -151,8 +150,11 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                     }
                 }
 
+                val currentSuggestion = ((index % response.result.disease.suggestions.size) + 1).toString() + " / " + (response.result.disease.suggestions.size).toString()
+
                 identificationResults.text = formatTextWithBoldLabels(
                     "DISEASE NAME: ${suggestion.name.capitalizeEachWord()}\n\n" +
+                            "SUGESSTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
                             "PROBABILITY: ${"%.1f".format(suggestion.probability * 100)}%\n\n" +
                             "DESCRIPTION: ${suggestion.details.description}\n\n" +
                             "TREATMENT:\n$treatmentText"
@@ -194,7 +196,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     }
     private fun saveDiagnosisToFirebase(suggestion: DiseaseSuggestion, imageUrl: String?) {
         val database = FirebaseDatabase.getInstance().reference
-        val plantRef = database.child("users").child(userId).child("plants").child(plantName)
+        val plantRef = database.child("users").child(userId).child("plants").child(nickname)
 
         val diagnosisData = mapOf(
             "diagnosis" to mapOf(

@@ -209,19 +209,19 @@ class PlantFormActivity : AppCompatActivity() {
                 getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
             }
     }
-    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
-        val updates = hashMapOf<String, Any>(
-            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
-        )
-
-        database.updateChildren(updates).addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                proceedWithImagePick()
-            } else {
-                showToast(this, "Failed to update existing IoT assignment: ${task.exception?.message}")
-            }
-        }
-    }
+//    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
+//        val updates = hashMapOf<String, Any>(
+//            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
+//        )
+//
+//        database.updateChildren(updates).addOnCompleteListener { task ->
+//            if (task.isSuccessful) {
+//                proceedWithImagePick()
+//            } else {
+//                showToast(this, "Failed to update existing IoT assignment: ${task.exception?.message}")
+//            }
+//        }
+//    }
     private fun proceedWithImagePick() {
         if (checkPermissions()) {
             showImagePickDialog()
@@ -357,6 +357,7 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("userId", userIdToSend)
             putExtra("IotId", currentIotId)
             putExtra("type", currentType)
+            putExtra("assessmentType", "identification")
             startActivityForResult(this, CAMERA_REQUEST)
         }
     }
@@ -394,12 +395,9 @@ class PlantFormActivity : AppCompatActivity() {
                 putExtra("userId", userIdToSend)
                 putExtra("IotId", currentIotId)
                 putExtra("type", currentType)
+                putExtra("assessmentType", "identification")
                 startActivity(this)
             }
         }
     }
-
-//    private fun showToast(message: String) {
-//        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-//    }
 }

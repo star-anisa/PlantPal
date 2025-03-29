@@ -29,7 +29,8 @@ fun formatTextWithBoldLabels(text: String): SpannableString {
         "TREATMENT:",
         "CHEMICAL:",
         "BIOLOGICAL:",
-        "PREVENTION:")
+        "PREVENTION:",
+        "SUGGESTION")
 
     labels.forEach { label ->
         val startIndex = text.indexOf(label)

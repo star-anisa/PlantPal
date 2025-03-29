@@ -1,12 +1,20 @@
 package com.dama.plantpal
 
 
+import LoadingHelper
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import android.util.Log
+import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.database.FirebaseDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 fun calculateHealthIndex(contentResolver: ContentResolver, uri: Uri): String {
     lateinit var averageVARI: String
@@ -128,6 +136,60 @@ fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
         ""
     }
 }
+
+//suspend fun handleReassessment(activity: AppCompatActivity, imageUri: Uri) {
+//    val intent = activity.intent
+//    val userId = intent.getStringExtra("userId") ?: run {
+//        LoadingHelper.showLoading(false)
+//        showToast(activity, "User ID missing")
+//        activity.finish()
+//        return
+//    }
+//
+//    val plantName = intent.getStringExtra("plantName") ?: run {
+//        showLoading(false)
+//        showToast(activity, "Plant name missing")
+//        activity.finish()
+//        return
+//    }
+//
+//    val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
+//
+//
+//    val vari = withContext(Dispatchers.Default) {
+//        calculateHealthIndex(activity.contentResolver, imageUri)
+//    }
+//    val updates = hashMapOf<String, Any>(
+//        "healthIndexesWithTimestamp/$currentDate" to vari,
+//        "latestHealthIndex" to mapOf(
+//            "value" to vari,
+//            "timestamp" to currentDate,
+//            "image" to imageUri
+//        )
+//    )
+//
+//    showLoading(true, "Updating health data...")
+//
+//    FirebaseDatabase.getInstance().reference
+//        .child("users")
+//        .child(userId)
+//        .child("plants")
+//        .child(plantName)
+//        .updateChildren(updates)
+//        .addOnCompleteListener { task ->
+//            showLoading(false)
+//            if (task.isSuccessful) {
+//                showToast(activity, "Health data updated!")
+//                activity.setResult(AppCompatActivity.RESULT_OK)
+//            } else {
+//                showToast(
+//                    activity,
+//                    "Update failed: ${task.exception?.message}")
+//                activity.setResult(AppCompatActivity.RESULT_CANCELED)
+//            }
+//            activity.finish()
+//        }
+//}
 
 //fun calculateVARIForPixel(pixel: Pixel): Float {
 //    val red = pixel.red

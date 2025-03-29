@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import LoadingHelper
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +19,7 @@ import com.dama.plantpal.PlantApiService.callPlantBookAPI
 import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
 import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.google.gson.Gson
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,21 +28,22 @@ class AssessPlantActivity : AppCompatActivity() {
 
     private lateinit var captureImage: ImageView
     private lateinit var identificationResults: TextView
-    private lateinit var loadingScreen: View
-    private lateinit var loadingSpinner: ImageView
-    private lateinit var loadingText: TextView
+//    private lateinit var loadingScreen: View
+//    private lateinit var loadingSpinner: ImageView
+//    private lateinit var loadingText: TextView
     private lateinit var plantNames: TextView
-    private lateinit var currentSuggestionDisplay: TextView
     private lateinit var nickname: String
     private lateinit var userId: String
     private lateinit var IotId: String
     private lateinit var type: String
     private lateinit var database: DatabaseReference
     private var currentSuggestionIndex = 0
+    private lateinit var loadingHelper: LoadingHelper
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_check_identification)
+        setContentView(R.layout.activity_plant_or_disease_identification)
 
         nickname = intent.getStringExtra("nickname") ?: ""
         userId = intent.getStringExtra("userId") ?: ""
@@ -49,40 +52,37 @@ class AssessPlantActivity : AppCompatActivity() {
         val imageUriString = intent.getStringExtra("IMAGE_URI")
         val imageUri = Uri.parse(imageUriString)
 
-        loadingScreen = findViewById(R.id.loadingScreen)
-        loadingSpinner = findViewById(R.id.loadingSpinner)
-        Glide.with(this)
-            .asGif()
-            .load(R.drawable.loading_spinner)
-            .into(loadingSpinner)
-        loadingText = findViewById(R.id.loadingScreenPlaceHolder)
+//        loadingScreen = findViewById(R.id.loadingScreen)
+//        loadingSpinner = findViewById(R.id.loadingSpinner)
+//        Glide.with(this)
+//            .asGif()
+//            .load(R.drawable.loading_spinner)
+//            .into(loadingSpinner)
+//        loadingText = findViewById(R.id.loadingScreenPlaceHolder)
+        loadingHelper = LoadingHelper(this).apply {
+            init(R.id.loadingScreen, R.id.loadingSpinner, R.id.loadingScreenPlaceHolder)
+        }
 
-        captureImage = findViewById(R.id.checkIdentificationImage)
-        identificationResults = findViewById(R.id.IdentificationResults)
-        plantNames = findViewById(R.id.plantNames)
-        currentSuggestionDisplay = findViewById(R.id.textView5)
+        captureImage = findViewById(R.id.userPlantImage)
+        identificationResults = findViewById(R.id.results)
+        plantNames = findViewById(R.id.suggestedNames)
         captureImage.setImageURI(imageUri)
-        analyzeImage(imageUri)
         database = FirebaseDatabase.getInstance().reference
+        if (intent.getStringExtra("assessmentType") == "reassess"){
+            lifecycleScope.launch { handleReassessment(imageUri)}
+        }
+        else{
+            analyzeImage(imageUri)
+        }
     }
 
     private fun analyzeImage(imageUri: Uri) {
         lifecycleScope.launch {
             try {
-                loadingScreen.visibility = View.VISIBLE
-                loadingText.text = "Retrieving Plant Identification Results"
+                loadingHelper.showLoading("Retrieving Plant Identification Results")
                 lateinit var vari: String
                 var plantBookResponse: String?
                 val imageBase64 = imageUriToBase64(contentResolver, imageUri)
-                val imageUrl = withContext(Dispatchers.IO) {
-                    uploadImageToS3(contentResolver, imageUri, userId, nickname)
-                }
-                if (imageUrl == null) {
-                    loadingScreen.visibility = View.GONE
-
-                    Log.e("AnalyzeImage", "Image upload failed; aborting analysis.")
-                    return@launch
-                }
                 val apiResponse = withContext(Dispatchers.IO) {
                     callPlantIdentificationAPI(imageBase64)
                 }
@@ -99,8 +99,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
                 findViewById<TextView>(R.id.yesButton).setOnClickListener {
                     lifecycleScope.launch {
-                        loadingScreen.visibility = View.VISIBLE
-                        loadingText.text = "Calculating Plant Health Index\n\nRetrieving Ideal Sensor Values"
+                        loadingHelper.showLoading("Calculating Plant Health Index\n\nRetrieving Ideal Sensor Values")
 
                         plantBookResponse = withContext(Dispatchers.IO) {
                             callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
@@ -112,8 +111,18 @@ class AssessPlantActivity : AppCompatActivity() {
 
                         Log.d("plantbookrepsonse", plantBookResponse.toString())
 
-                        vari = withContext(Dispatchers.Default) {// TODO this is taking a loooong time, find a fix
+                        vari = withContext(Dispatchers.IO) {
                             calculateHealthIndex(contentResolver, imageUri)
+                        }
+
+                        val imageUrl = withContext(Dispatchers.IO) {
+                            uploadImageToS3(contentResolver, imageUri, userId, nickname)
+                        }
+                        if (imageUrl == null) {
+                            loadingHelper.cleanup()
+
+                            Log.e("AnalyzeImage", "Image upload failed; aborting analysis.")
+                            return@launch
                         }
 
                         registerPlantInFirebase(
@@ -125,7 +134,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
                         val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
                         startActivity(intent)
-                        loadingScreen.visibility = View.GONE
+                        loadingHelper.cleanup()
                         finish()
                     }
                 }
@@ -134,7 +143,7 @@ class AssessPlantActivity : AppCompatActivity() {
                 showToast(
                     this@AssessPlantActivity,
                     "Failed to analyze image: ${e.message}")
-                loadingScreen.visibility = View.GONE
+                loadingHelper.cleanup()
             }
         }
     }
@@ -206,6 +215,128 @@ class AssessPlantActivity : AppCompatActivity() {
         }
     }
 
+//    private suspend fun handleReassessment(imageUri: Uri) {
+//        val userId = intent.getStringExtra("userId") ?: run {
+////            loadingHelper.cleanup()
+//            showToast(this, "User ID missing")
+//            finish()
+//            return
+//        }
+//
+//        val nickname = intent.getStringExtra("nickname") ?: run {
+////            loadingHelper.cleanup()
+//            showToast(this, "Plant nickname missing")
+//            finish()
+//            return
+//        }
+//
+//        withContext(Dispatchers.Main) {
+//            if (!isDestroyed) loadingHelper.showLoading("Calculating Health Index")
+//        }
+//
+//        val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
+//        val vari = withContext(Dispatchers.IO) {
+//            calculateHealthIndex(contentResolver, imageUri)
+//        }
+//        val updates = hashMapOf<String, Any>(
+//            "healthIndexesWithTimestamp/$currentDate" to vari,
+//            "latestHealthIndex" to mapOf(
+//                "value" to vari,
+//                "timestamp" to currentDate,
+//                "image" to imageUri
+//            )
+//        )
+//
+////        loadingHelper.showLoading("Updating health data...")
+//
+//        FirebaseDatabase.getInstance().reference
+//            .child("users")
+//            .child(userId)
+//            .child("plants")
+//            .child(nickname)
+//            .updateChildren(updates)
+//            .addOnCompleteListener { task ->
+////                loadingHelper.cleanup()
+//                if (task.isSuccessful) {
+//                    showToast(this, "Health data updated!")
+//                    setResult(RESULT_OK)
+//                } else {
+//                    showToast(
+//                        this,
+//                        "Update failed: ${task.exception?.message}")
+//                    setResult(RESULT_CANCELED)
+//                }
+////                loadingHelper.cleanup()
+//                finish()
+//            }
+//    }
+
+    private suspend fun handleReassessment(imageUri: Uri) {
+        val userId = intent.getStringExtra("userId") ?: run {
+            withContext(Dispatchers.Main) {
+                showToast(this@AssessPlantActivity, "User ID missing")
+            }
+            return
+        }
+
+        val nickname = intent.getStringExtra("nickname") ?: run {
+            withContext(Dispatchers.Main) {
+                showToast(this@AssessPlantActivity, "Plant nickname missing")
+            }
+            return
+        }
+
+        try {
+            withContext(Dispatchers.Main) {
+                loadingHelper.showLoading("Calculating Health Index")
+            }
+
+            val currentDate = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
+
+            // Ensure heavy computation runs on IO thread
+            val vari = withContext(Dispatchers.IO) {
+                calculateHealthIndex(contentResolver, imageUri)
+            }
+
+            val imageUrl = withContext(Dispatchers.IO) {
+                uploadImageToS3(contentResolver, imageUri, userId, nickname)
+            }
+
+            val updates = hashMapOf<String, Any>(
+                "healthIndexesWithTimestamp/$currentDate" to vari,
+                "latestHealthIndex" to mapOf(
+                    "value" to vari,
+                    "timestamp" to currentDate,
+                    "image" to imageUri.toString() // Convert URI to string
+                )
+            )
+
+            // Firebase operations should also be off the main thread
+            withContext(Dispatchers.IO) {
+                FirebaseDatabase.getInstance().reference
+                    .child("users")
+                    .child(userId)
+                    .child("plants")
+                    .child(nickname)
+                    .updateChildren(updates)
+                    .await() // Use await() instead of callback for coroutines
+            }
+
+            withContext(Dispatchers.Main) {
+                showToast(this@AssessPlantActivity, "Health data updated!")
+                setResult(RESULT_OK)
+                finish()
+            }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                loadingHelper.hideLoading()
+                showToast(this@AssessPlantActivity, "Update failed: ${e.message}")
+                setResult(RESULT_CANCELED)
+                finish()
+            }
+        }
+    }
+
     private fun handleSuccess() {
         clearPendingIotUpdates()
         val intent = Intent(this, HomePageActivity::class.java).apply {
@@ -237,7 +368,7 @@ class AssessPlantActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 plantNames.text = "Plant identification not available"
                 identificationResults.text = "Could not retrieve plant details"
-                loadingScreen.visibility = View.GONE
+                loadingHelper.hideLoading()
             }
             return
         }
@@ -249,12 +380,13 @@ class AssessPlantActivity : AppCompatActivity() {
         val similarImages = suggestion.similar_images?.mapNotNull { it.url } ?: emptyList()
         val description = suggestion.details?.description?.value ?: "Description not available"
         val common_names = suggestion.details?.common_names?.joinToString(", ") ?: "No common names available"
+        val currentSuggestion = ((i % plantResponse.result.classification.suggestions.size) + 1).toString() + " / " + (plantResponse.result.classification.suggestions.size).toString()
 
-
-    withContext(Dispatchers.Main) {
+        withContext(Dispatchers.Main) {
             plantNames.text = formatTextWithBoldLabels(
                 "PLANT NAME: ${plantName.capitalizeEachWord()}\n\n" +
-                        "COMMON NAMES: ${common_names.capitalizeEachWord()}"
+                        "COMMON NAMES: ${common_names.capitalizeEachWord()}\n\n" +
+                        "SUGGESTION: ${currentSuggestion.capitalizeEachWord()}"
             )
 
             identificationResults.text = formatTextWithBoldLabels(
@@ -263,7 +395,7 @@ class AssessPlantActivity : AppCompatActivity() {
             )
 
             initialiseHorizontalScrollView(this@AssessPlantActivity, similarImages)
-            loadingScreen.visibility = View.GONE
+            loadingHelper.hideLoading()
         }
     }
 }
