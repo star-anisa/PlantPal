@@ -106,7 +106,6 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var toxicity: TextView
     private lateinit var edibleParts: TextView
     private lateinit var propInstruction: TextView
-    private lateinit var reAssessPlant: TextView
     private lateinit var reassessHealthIndexButton : TextView
     private lateinit var delButton: TextView
     private lateinit var taxonomy: TextView
@@ -200,7 +199,6 @@ class PlantProfileActivity : AppCompatActivity() {
         edibleParts = findViewById(R.id.edibleParts)
         toxicity = findViewById(R.id.toxicity)
         propInstruction = findViewById(R.id.propInstruction)
-        reAssessPlant = findViewById(R.id.reAssessButton)
         reassessHealthIndexButton = findViewById(R.id.reassessHealthIndexButton)
         delButton = findViewById(R.id.deleteButton)
         taxonomy = findViewById(R.id.taxonomy)
@@ -223,7 +221,6 @@ class PlantProfileActivity : AppCompatActivity() {
             careExpandableCard.id to false,
             albumExpandableCard.id to false
         )
-//        timeframeSpinner = findViewById(R.id.timeframeSpinner)
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
         nickname = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
@@ -236,9 +233,6 @@ class PlantProfileActivity : AppCompatActivity() {
         careHeaderLayout.setOnClickListener { toggleExpandable(careExpandableCard, careArrowIcon) }
         describeHeaderLayout.setOnClickListener { toggleExpandable(descriptionExpandableCard, describeArrowIcon) }
         albumHeaderLayout.setOnClickListener { toggleExpandable(albumExpandableCard, albumArrowIcon) }
-        reAssessPlant.setOnClickListener {
-            startActivity(Intent(this, AssessPlantActivity::class.java))
-        }
         removeIotButton.setOnClickListener {
             showRemoveDeviceConfirmation()
         }
@@ -598,29 +592,7 @@ class PlantProfileActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         }
     }
-
-//    private class ImageAdapter(private val imageUrls: List<String>) : BaseAdapter() {
-//        override fun getCount(): Int = imageUrls.size
-//        override fun getItem(position: Int): String = imageUrls[position]
-//        override fun getItemId(position: Int): Long = position.toLong()
-//
-//        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-//            val imageView = (convertView as? ImageView) ?: ImageView(parent.context).apply {
-//                layoutParams = AbsListView.LayoutParams(
-//                    AbsListView.LayoutParams.MATCH_PARENT,
-//                    resources.getDimensionPixelSize(R.dimen.grid_item_height)
-//                )
-//                scaleType = ImageView.ScaleType.CENTER_CROP
-//            }
-//
-//            Glide.with(parent.context)
-//                .load(imageUrls[position])
-//                .into(imageView)
-//
-//            return imageView
-//        }
-//
-//    }
+    
     private inner class ProfileImageAdapter(private val imageUrls: List<String>) :
         RecyclerView.Adapter<ProfileImageAdapter.ViewHolder>() {
 
