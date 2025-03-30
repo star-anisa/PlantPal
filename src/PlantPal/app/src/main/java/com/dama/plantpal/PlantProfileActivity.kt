@@ -592,7 +592,7 @@ class PlantProfileActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         }
     }
-    
+
     private inner class ProfileImageAdapter(private val imageUrls: List<String>) :
         RecyclerView.Adapter<ProfileImageAdapter.ViewHolder>() {
 

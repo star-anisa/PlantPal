@@ -9,6 +9,7 @@ import android.widget.ImageView
 import android.widget.SearchView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.GridLayoutManager
@@ -169,9 +170,21 @@ class HomePageActivity : AppCompatActivity() {
                     plantList.add(GridItem(name, imageUrl, isFavourited))
                 }
                 adapter.notifyDataSetChanged()
+                checkIfEmpty()
             }
             override fun onCancelled(error: DatabaseError) {}
         })
+    }
+
+    private fun checkIfEmpty() {
+        val noPlantsCard = findViewById<CardView>(R.id.noPlantsCard)
+        if (plantList.isEmpty()) {
+            noPlantsCard.visibility = View.VISIBLE
+            recyclerView.visibility = View.GONE
+        } else {
+            noPlantsCard.visibility = View.GONE
+            recyclerView.visibility = View.VISIBLE
+        }
     }
 
     private fun fetchPlantsBySearch(searchQuery: String) {
@@ -202,6 +215,7 @@ class HomePageActivity : AppCompatActivity() {
                     plantList.add(GridItem(name, imageUrl, isFavourited))
                 }
                 adapter.notifyDataSetChanged()
+                checkIfEmpty()
             }
             override fun onCancelled(error: DatabaseError) {}
         })
