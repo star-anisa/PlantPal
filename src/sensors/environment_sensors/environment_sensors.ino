@@ -5,6 +5,7 @@
 #include <Wire.h>
 #include <Adafruit_Sensor.h>
 #include <Adafruit_TSL2591.h>
+#include "time.h"
 #include <secrets.h> // file containing the secrets, not pushed to gitlab, you will need to make one, also will be added to gitlab secrets for cicd pipeline 
 
 //soil moisture sensor
@@ -30,11 +31,16 @@ NoAuth noAuth;
 unsigned long sendDataPrevMilis = 0;
 bool signupOK = false;
 
+const char* ntpServer = "pool.ntp.org";
+const long  gmtOffset_sec = 0;
+const int   daylightOffset_sec = 3600;
+
 void setup() {
   Serial.begin(115200);
   configureSensors();
   connectToWifi();
   connectToFirebase();
+  configTime(gmtOffset_sec, daylightOffset_sec, ntpServer);
 }
 
 void loop() {
@@ -44,6 +50,7 @@ void loop() {
     readHumidity();
     readSoilMoisture();
     readLux();
+    readLocalTime();
   }
 }
 
@@ -154,4 +161,22 @@ void configureSensors() {
 
   // led for seeing if esp32 is connected to internet
   pinMode (ledPin, OUTPUT);
+}
+
+void readLocalTime(){
+  struct tm timeinfo;
+  if(!getLocalTime(&timeinfo)){
+    Serial.println("Failed to obtain time");
+    return;
+  }
+
+  char formattedTime[20]; // will be in the form dd-MM-yyyy HH:mm
+  strftime(formattedTime, sizeof(formattedTime), "%d-%m-%Y %H:%M", &timeinfo);
+  String path = "Sensors/" + microcontrollerIDStr + "/timestamp";
+  if(Database.set<String>(client, path, formattedTime)){
+    Serial.print("timestamp of: "); Serial.print(formattedTime);
+    Serial.println("- successfully stored");
+  } else {
+    Serial.println("FAILED: time");
+  }
 }
