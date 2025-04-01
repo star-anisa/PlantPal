@@ -3,7 +3,6 @@ package com.dama.plantpal
 import DiseaseResponse
 import DiseaseSuggestion
 import LoadingHelper
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
