@@ -2,6 +2,7 @@ package com.dama.plantpal
 
 import DiseaseResponse
 import DiseaseSuggestion
+import LoadingHelper
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -33,6 +34,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private var currentSuggestionIndex = 0
     private lateinit var nickname: String
     private lateinit var userId: String
+    private lateinit var loadingHelper: LoadingHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +44,10 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
         userId = intent.getStringExtra("userId") ?: ""
         val imageUriString = intent.getStringExtra("IMAGE_URI")
         val imageUri = Uri.parse(imageUriString)
+
+        loadingHelper = LoadingHelper(this).apply {
+            init(R.id.loadingScreen, R.id.loadingSpinner, R.id.loadingScreenPlaceHolder)
+        }
 
         initializeViews()
         setupImage(imageUri)
@@ -73,7 +79,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private fun analyzeImage(imageUri: Uri) {
         lifecycleScope.launch {
             try {
-                showLoading("Analyzing plant health")
+                loadingHelper.showLoading("Analyzing plant health")
                 val imageBase64 = withContext(Dispatchers.IO) {
                     imageUriToBase64(contentResolver, imageUri)
                         ?: throw IOException("Failed to convert image to base64")
@@ -103,7 +109,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 handleError(e)
             } finally {
-                hideLoading()
+                loadingHelper.hideLoading()
             }
         }
     }
@@ -179,17 +185,17 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.yesButton).setOnClickListener {
             lifecycleScope.launch {
                 try {
-                    showLoading("Saving diagnosis")
+                    loadingHelper.showLoading("Saving diagnosis")
 
                     response.result.disease.suggestions.getOrNull(currentSuggestionIndex)?.let { suggestion ->
                         saveDiagnosisToFirebase(suggestion, imageUrl)
-                        navigateToHome()
+                        NavigationHelper.navigateToPlantProfile(this@DiseaseAssessmentActivity, nickname)
                     } ?: showError("Invalid suggestion index")
 
                 } catch (e: Exception) {
                     handleError(e)
                 } finally {
-                    hideLoading()
+                    loadingHelper.hideLoading()
                 }
             }
         }
@@ -232,28 +238,6 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
         }
     }
 
-    private fun navigateToHome() {
-        startActivity(
-            Intent(this, HomePageActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }
-        )
-        finish()
-    }
-
-    private fun showLoading(message: String) {
-        runOnUiThread {
-            loadingScreen.visibility = View.VISIBLE
-            loadingText.text = message
-        }
-    }
-
-    private fun hideLoading() {
-        runOnUiThread {
-            loadingScreen.visibility = View.GONE
-        }
-    }
-
     private fun handleError(e: Exception) {
         Log.e("DiseaseAssessment", "Error: ${e.message}", e)
         showError(e.message ?: "An unexpected error occurred")
@@ -262,7 +246,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private fun showError(message: String) {
         runOnUiThread {
             showToast(this, message)
-            hideLoading()
+            loadingHelper.hideLoading()
         }
     }
 }

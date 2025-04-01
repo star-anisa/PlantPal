@@ -121,10 +121,6 @@ class AssessPlantActivity : AppCompatActivity() {
                             plantBookData = plantSensorDetails,
                         )
 
-                        val intent = Intent(this@AssessPlantActivity, HomePageActivity::class.java)
-                        startActivity(intent)
-                        loadingHelper.cleanup()
-                        finish()
                     }
                 }
             } catch (e: Exception) {
@@ -167,7 +163,6 @@ class AssessPlantActivity : AppCompatActivity() {
             "favorite" to "no",
             "type" to type,
             "image" to imageUrl,
-//            "healthIndex" to vari
         ))
 
         plantIdResponse.let { response ->
@@ -201,39 +196,11 @@ class AssessPlantActivity : AppCompatActivity() {
 
         updates.putAll(galleryUpdate)
 
-
-
         plantRef.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
-//                val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(
-//                    Date()
-//                )
-//                val healthUpdates = hashMapOf<String, Any>(
-//                    "healthIndexesWithTimestamp/$timestamp" to vari,
-//                    "latestHealthIndex" to mapOf(
-//                        "value" to vari,
-//                        "timestamp" to timestamp,
-//                        "image" to imageUrl
-//                    )
-//                )
-//
-//                val galleryUpdate = hashMapOf<String, Any>(
-//                    "imageGallery/$timestamp" to mapOf(
-//                        "url" to imageUrl,
-//                        "timestamp" to timestamp
-//                    )
-//                )
-
-//                plantRef.updateChildren(galleryUpdate).addOnCompleteListener { galleryTask ->
-//                    if (galleryTask.isSuccessful) {
-//                        handleSuccess()
-//                    } else {
-//                        Log.e("Registration", "Gallery update failed", galleryTask.exception)
-//                        handleSuccess()
-//                    }
-//                }
+               NavigationHelper.navigateToPlantProfile(this, nickname)
             } else {
-                handleFailure(task.exception)
+                NavigationHelper.handleFailure(this, task.exception)
             }
         }
     }
@@ -299,32 +266,19 @@ class AssessPlantActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 showToast(this@AssessPlantActivity, "Health data updated!")
                 setResult(RESULT_OK)
+                clearPendingIotUpdates()
+                NavigationHelper.navigateToPlantProfile(this@AssessPlantActivity, nickname)
                 finish()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
                 loadingHelper.hideLoading()
-                showToast(this@AssessPlantActivity, "Update failed: ${e.message}")
                 setResult(RESULT_CANCELED)
-                finish()
+                NavigationHelper.handleFailure(this@AssessPlantActivity, e)
             }
         }
     }
 
-    private fun handleSuccess() {
-        clearPendingIotUpdates()
-        val intent = Intent(this, HomePageActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        startActivity(intent)
-        finish()
-    }
-
-    private fun handleFailure(exception: Exception?) {
-        Log.e("Registration", "Save failed", exception)
-        showToast(this, "Failed to save plant: ${exception?.message}")
-        finish()
-    }
 
     private fun clearPendingIotUpdates() {
         intent.removeExtra("pendingIotUserId")
