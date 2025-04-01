@@ -360,6 +360,7 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("assessmentType", "identification")
             startActivityForResult(this, CAMERA_REQUEST)
         }
+        finish()
     }
 
     private fun openGallery() {
@@ -398,6 +399,7 @@ class PlantFormActivity : AppCompatActivity() {
                 putExtra("assessmentType", "identification")
                 startActivity(this)
             }
+            finish()
         }
     }
 }

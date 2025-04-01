@@ -134,6 +134,11 @@ class HomePageActivity : AppCompatActivity() {
         fetchPlants("All")
     }
 
+    override fun onRestart() {
+        super.onRestart()
+        recreate()
+    }
+
     private fun updateFilterUI(selectedFilter: String) {
         val buttons = listOf(allButton, favouriteButton, indoorButton, outdoorButton)
         val filters = listOf("All", "Favorites", "Indoor", "Outdoor")
