@@ -354,7 +354,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
         val entries = mutableListOf<Entry>()
         val labels = mutableListOf<String>()
-        val dateFormat = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
 
         val sortedData = data.entries.mapNotNull {
             try {

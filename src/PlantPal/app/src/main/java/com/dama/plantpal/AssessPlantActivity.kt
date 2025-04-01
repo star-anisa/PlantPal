@@ -167,7 +167,7 @@ class AssessPlantActivity : AppCompatActivity() {
             "favorite" to "no",
             "type" to type,
             "image" to imageUrl,
-            "healthIndex" to vari
+//            "healthIndex" to vari
         ))
 
         plantIdResponse.let { response ->
@@ -178,26 +178,60 @@ class AssessPlantActivity : AppCompatActivity() {
 
         updates.putAll(plantBookData.toMap())
 
+        val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(
+            Date()
+        )
+        val healthUpdates = hashMapOf<String, Any>(
+            "healthIndexesWithTimestamp/$timestamp" to vari,
+            "latestHealthIndex" to mapOf(
+                "value" to vari,
+                "timestamp" to timestamp,
+                "image" to imageUrl
+            )
+        )
+
+        updates.putAll(healthUpdates)
+
+        val galleryUpdate = hashMapOf<String, Any>(
+            "imageGallery/$timestamp" to mapOf(
+                "url" to imageUrl,
+                "timestamp" to timestamp
+            )
+        )
+
+        updates.putAll(galleryUpdate)
+
+
+
         plantRef.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(
-                    Date()
-                )
-                val galleryUpdate = hashMapOf<String, Any>(
-                    "imageGallery/$timestamp" to mapOf(
-                        "url" to imageUrl,
-                        "timestamp" to timestamp
-                    )
-                )
+//                val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(
+//                    Date()
+//                )
+//                val healthUpdates = hashMapOf<String, Any>(
+//                    "healthIndexesWithTimestamp/$timestamp" to vari,
+//                    "latestHealthIndex" to mapOf(
+//                        "value" to vari,
+//                        "timestamp" to timestamp,
+//                        "image" to imageUrl
+//                    )
+//                )
+//
+//                val galleryUpdate = hashMapOf<String, Any>(
+//                    "imageGallery/$timestamp" to mapOf(
+//                        "url" to imageUrl,
+//                        "timestamp" to timestamp
+//                    )
+//                )
 
-                plantRef.updateChildren(galleryUpdate).addOnCompleteListener { galleryTask ->
-                    if (galleryTask.isSuccessful) {
-                        handleSuccess()
-                    } else {
-                        Log.e("Registration", "Gallery update failed", galleryTask.exception)
-                        handleSuccess()
-                    }
-                }
+//                plantRef.updateChildren(galleryUpdate).addOnCompleteListener { galleryTask ->
+//                    if (galleryTask.isSuccessful) {
+//                        handleSuccess()
+//                    } else {
+//                        Log.e("Registration", "Gallery update failed", galleryTask.exception)
+//                        handleSuccess()
+//                    }
+//                }
             } else {
                 handleFailure(task.exception)
             }
@@ -224,7 +258,7 @@ class AssessPlantActivity : AppCompatActivity() {
                 loadingHelper.showLoading("Calculating Health Index")
             }
 
-            val timestamp = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.ROOT).format(Date())
+            val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.ROOT).format(Date())
 
             val vari = withContext(Dispatchers.IO) {
                 calculateHealthIndex(contentResolver, imageUri)
@@ -249,6 +283,8 @@ class AssessPlantActivity : AppCompatActivity() {
                     "timestamp" to timestamp
                 )
             )
+
+            updates.putAll(galleryUpdate)
 
             withContext(Dispatchers.IO) {
                 FirebaseDatabase.getInstance().reference
