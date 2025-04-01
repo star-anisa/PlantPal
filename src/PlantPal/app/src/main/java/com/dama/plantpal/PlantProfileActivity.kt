@@ -15,24 +15,18 @@ import android.text.style.TypefaceSpan
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.view.Window
 import androidx.appcompat.app.AlertDialog
 import android.view.View
-import android.widget.AbsListView
 import android.widget.AdapterView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.widget.ArrayAdapter
-import android.widget.BaseAdapter
-import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -55,17 +49,15 @@ import com.github.mikephil.charting.formatter.IAxisValueFormatter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-
 
 class PlantProfileActivity : AppCompatActivity() {
 
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
-    private lateinit var plantName: String
+    private lateinit var nickname: String
     private lateinit var plantNickname: TextView
     private lateinit var plantSpecies: TextView
     private lateinit var latestPlantImage: ImageView
@@ -87,7 +79,6 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var headerLayout: LinearLayout
     private lateinit var careHeaderLayout: LinearLayout
     private lateinit var arrowIcon: ImageView
-    private lateinit var plantBook: PlantBook
     private lateinit var addIotButton: TextView
     private lateinit var fluctuationWarning: TextView
     private lateinit var expandableCard: CardView
@@ -113,7 +104,6 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var toxicity: TextView
     private lateinit var edibleParts: TextView
     private lateinit var propInstruction: TextView
-    private lateinit var reAssessPlant: TextView
     private lateinit var reassessHealthIndexButton : TextView
     private lateinit var delButton: TextView
     private lateinit var taxonomy: TextView
@@ -129,8 +119,6 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var chemicalTreatment: TextView
     private lateinit var biologicalTreatment: TextView
     private lateinit var preventionTreatment: TextView
-    private lateinit var similarImagesContainer: LinearLayout
-    private lateinit var diseaseLearnMore: TextView
     private lateinit var diseaseViewButton: TextView
     private lateinit var sensorViewCard: CardView
     private lateinit var diseaseViewCard: CardView
@@ -209,7 +197,6 @@ class PlantProfileActivity : AppCompatActivity() {
         edibleParts = findViewById(R.id.edibleParts)
         toxicity = findViewById(R.id.toxicity)
         propInstruction = findViewById(R.id.propInstruction)
-        reAssessPlant = findViewById(R.id.reAssessButton)
         reassessHealthIndexButton = findViewById(R.id.reassessHealthIndexButton)
         delButton = findViewById(R.id.deleteButton)
         taxonomy = findViewById(R.id.taxonomy)
@@ -232,11 +219,9 @@ class PlantProfileActivity : AppCompatActivity() {
             careExpandableCard.id to false,
             albumExpandableCard.id to false
         )
-        timeframeSpinner = findViewById(R.id.timeframeSpinner)
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
-        plantName = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
-        Log.d("confusuuused",plantName)
+        nickname = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
         val durations = arrayOf("2 Days", "7 Days", "14 Days", "1 Month")
         val spinner: Spinner = findViewById(R.id.timeframeSpinner)
         albumRecyclerView.layoutManager = GridLayoutManager(this, 2)
@@ -246,14 +231,15 @@ class PlantProfileActivity : AppCompatActivity() {
         careHeaderLayout.setOnClickListener { toggleExpandable(careExpandableCard, careArrowIcon) }
         describeHeaderLayout.setOnClickListener { toggleExpandable(descriptionExpandableCard, describeArrowIcon) }
         albumHeaderLayout.setOnClickListener { toggleExpandable(albumExpandableCard, albumArrowIcon) }
-        reAssessPlant.setOnClickListener {
-            startActivity(Intent(this, AssessPlantActivity::class.java))
-        }
         removeIotButton.setOnClickListener {
             showRemoveDeviceConfirmation()
         }
         editProfileImage.setOnClickListener { showImageSelectionDialog() }
         addIotButton.setOnClickListener { showAddDeviceDialog() }
+        val backButton = findViewById<ImageView>(R.id.backButton)
+        backButton.setOnClickListener {
+            finish()
+        }
         val userId = auth.currentUser?.uid
         if (userId != null) {
             Log.d("user id", userId)
@@ -269,7 +255,7 @@ class PlantProfileActivity : AppCompatActivity() {
         checkDiseaseButton.setOnClickListener {
             showDiseaseCheckSourceDialog()
         }
-        plantRef = database.reference.child("users").child(userId!!).child("plants").child(plantName)
+        plantRef = database.reference.child("users").child(userId!!).child("plants").child(nickname)
         delButton.setOnClickListener {
             showDeleteConfirmationDialog()
         }
@@ -284,8 +270,8 @@ class PlantProfileActivity : AppCompatActivity() {
                 result.data?.data?.let { uri ->
                     val intent = Intent(this, CameraActivity::class.java).apply {
                         putExtra("galleryImageUri", uri.toString())
-                        putExtra("cameraType", "disease")
-                        putExtra("plantName", plantName)
+                        putExtra("assessmentType", "disease")
+                        putExtra("nickname", nickname)
                         putExtra("userId", auth.currentUser?.uid)
                     }
                     diseaseCheckLauncher.launch(intent)
@@ -318,10 +304,10 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         reassessHealthIndexButton.setOnClickListener {
             val intent = Intent(this, CameraActivity::class.java).apply {
-                putExtra("cameraType", "reassess")
-                putExtra("plantName", plantName)
+                putExtra("assessmentType", "reassess")
+                putExtra("nickname", nickname)
                 putExtra("userId", userId)
-                Log.d("testing", plantName + userId)
+                Log.d("testing", nickname + userId)
             }
             reassessLauncher.launch(intent)
         }
@@ -331,8 +317,8 @@ class PlantProfileActivity : AppCompatActivity() {
                 result.data?.data?.let { uri ->
                     val intent = Intent(this, CameraActivity::class.java).apply {
                         putExtra("galleryImageUri", uri.toString())
-                        putExtra("cameraType", "reassess")
-                        putExtra("plantName", plantName)
+                        putExtra("assessmentType", "reassess")
+                        putExtra("nickname", nickname)
                         putExtra("userId", auth.currentUser?.uid)
                     }
                     reassessLauncher.launch(intent)
@@ -370,7 +356,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
         val entries = mutableListOf<Entry>()
         val labels = mutableListOf<String>()
-        val dateFormat = SimpleDateFormat("dd-MM-yyyy-HH:mm", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
 
         val sortedData = data.entries.mapNotNull {
             try {
@@ -548,11 +534,11 @@ class PlantProfileActivity : AppCompatActivity() {
 
             plantRef.removeValue().addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    Toast.makeText(this, "Plant deleted", Toast.LENGTH_SHORT).show()
+                    showToast(this, "Plant deleted")
                     startActivity(Intent(this, HomePageActivity::class.java))
                     finish()
                 } else {
-                    Toast.makeText(this, "Deletion failed", Toast.LENGTH_SHORT).show()
+                    showToast(this, "Deletion failed")
                 }
             }
         }
@@ -561,7 +547,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private fun showImageSelectionDialog() {
         val imageUrls = albumAdapter.getImageUrls()
         if (imageUrls.isEmpty()) {
-            Toast.makeText(this, "No images available in the PlantPal album", Toast.LENGTH_SHORT).show()
+            showToast(this, "No images available in the PlantPal album")
             return
         }
 
@@ -609,28 +595,6 @@ class PlantProfileActivity : AppCompatActivity() {
         }
     }
 
-    private class ImageAdapter(private val imageUrls: List<String>) : BaseAdapter() {
-        override fun getCount(): Int = imageUrls.size
-        override fun getItem(position: Int): String = imageUrls[position]
-        override fun getItemId(position: Int): Long = position.toLong()
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val imageView = (convertView as? ImageView) ?: ImageView(parent.context).apply {
-                layoutParams = AbsListView.LayoutParams(
-                    AbsListView.LayoutParams.MATCH_PARENT,
-                    resources.getDimensionPixelSize(R.dimen.grid_item_height)
-                )
-                scaleType = ImageView.ScaleType.CENTER_CROP
-            }
-
-            Glide.with(parent.context)
-                .load(imageUrls[position])
-                .into(imageView)
-
-            return imageView
-        }
-
-    }
     private inner class ProfileImageAdapter(private val imageUrls: List<String>) :
         RecyclerView.Adapter<ProfileImageAdapter.ViewHolder>() {
 
@@ -671,16 +635,16 @@ class PlantProfileActivity : AppCompatActivity() {
     }
     private fun updateProfileImage(imageUrl: String) {
         val userId = auth.currentUser?.uid ?: return
-        database.reference.child("users").child(userId).child("plants").child(plantName)
+        database.reference.child("users").child(userId).child("plants").child(nickname)
             .child("image").setValue(imageUrl)
             .addOnSuccessListener {
                 Glide.with(this)
                     .load(imageUrl)
                     .into(latestPlantImage)
-                Toast.makeText(this, "Profile image updated", Toast.LENGTH_SHORT).show()
+                showToast(this, "Profile image updated")
             }
             .addOnFailureListener {
-                Toast.makeText(this, "Failed to update image", Toast.LENGTH_SHORT).show()
+                showToast(this, "Failed to update image")
             }
     }
     private fun showReassessmentSourceDialog() {
@@ -709,8 +673,8 @@ class PlantProfileActivity : AppCompatActivity() {
 
     private fun launchCameraReassessment() {
         val intent = Intent(this, CameraActivity::class.java).apply {
-            putExtra("cameraType", "reassess")
-            putExtra("plantName", plantName)
+            putExtra("assessmentType", "reassess")
+            putExtra("nickname", nickname)
             putExtra("userId", auth.currentUser?.uid)
         }
         reassessLauncher.launch(intent)
@@ -790,7 +754,7 @@ class PlantProfileActivity : AppCompatActivity() {
         sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 if (!snapshot.exists()) {
-                    Toast.makeText(this@PlantProfileActivity, "Device not found", Toast.LENGTH_SHORT).show()
+                    showToast(this@PlantProfileActivity, "Device not found")
                     return
                 }
 
@@ -805,7 +769,7 @@ class PlantProfileActivity : AppCompatActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@PlantProfileActivity, "Database error", Toast.LENGTH_SHORT).show()
+                showToast(this@PlantProfileActivity, "Database error")
             }
         })
     }
@@ -813,7 +777,7 @@ class PlantProfileActivity : AppCompatActivity() {
         iotId: String,
         newUserId: String,
         oldUserId: String?,
-        oldPlantName: String?
+        oldnickname: String?
     ) {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
         val whiteColor = ContextCompat.getColor(this, R.color.white)
@@ -824,7 +788,7 @@ class PlantProfileActivity : AppCompatActivity() {
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val message = SpannableString("This device is currently connected to '$oldPlantName'. " +
+        val message = SpannableString("This device is currently connected to '$oldnickname'. " +
                 "Do you want to move it to this plant?").apply {
             setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -833,7 +797,7 @@ class PlantProfileActivity : AppCompatActivity() {
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton("Move Device") { _, _ ->
-                proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldPlantName)
+                proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldnickname)
             }
             .setNegativeButton("Cancel", null)
             .create()
@@ -873,32 +837,28 @@ class PlantProfileActivity : AppCompatActivity() {
         iotId: String,
         newUserId: String,
         oldUserId: String?,
-        oldPlantName: String?
+        oldnickname: String?
     ) {
         val updates = hashMapOf<String, Any>()
 
-        if (oldUserId != null && oldPlantName != null) {
-            updates["users/$oldUserId/plants/$oldPlantName/IotId"] = "None"
+        if (oldUserId != null && oldnickname != null) {
+            updates["users/$oldUserId/plants/$oldnickname/IotId"] = "None"
         }
 
-        updates["users/$newUserId/plants/$plantName/IotId"] = iotId
+        updates["users/$newUserId/plants/$nickname/IotId"] = iotId
         updates["Sensors/$iotId/connectedUser"] = newUserId
-        updates["Sensors/$iotId/connectedPlant"] = plantName
+        updates["Sensors/$iotId/connectedPlant"] = nickname
 
         database.reference.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 loadPlantData()
-                Toast.makeText(
+                showToast(
                     this@PlantProfileActivity,
-                    "Device connected successfully",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    "Device connected successfully")
             } else {
-                Toast.makeText(
+                showToast(
                     this@PlantProfileActivity,
-                    "Connection failed: ${task.exception?.message}",
-                    Toast.LENGTH_SHORT
-                ).show()
+                    "Connection failed: ${task.exception?.message}")
             }
         }
     }
@@ -929,8 +889,8 @@ class PlantProfileActivity : AppCompatActivity() {
 
     private fun launchDiseaseCamera() {
         val intent = Intent(this, CameraActivity::class.java).apply {
-            putExtra("cameraType", "disease")
-            putExtra("plantName", plantName)
+            putExtra("assessmentType", "disease")
+            putExtra("nickname", nickname)
             putExtra("userId", auth.currentUser?.uid)
         }
         diseaseCheckLauncher.launch(intent)
@@ -942,23 +902,6 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         diseaseGalleryLauncher.launch(galleryIntent)
     }
-    private fun checkAndConnectIotDevice(iotId: String) {
-        val sensorRef = database.reference.child("Sensors").child(iotId)
-        sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                if (snapshot.exists()) {
-                    plantRef.child("IotId").setValue(iotId)
-                        .addOnSuccessListener { loadPlantData() }
-                } else {
-                    Toast.makeText(this@PlantProfileActivity, "Device not found", Toast.LENGTH_SHORT).show()
-                }
-            }
-            override fun onCancelled(error: DatabaseError) {
-                Toast.makeText(this@PlantProfileActivity, "Database error", Toast.LENGTH_SHORT).show()
-            }
-        })
-    }
-
 
     private fun showRemoveDeviceConfirmation() {
 
@@ -1008,17 +951,17 @@ class PlantProfileActivity : AppCompatActivity() {
 
             if (currentIotId != "None") {
                 val updates = hashMapOf<String, Any>(
-                    "users/${auth.uid}/plants/$plantName/IotId" to "None",
+                    "users/${auth.uid}/plants/$nickname/IotId" to "None",
                     "Sensors/$currentIotId/connectedUser" to "None",
                     "Sensors/$currentIotId/connectedPlant" to "None"
                 )
 
                 database.reference.updateChildren(updates).addOnCompleteListener { task ->
                     if (task.isSuccessful) {
-                        Toast.makeText(this, "Device removed", Toast.LENGTH_SHORT).show()
+                        showToast(this, "Device removed")
                         loadPlantData()
                     } else {
-                        Toast.makeText(this, "Failed to update sensor", Toast.LENGTH_SHORT).show()
+                        showToast(this, "Failed to update sensor")
                     }
                 }
             }
@@ -1026,7 +969,7 @@ class PlantProfileActivity : AppCompatActivity() {
     }
     private fun loadPlantData() {
         val userId = auth.currentUser?.uid ?: return finish()
-        val plantRef = database.reference.child("users").child(userId).child("plants").child(plantName)
+        val plantRef = database.reference.child("users").child(userId).child("plants").child(nickname)
 
         plantRef.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
@@ -1043,7 +986,7 @@ class PlantProfileActivity : AppCompatActivity() {
                     diseaseExpandableCard.visibility = View.GONE
                 }
 
-                plantNickname.text = plantName.capitalizeEachWord()
+                plantNickname.text = nickname.capitalizeEachWord()
                 plantSpecies.text = snapshot.child("species").getValue(String::class.java) ?: "Unknown species".capitalizeEachWord()
 
                 val iotId = snapshot.child("IotId").getValue(String::class.java) ?: "None"
@@ -1248,7 +1191,7 @@ class PlantProfileActivity : AppCompatActivity() {
 
             override fun onCancelled(error: DatabaseError) {
                 Log.e("PlantProfileActivity", "Database error: ${error.message}")
-                Toast.makeText(this@PlantProfileActivity, "Failed to load plant data", Toast.LENGTH_SHORT).show()
+                showToast(this@PlantProfileActivity, "Failed to load plant data")
                 finish()
             }
         })
@@ -1349,25 +1292,6 @@ class PlantProfileActivity : AppCompatActivity() {
         expansionStates[sectionKey.id] = !isExpanded
     }
 
-    data class PlantBook(
-        val pid: String,
-        val display_pid: String,
-        val alias: String,
-        val category: String,
-        val max_light_mmol: Int,
-        val min_light_mmol: Int,
-        val max_light_lux: Int,
-        val min_light_lux: Int,
-        val max_temp: Int,
-        val min_temp: Int,
-        val max_env_humid: Int,
-        val min_env_humid: Int,
-        val max_soil_moist: Int,
-        val min_soil_moist: Int,
-        val max_soil_ec: Int,
-        val min_soil_ec: Int,
-        val image_url: String
-    )
     private fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
         val value = snapshot.child(field).value
         return when (value) {
@@ -1382,11 +1306,6 @@ class PlantProfileActivity : AppCompatActivity() {
             is String -> value
             is List<*> -> value.joinToString(", ")
             else -> "N/A"
-        }
-    }
-    private fun String.capitalizeEachWord(): String {
-        return this.split(" ").joinToString(" ") { word ->
-            word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         }
     }
 }

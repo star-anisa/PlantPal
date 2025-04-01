@@ -1,4 +1,3 @@
-// DiseaseResponse.kt
 data class DiseaseResponse(
     val result: DiseaseResult
 )

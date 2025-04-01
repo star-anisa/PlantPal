@@ -93,19 +93,19 @@ class PlantFormActivity : AppCompatActivity() {
     ): Boolean {
         return when {
             nickname.isEmpty() -> {
-                showToast("Please enter a nickname")
+                showToast(this, "Please enter a nickname")
                 false
             }
             isIndoor.isEmpty() -> {
-                showToast("Please select indoor/outdoor")
+                showToast(this, "Please select indoor/outdoor")
                 false
             }
             iotChecked == -1 -> {
-                showToast("Please select IoT connection")
+                showToast(this, "Please select IoT connection")
                 false
             }
             (iotChecked == R.id.radio_yes && iotId.isEmpty()) -> {
-                showToast("Please enter IoT device ID")
+                showToast(this, "Please enter IoT device ID")
                 false
             }
             else -> true
@@ -114,7 +114,7 @@ class PlantFormActivity : AppCompatActivity() {
 
     private fun checkFirebaseAndProceed(nickname: String, iotId: String, type: String) {
         val userId = auth.currentUser?.uid ?: run {
-            showToast("User not authenticated")
+            showToast(this, "User not authenticated")
             return
         }
 
@@ -122,7 +122,7 @@ class PlantFormActivity : AppCompatActivity() {
             .addListenerForSingleValueEvent(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     if (snapshot.exists()) {
-                        showToast("Plant nickname already exists")
+                        showToast(this@PlantFormActivity, "Plant nickname already exists")
                     } else {
                         currentNickname = nickname
                         currentIotId = iotId
@@ -138,7 +138,7 @@ class PlantFormActivity : AppCompatActivity() {
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    showToast("Database error: ${error.message}")
+                    showToast(this@PlantFormActivity, "Database error: ${error.message}")
                 }
             })
     }
@@ -171,15 +171,11 @@ class PlantFormActivity : AppCompatActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                showToast("Database error: ${error.message}")
+                showToast(this@PlantFormActivity, "Database error: ${error.message}")
             }
         })
     }
-    private fun String.capitalizeEachWord(): String {
-        return this.split(" ").joinToString(" ") { word ->
-            word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-        }
-    }
+
     private fun showIotConflictDialog(existingUserId: String, existingPlantName: String) {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
         val redColor = ContextCompat.getColor(this, R.color.red)
@@ -213,19 +209,19 @@ class PlantFormActivity : AppCompatActivity() {
                 getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
             }
     }
-    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
-        val updates = hashMapOf<String, Any>(
-            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
-        )
-
-        database.updateChildren(updates).addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                proceedWithImagePick()
-            } else {
-                showToast("Failed to update existing IoT assignment: ${task.exception?.message}")
-            }
-        }
-    }
+//    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
+//        val updates = hashMapOf<String, Any>(
+//            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
+//        )
+//
+//        database.updateChildren(updates).addOnCompleteListener { task ->
+//            if (task.isSuccessful) {
+//                proceedWithImagePick()
+//            } else {
+//                showToast(this, "Failed to update existing IoT assignment: ${task.exception?.message}")
+//            }
+//        }
+//    }
     private fun proceedWithImagePick() {
         if (checkPermissions()) {
             showImagePickDialog()
@@ -309,7 +305,7 @@ class PlantFormActivity : AppCompatActivity() {
             if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                 showImagePickDialog()
             } else {
-                showToast("Permissions required to continue")
+                showToast(this,"Permissions required to continue")
             }
         }
     }
@@ -361,8 +357,10 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("userId", userIdToSend)
             putExtra("IotId", currentIotId)
             putExtra("type", currentType)
+            putExtra("assessmentType", "identification")
             startActivityForResult(this, CAMERA_REQUEST)
         }
+        finish()
     }
 
     private fun openGallery() {
@@ -398,12 +396,10 @@ class PlantFormActivity : AppCompatActivity() {
                 putExtra("userId", userIdToSend)
                 putExtra("IotId", currentIotId)
                 putExtra("type", currentType)
+                putExtra("assessmentType", "identification")
                 startActivity(this)
             }
+            finish()
         }
-    }
-
-    private fun showToast(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 }

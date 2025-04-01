@@ -2,21 +2,13 @@ package com.dama.plantpal
 
 import DiseaseResponse
 import DiseaseSuggestion
-import android.content.Intent
-import android.graphics.Typeface
+import LoadingHelper
 import android.net.Uri
 import android.os.Bundle
-import android.text.Spannable
-import android.text.SpannableString
-import android.text.style.StyleSpan
 import android.util.Log
 import android.view.View
-import android.view.ViewGroup
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
@@ -39,17 +31,22 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private lateinit var loadingText: TextView
     private lateinit var diseaseNames: TextView
     private var currentSuggestionIndex = 0
-    private lateinit var plantName: String
+    private lateinit var nickname: String
     private lateinit var userId: String
+    private lateinit var loadingHelper: LoadingHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_disease_assessment)
+        setContentView(R.layout.activity_plant_or_disease_identification)
 
-        plantName = sanitizePlantName(intent.getStringExtra("plantName") ?: "")
+        nickname = sanitizePlantName(intent.getStringExtra("nickname") ?: "")
         userId = intent.getStringExtra("userId") ?: ""
         val imageUriString = intent.getStringExtra("IMAGE_URI")
         val imageUri = Uri.parse(imageUriString)
+
+        loadingHelper = LoadingHelper(this).apply {
+            init(R.id.loadingScreen, R.id.loadingSpinner, R.id.loadingScreenPlaceHolder)
+        }
 
         initializeViews()
         setupImage(imageUri)
@@ -65,9 +62,9 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
             .into(loadingSpinner)
         loadingText = findViewById(R.id.loadingScreenPlaceHolder)
 
-        captureImage = findViewById(R.id.checkDiseaseImage)
-        identificationResults = findViewById(R.id.diseaseResults)
-        diseaseNames = findViewById(R.id.diseaseNames)
+        captureImage = findViewById(R.id.userPlantImage)
+        identificationResults = findViewById(R.id.results)
+        diseaseNames = findViewById(R.id.suggestedNames)
     }
 
     private fun setupImage(imageUri: Uri) {
@@ -81,7 +78,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private fun analyzeImage(imageUri: Uri) {
         lifecycleScope.launch {
             try {
-                showLoading("Analyzing plant health")
+                loadingHelper.showLoading("Analyzing plant health")
                 val imageBase64 = withContext(Dispatchers.IO) {
                     imageUriToBase64(contentResolver, imageUri)
                         ?: throw IOException("Failed to convert image to base64")
@@ -92,7 +89,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                         contentResolver = contentResolver,
                         uri = imageUri,
                         userId = userId,
-                        nickname = plantName
+                        nickname = nickname
                     )
                 }
 
@@ -111,7 +108,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 handleError(e)
             } finally {
-                hideLoading()
+                loadingHelper.hideLoading()
             }
         }
     }
@@ -158,62 +155,22 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                     }
                 }
 
+                val currentSuggestion = ((index % response.result.disease.suggestions.size) + 1).toString() + " / " + (response.result.disease.suggestions.size).toString()
+
                 identificationResults.text = formatTextWithBoldLabels(
                     "DISEASE NAME: ${suggestion.name.capitalizeEachWord()}\n\n" +
+                            "SUGESSTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
                             "PROBABILITY: ${"%.1f".format(suggestion.probability * 100)}%\n\n" +
                             "DESCRIPTION: ${suggestion.details.description}\n\n" +
                             "TREATMENT:\n$treatmentText"
                 )
 
-                initializeHorizontalScrollView(suggestion.similar_images.map { it.url })
+                initialiseHorizontalScrollView(this@DiseaseAssessmentActivity, suggestion.similar_images.map { it.url })
 
             } catch (e: Exception) {
                 handleError(e)
             }
         }
-    }
-
-    private fun initializeHorizontalScrollView(imageUrls: List<String>) {
-        val root: LinearLayout = findViewById(R.id.horizontal_gallery)
-        root.removeAllViews()
-
-        if (imageUrls.isEmpty()) return
-
-        val horizontalScrollView = HorizontalScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        val linearLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        imageUrls.forEach { url ->
-            ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(500, 500).apply {
-                    setMargins(8, 0, 8, 0)
-                }
-                scaleType = ImageView.ScaleType.FIT_CENTER
-
-                Glide.with(context)
-                    .load(url)
-                    .placeholder(R.drawable.login_page_image)
-                    .error(R.drawable.login_page_image)
-                    .override(500, 500)
-                    .into(this)
-
-                linearLayout.addView(this)
-            }
-        }
-
-        horizontalScrollView.addView(linearLayout)
-        root.addView(horizontalScrollView)
     }
 
     private fun setupActionButtons(response: DiseaseResponse, imageUrl: String?) {
@@ -227,24 +184,24 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.yesButton).setOnClickListener {
             lifecycleScope.launch {
                 try {
-                    showLoading("Saving diagnosis")
+                    loadingHelper.showLoading("Saving diagnosis")
 
                     response.result.disease.suggestions.getOrNull(currentSuggestionIndex)?.let { suggestion ->
                         saveDiagnosisToFirebase(suggestion, imageUrl)
-                        navigateToHome()
+                        NavigationHelper.navigateToPlantProfile(this@DiseaseAssessmentActivity, nickname)
                     } ?: showError("Invalid suggestion index")
 
                 } catch (e: Exception) {
                     handleError(e)
                 } finally {
-                    hideLoading()
+                    loadingHelper.hideLoading()
                 }
             }
         }
     }
     private fun saveDiagnosisToFirebase(suggestion: DiseaseSuggestion, imageUrl: String?) {
         val database = FirebaseDatabase.getInstance().reference
-        val plantRef = database.child("users").child(userId).child("plants").child(plantName)
+        val plantRef = database.child("users").child(userId).child("plants").child(nickname)
 
         val diagnosisData = mapOf(
             "diagnosis" to mapOf(
@@ -272,69 +229,11 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
         plantRef.updateChildren(diagnosisData).addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                Toast.makeText(this, "Diagnosis saved", Toast.LENGTH_SHORT).show()
+                showToast(this, "Diagnosis saved")
             } else {
                 Log.e("Firebase", "Save failed", task.exception)
                 showError("Save failed: ${task.exception?.message}")
             }
-        }
-    }
-
-    private fun navigateToHome() {
-        startActivity(
-            Intent(this, HomePageActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }
-        )
-        finish()
-    }
-
-    private fun sanitizePlantName(name: String): String {
-        return name.replace("[^a-zA-Z0-9]".toRegex(), "_")
-    }
-
-    private fun String.capitalizeEachWord(): String {
-        return split(" ").joinToString(" ") { it.replaceFirstChar(Char::titlecase) }
-    }
-
-    private fun formatTextWithBoldLabels(text: String): SpannableString {
-        val spannable = SpannableString(text)
-        val labels = listOf(
-            "DISEASE NAME:",
-            "PROBABILITY:",
-            "DESCRIPTION:",
-            "TREATMENT:",
-            "CHEMICAL:",
-            "BIOLOGICAL:",
-            "PREVENTION:"
-        )
-
-        labels.forEach { label ->
-            var startIndex = text.indexOf(label)
-            while (startIndex != -1) {
-                val endIndex = startIndex + label.length
-                spannable.setSpan(
-                    StyleSpan(Typeface.BOLD),
-                    startIndex,
-                    endIndex,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                startIndex = text.indexOf(label, endIndex)
-            }
-        }
-        return spannable
-    }
-
-    private fun showLoading(message: String) {
-        runOnUiThread {
-            loadingScreen.visibility = View.VISIBLE
-            loadingText.text = message
-        }
-    }
-
-    private fun hideLoading() {
-        runOnUiThread {
-            loadingScreen.visibility = View.GONE
         }
     }
 
@@ -345,8 +244,8 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
     private fun showError(message: String) {
         runOnUiThread {
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            hideLoading()
+            showToast(this, message)
+            loadingHelper.hideLoading()
         }
     }
 }

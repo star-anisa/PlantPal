@@ -5,9 +5,8 @@ import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.widget.EditText
 import android.widget.TextView
-import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.FirebaseDatabase // Import Firebase Database
+import com.google.firebase.database.FirebaseDatabase
 
 class RegisterActivity : AppCompatActivity() {
 
@@ -38,13 +37,13 @@ class RegisterActivity : AppCompatActivity() {
 
         if (username.isEmpty() || email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty()) {
             toastMessage = "Please fill in all fields"
-            Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
+            showToast(this, toastMessage)
             return
         }
 
         if (password != passwordConfirm) {
             toastMessage = "Passwords do not match. Please try again."
-            Toast.makeText(this, toastMessage, Toast.LENGTH_LONG).show()
+            showToast(this, toastMessage)
             return
         }
 
@@ -62,19 +61,19 @@ class RegisterActivity : AppCompatActivity() {
                             .addOnCompleteListener { dbTask ->
                                 if (dbTask.isSuccessful) {
                                     toastMessage = "Registration successful!"
-                                    Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
+                                    showToast(this, toastMessage)
                                     startActivity(Intent(this, HomePageActivity::class.java))
                                     finish()
                                 } else {
                                     val error = dbTask.exception?.message ?: "Database error!"
-                                    Toast.makeText(this, "Error: $error", Toast.LENGTH_SHORT).show()
+                                    showToast(this, "Error: $error")
                                 }
                             }
                     }
                 } else {
                     val errorMessage = task.exception?.message ?: "Unknown error occurred"
                     toastMessage = "Registration failed: $errorMessage"
-                    Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
+                    showToast(this, toastMessage)
                 }
             }
     }

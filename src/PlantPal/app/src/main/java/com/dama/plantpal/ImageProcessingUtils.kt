@@ -1,12 +1,22 @@
 package com.dama.plantpal
 
-
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import android.util.Log
+
+fun calculateHealthIndex(contentResolver: ContentResolver, uri: Uri): String {
+    lateinit var averageVARI: String
+    val bitmap = loadBitmapFromUri(contentResolver, uri)
+    bitmap?.let {
+        val contrastedBitmap = applyContrastStretch(it)
+        val finalPixelData = extractPixelData(contrastedBitmap)
+        averageVARI = calculateVARI(finalPixelData).toString()
+    }
+    return averageVARI
+}
 
 fun loadBitmapFromUri(contentResolver: ContentResolver, uri: Uri): Bitmap? {
     return try {
@@ -138,8 +148,3 @@ fun imageUriToBase64(contentResolver: ContentResolver, uri: Uri): String {
 //    }
 //    return if (pixelCount > 0) totalVARI / pixelCount else 0f
 //}
-
-
-
-data class Pixel(val red: Int, val green: Int, val blue: Int)
-

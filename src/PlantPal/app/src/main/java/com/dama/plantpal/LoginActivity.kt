@@ -4,10 +4,8 @@ import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.util.Log
-import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 
 class LoginActivity : AppCompatActivity() {
@@ -34,7 +32,7 @@ class LoginActivity : AppCompatActivity() {
         val password = findViewById<EditText>(R.id.editTextPassword).text.toString().trim()
 
         if (email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Please fill in all the fields", Toast.LENGTH_SHORT).show()
+            showToast(this, "Please fill in all the fields")
             return
         }
 
@@ -43,17 +41,17 @@ class LoginActivity : AppCompatActivity() {
                 if (task.isSuccessful) {
                     val user = auth.currentUser
                     if (user != null) {
-                        Toast.makeText(this, "Login successful!", Toast.LENGTH_SHORT).show()
+                        showToast(this, "Login successful!")
                         val intent = Intent(this, HomePageActivity::class.java)
                         startActivity(intent)
 //                        finish() // commenting out this function call makes it so that you are not logged out when you exit the app, would it be better to remove this?
                     } else {
-                        Toast.makeText(this, "Please ensure you have made an account", Toast.LENGTH_LONG).show()
+                        showToast(this, "Please ensure you have made an account")
                     }
                 } else {
                     val errorMessage = task.exception?.message ?: "Unknown error occurred"
                     Log.w("Login", "signInWithEmail:failure", task.exception)
-                    Toast.makeText(this, "Login failed: $errorMessage", Toast.LENGTH_SHORT).show()
+                    showToast(this, "Login failed: $errorMessage")
                 }
             }
     }
