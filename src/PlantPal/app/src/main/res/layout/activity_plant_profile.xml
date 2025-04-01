@@ -13,6 +13,15 @@
         android:background="@color/white"
         tools:context=".PlantProfileActivity">
 
+        <ImageView
+            android:id="@+id/backButton"
+            android:layout_width="71dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="28dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/left_arrow" />
+
         <TextView
             android:id="@+id/plantNickname"
             android:layout_width="wrap_content"

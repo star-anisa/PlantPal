@@ -268,7 +268,6 @@ class AssessPlantActivity : AppCompatActivity() {
                 setResult(RESULT_OK)
                 clearPendingIotUpdates()
                 NavigationHelper.navigateToPlantProfile(this@AssessPlantActivity, nickname)
-//                finish()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {

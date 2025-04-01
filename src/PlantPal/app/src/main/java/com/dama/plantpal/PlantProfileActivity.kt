@@ -238,6 +238,10 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         editProfileImage.setOnClickListener { showImageSelectionDialog() }
         addIotButton.setOnClickListener { showAddDeviceDialog() }
+        val backButton = findViewById<ImageView>(R.id.backButton)
+        backButton.setOnClickListener {
+            finish()
+        }
         val userId = auth.currentUser?.uid
         if (userId != null) {
             Log.d("user id", userId)
