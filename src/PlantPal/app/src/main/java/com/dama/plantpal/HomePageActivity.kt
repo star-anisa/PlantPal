@@ -204,17 +204,15 @@ class HomePageActivity : AppCompatActivity() {
                         includePlant = true
                     }
                     for (child in plantSnapshot.children) {
-                        val value = child.getValue(String::class.java)
-                        if (value?.contains(searchQuery, ignoreCase = true) == true) {
+                        val value = child.getValue(Any::class.java)
+                        if (value is String && value.contains(searchQuery, ignoreCase = true)) {
                             includePlant = true
                             break
                         }
                     }
                     if (!includePlant) continue
                     val name = plantSnapshot.key ?: "Unknown"
-                    val image = plantSnapshot.child("image").getValue(String::class.java) ?: "image"
                     val favorite = plantSnapshot.child("favorite").getValue(String::class.java) ?: "no"
-                    val type = plantSnapshot.child("type").getValue(String::class.java) ?: "Unknown"
                     val isFavourited = favorite == "yes"
                     val imageUrl = plantSnapshot.child("image").getValue(String::class.java)
                     plantList.add(GridItem(name, imageUrl, isFavourited))
@@ -225,7 +223,6 @@ class HomePageActivity : AppCompatActivity() {
             override fun onCancelled(error: DatabaseError) {}
         })
     }
-
     override fun onBackPressed() {
         if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
             drawerLayout.closeDrawer(GravityCompat.START)
