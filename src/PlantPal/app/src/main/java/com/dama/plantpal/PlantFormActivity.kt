@@ -17,6 +17,8 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.view.View
 import android.widget.*
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -36,6 +38,7 @@ class PlantFormActivity : AppCompatActivity() {
     private var userIdToSend = ""
     private var pendingIotUpdateUserId: String? = null
     private var pendingIotUpdatePlant: String? = null
+    private lateinit var galleryLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +84,21 @@ class PlantFormActivity : AppCompatActivity() {
 
             if (validateInputs(nickname, isIndoor, iotChecked, iotId)) {
                 checkFirebaseAndProceed(nickname, iotId, isIndoor)
+            }
+        }
+
+        galleryLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                result.data?.data?.let { uri ->
+                    val intent = Intent(this, CameraActivity::class.java).apply {
+                        putExtra("galleryImageUri", uri.toString())
+                        putExtra("assessmentType", "reassess")
+                        putExtra("nickname", currentNickname)
+                        putExtra("userId", auth.currentUser?.uid)
+                    }
+                    startActivity(intent)
+
+                }
             }
         }
     }
@@ -386,9 +404,11 @@ class PlantFormActivity : AppCompatActivity() {
         }
     }
 
+
+
     private fun handleGalleryResult(data: Intent?) {
         data?.data?.let { uri ->
-            Intent(this, CameraActivity::class.java).apply {
+            val galleryIntent = Intent(this, CameraActivity::class.java).apply {
                 putExtra("pendingIotUserId", pendingIotUpdateUserId)
                 putExtra("pendingIotPlant", pendingIotUpdatePlant)
                 putExtra("galleryImageUri", uri.toString())
@@ -399,6 +419,7 @@ class PlantFormActivity : AppCompatActivity() {
                 putExtra("assessmentType", "identification")
                 startActivity(this)
             }
+            galleryLauncher.launch(galleryIntent)
             finish()
         }
     }
