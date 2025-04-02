@@ -311,7 +311,6 @@ class CameraActivity : AppCompatActivity() {
                 "image" to imageUri
             )
         )
-
         showLoading(true, "Updating health data...")
 
         FirebaseDatabase.getInstance().reference
