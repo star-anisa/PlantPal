@@ -121,13 +121,33 @@ class CameraActivity : AppCompatActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val uri = Uri.parse(uriString)
-                    val bitmap = loadBitmapFromUri(contentResolver, uri)
+
+                    // 1. Try to get persistable permissions (only works if URI was granted with FLAG_GRANT_PERSISTABLE)
+                    try {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (e: SecurityException) {
+                        // 2. Fallback: Copy the file to app's private storage
+                        val tempFile = createImageFile()
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            tempFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        currentPhotoPath = tempFile.absolutePath
+                    }
+
+                    val finalUri = currentPhotoPath?.let { Uri.fromFile(File(it)) } ?: uri
+
+                    val bitmap = loadBitmapFromUri(contentResolver, finalUri)
                     bitmap?.let {
                         withContext(Dispatchers.Main) {
                             viewBinding.imagePreview.setImageBitmap(bitmap)
                             viewBinding.imagePreview.visibility = View.VISIBLE
 
-                            processAndLaunchAssessment(uri)
+                            processAndLaunchAssessment(finalUri)
                         }
                     }
                 } catch (e: Exception) {
