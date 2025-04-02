@@ -10,11 +10,9 @@ object NavigationHelper {
 
     fun navigateToPlantProfile(
         activity: Activity,
-        plantName: String,
-        flags: Int = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+        plantName: String
     ) {
         Intent(activity, PlantProfileActivity::class.java).apply {
-            this.flags = flags
             putExtra("PLANT_NAME", plantName)
             activity.startActivity(this)
         }

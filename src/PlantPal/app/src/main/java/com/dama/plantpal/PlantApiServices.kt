@@ -94,7 +94,7 @@ object PlantApiService {
     fun callPlantBookAPI(plantName: String): String? {
         val accessToken = getAccessToken() ?: return null
 
-        val scientificName = plantName.replace("-", " ").lowercase()
+        val scientificName = plantName.replace("-", " ").replace(" × ", " ").lowercase()
         Log.d("plantname for searching plant book api", scientificName)
         val encodedName = URLEncoder.encode(scientificName, "UTF-8")
 

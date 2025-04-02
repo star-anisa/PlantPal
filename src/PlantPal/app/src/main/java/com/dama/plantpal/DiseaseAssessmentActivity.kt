@@ -159,7 +159,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
                 identificationResults.text = formatTextWithBoldLabels(
                     "DISEASE NAME: ${suggestion.name.capitalizeEachWord()}\n\n" +
-                            "SUGESSTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
+                            "SUGGESTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
                             "PROBABILITY: ${"%.1f".format(suggestion.probability * 100)}%\n\n" +
                             "DESCRIPTION: ${suggestion.details.description}\n\n" +
                             "TREATMENT:\n$treatmentText"
