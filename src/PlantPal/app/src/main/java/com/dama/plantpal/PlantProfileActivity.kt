@@ -435,9 +435,9 @@ class PlantProfileActivity : AppCompatActivity() {
             }
 
             axisLeft.apply {
-                granularity = 0.5f
+                granularity = 1.0f
                 axisMinimum = 0f
-                axisMaximum = 2.5f
+                axisMaximum = 10f
                 axisLineColor = Color.DKGRAY
                 textColor = Color.BLACK
                 typeface = Typeface.SANS_SERIF
