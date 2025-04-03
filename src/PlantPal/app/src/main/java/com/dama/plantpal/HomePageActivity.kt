@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import Config
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -91,7 +92,7 @@ class HomePageActivity : AppCompatActivity() {
         }
 
 
-        recyclerView.layoutManager = GridLayoutManager(this, 2)
+        recyclerView.layoutManager = GridLayoutManager(this, Config.HOME_PAGE_GRID_SPAN_COUNT)
         adapter = GridAdapter(plantList, database, auth)
         recyclerView.adapter = adapter
 

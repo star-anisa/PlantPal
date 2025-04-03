@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import Config
 import LoadingHelper
 import android.net.Uri
 import android.os.Bundle
@@ -31,7 +32,7 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var IotId: String
     private lateinit var type: String
     private lateinit var database: DatabaseReference
-    private var currentSuggestionIndex = 0
+    private var currentSuggestionIndex = Config.CURRENT_SUGEGSTION_INDEX
     private lateinit var loadingHelper: LoadingHelper
 
 
@@ -298,7 +299,7 @@ class AssessPlantActivity : AppCompatActivity() {
         }
 
         val plantName = suggestion.name ?: "Unknown plant"
-        val probability = suggestion.probability?.times(100)?.let {
+        val probability = suggestion.probability?.times(Config.PROBABILITY_NORMALISATION_VALUE)?.let {
         "%.1f%%".format(it)
         }
         val similarImages = suggestion.similar_images?.mapNotNull { it.url } ?: emptyList()

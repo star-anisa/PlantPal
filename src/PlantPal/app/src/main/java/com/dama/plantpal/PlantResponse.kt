@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import Config
 import com.google.gson.annotations.SerializedName
 
 data class PlantResponse(
@@ -75,14 +76,14 @@ fun Suggestion.toMap(): Map<String, Any> {
 }
 
 data class PlantSensorDetails(
-    val max_light_lux: Int =157634525,
-    val min_light_lux: Int = 157634525,
-    val max_temp: Int = 157634525,
-    val min_temp: Int = 157634525,
-    val max_env_humid: Int = 157634525,
-    val min_env_humid: Int = 157634525,
-    val max_soil_moist: Int = 157634525,
-    val min_soil_moist: Int = 157634525,
+    val max_light_lux: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val min_light_lux: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val max_temp: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val min_temp: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val max_env_humid: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val min_env_humid: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val max_soil_moist: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
+    val min_soil_moist: Int = Config.UNACHIEVEABLE_DEFAULT_VALUE,
 )
 
 fun PlantSensorDetails.toMap(): Map<String, Any> {

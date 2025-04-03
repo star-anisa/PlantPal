@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import Config
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -45,7 +46,7 @@ fun applyContrastStretch(bitmap: Bitmap): Bitmap {
     val height = bitmap.height
     val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
 
-    val hist = IntArray(256)
+    val hist = IntArray(Config.HISTOGRAM_SIZE)
     for (y in 0 until height) {
         for (x in 0 until width) {
             val pixel = bitmap.getPixel(x, y)
@@ -55,16 +56,16 @@ fun applyContrastStretch(bitmap: Bitmap): Bitmap {
     }
 
     val totalPixels = width * height
-    var low = findPercentile(hist, totalPixels, 0.05)
-    var high = findPercentile(hist, totalPixels, 0.95)
+    var low = findPercentile(hist, totalPixels, Config.CONTRAST_STRETCH_LOWER)
+    var high = findPercentile(hist, totalPixels, Config.CONTRAST_STRETCH_UPPER)
 
     for (y in 0 until height) {
         for (x in 0 until width) {
             val pixel = bitmap.getPixel(x, y)
-            val r = stretchComponent((pixel shr 16) and 0xFF, low, high)
-            val g = stretchComponent((pixel shr 8) and 0xFF, low, high)
-            val b = stretchComponent(pixel and 0xFF, low, high)
-            val stretchedPixel = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            val r = stretchComponent((pixel shr 16) and Config.MASK, low, high)
+            val g = stretchComponent((pixel shr 8) and Config.MASK, low, high)
+            val b = stretchComponent(pixel and Config.MASK, low, high)
+            val stretchedPixel = (Config.MASK shl 24) or (r shl 16) or (g shl 8) or b
             output.setPixel(x, y, stretchedPixel)
         }
     }
@@ -96,9 +97,9 @@ fun extractPixelData(bitmap: Bitmap): List<PixelData> {
             val pixel = bitmap.getPixel(x, y)
             pixels.add(
                 PixelData(
-                    r = (pixel shr 16) and 0xFF,
-                    g = (pixel shr 8) and 0xFF,
-                    b = pixel and 0xFF
+                    r = (pixel shr 16) and Config.MASK,
+                    g = (pixel shr 8) and Config.MASK,
+                    b = pixel and Config.MASK
                 )
             )
         }

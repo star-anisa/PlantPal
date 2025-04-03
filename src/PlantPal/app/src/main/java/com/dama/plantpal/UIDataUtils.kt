@@ -68,7 +68,7 @@ fun initialiseHorizontalScrollView(activity: Activity, imageUrls: List<String>) 
 
     imageUrls.forEach { url ->
         ImageView(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(500, 500).apply {
+            layoutParams = LinearLayout.LayoutParams(Config.HORIZONTAL_SCROLL_IMAGE_DIMENSION, Config.HORIZONTAL_SCROLL_IMAGE_DIMENSION).apply {
                 setMargins(8, 0, 8, 0)
             }
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -77,7 +77,7 @@ fun initialiseHorizontalScrollView(activity: Activity, imageUrls: List<String>) 
                 .load(url)
                 .placeholder(R.drawable.login_page_image)
                 .error(R.drawable.login_page_image)
-                .override(500, 500)
+                .override(Config.HORIZONTAL_SCROLL_IMAGE_DIMENSION, Config.HORIZONTAL_SCROLL_IMAGE_DIMENSION)
                 .into(this)
 
             linearLayout.addView(this)

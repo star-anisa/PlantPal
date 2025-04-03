@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import Config
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -29,9 +30,6 @@ import com.google.firebase.database.*
 class PlantFormActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
-    private val CAMERA_REQUEST = 100
-    private val GALLERY_REQUEST = 200
-    private val PERMISSION_REQUEST_CODE = 300
     private var currentNickname = ""
     private var currentIotId = ""
     private var currentType = ""
@@ -309,7 +307,7 @@ class PlantFormActivity : AppCompatActivity() {
         ActivityCompat.requestPermissions(
             this,
             permissionsToRequest,
-            PERMISSION_REQUEST_CODE
+            Config.PERMISSION_REQUEST_CODE
         )
     }
 
@@ -319,7 +317,7 @@ class PlantFormActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == PERMISSION_REQUEST_CODE) {
+        if (requestCode == Config.PERMISSION_REQUEST_CODE) {
             if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                 showImagePickDialog()
             } else {
@@ -376,7 +374,7 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("IotId", currentIotId)
             putExtra("type", currentType)
             putExtra("assessmentType", "identification")
-            startActivityForResult(this, CAMERA_REQUEST)
+            startActivityForResult(this, Config.CAMERA_REQUEST)
         }
         finish()
     }
@@ -386,7 +384,7 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("pendingIotUserId", pendingIotUpdateUserId)
             putExtra("pendingIotPlant", pendingIotUpdatePlant)
             type = "image/*"
-            startActivityForResult(this, GALLERY_REQUEST)
+            startActivityForResult(this, Config.GALLERY_REQUEST)
         }
     }
 
@@ -394,8 +392,8 @@ class PlantFormActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode == RESULT_OK) {
             when (requestCode) {
-                GALLERY_REQUEST -> handleGalleryResult(data)
-                CAMERA_REQUEST -> finish()
+                Config.GALLERY_REQUEST -> handleGalleryResult(data)
+                Config.CAMERA_REQUEST -> finish()
             }
         }
         if (resultCode == RESULT_CANCELED) {

@@ -30,7 +30,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private lateinit var loadingSpinner: ImageView
     private lateinit var loadingText: TextView
     private lateinit var diseaseNames: TextView
-    private var currentSuggestionIndex = 0
+    private var currentSuggestionIndex = Config.CURRENT_SUGEGSTION_INDEX
     private lateinit var nickname: String
     private lateinit var userId: String
     private lateinit var loadingHelper: LoadingHelper
@@ -159,8 +159,8 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
                 identificationResults.text = formatTextWithBoldLabels(
                     "DISEASE NAME: ${suggestion.name.capitalizeEachWord()}\n\n" +
-                            "SUGGESTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
-                            "PROBABILITY: ${"%.1f".format(suggestion.probability * 100)}%\n\n" +
+                            "SUGESSTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
+                            "PROBABILITY: ${"%.1f".format(suggestion.probability * Config.PROBABILITY_NORMALISATION_VALUE)}%\n\n" +
                             "DESCRIPTION: ${suggestion.details.description}\n\n" +
                             "TREATMENT:\n$treatmentText"
                 )
