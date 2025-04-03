@@ -10,223 +10,228 @@ import com.amazonaws.services.s3.model.PutObjectRequest
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
 object PlantApiService {
+    private const val TAG = "PlantApiService"
+    private const val DEFAULT_LAT = 49.207
+    private const val DEFAULT_LON = 16.608
 
     fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
-        val apiKey = BuildConfig.PLANT_ID_API_KEY
-        val url = URL(
-            "https://plant.id/api/v3/identification?details=common_names,url,description,taxonomy,rank,gbif_id,inaturalist_id,image,synonyms,edible_parts,watering," +
-                    "best_light_condition,best_soil_type,common_uses,cultural_significance,toxicity,best_watering,propagation_methods,taxonomy&language=en"
-        )
+        val details = listOf(
+            "common_names", "url", "description", "taxonomy", "rank",
+            "gbif_id", "inaturalist_id", "image", "synonyms", "edible_parts",
+            "watering", "best_light_condition", "best_soil_type", "common_uses",
+            "cultural_significance", "toxicity", "best_watering", "propagation_methods"
+        ).joinToString(",")
 
-        val jsonPayload = JSONObject().apply {
-            put("images", JSONArray().apply { put(imageBase64) })
-            put("latitude", 49.207)
-            put("longitude", 16.608)
-            put("similar_images", true)
-        }.toString()
-
-        return try {
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Api-Key", apiKey)
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.doOutput = true
-
-            Log.d("API_DEBUG", "Payload: $jsonPayload")
-
-            connection.outputStream.use { outputStream ->
-                outputStream.write(jsonPayload.toByteArray())
-                outputStream.flush()
-            }
-
-            val responseCode = connection.responseCode
-            if (responseCode == HttpURLConnection.HTTP_OK ||
-                responseCode == HttpURLConnection.HTTP_CREATED
-            ) {
-                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                Log.d("API_SUCCESS", "Response Body: $responseBody")
-                responseBody
-            } else {
-                val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                Log.e("API_ERROR", "Response Code: $responseCode\nError: $errorResponse")
-                null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Log.e("API_ERROR", "Exception occurred: ${e.message}")
-            null
-        }
+        val url = "https://plant.id/api/v3/identification?details=$details&language=en"
+        val payload = createPlantIdPayload(imageBase64)
+        Log.d(TAG, "Identification payload: $payload")
+        return makePlantIdPostRequest(url, payload)
     }
 
-    fun getAccessToken(): String? {
-        val apiId = BuildConfig.PLANT_BOOK_CLIENT_ID
-        val apiSecret = BuildConfig.PLANT_BOOK_CLIENT_SECRET
-        val url = URL("https://open.plantbook.io/api/v1/token/")
+    fun callPlantHealthAPI(imageBase64: String?): String? {
+        if (imageBase64 == null) return null
+        val details = listOf(
+            "local_name", "description", "url", "treatment",
+            "classification", "common_names", "cause"
+        ).joinToString(",")
 
-        return try {
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+        val url = "https://plant.id/api/v3/health_assessment?details=$details"
+        val payload = createPlantIdPayload(imageBase64)
+        Log.d(TAG, "Health assessment payload: $payload")
+        return makePlantIdPostRequest(url, payload)
+    }
 
-            val postData = "grant_type=client_credentials&client_id=$apiId&client_secret=$apiSecret"
-            connection.doOutput = true
-            connection.outputStream.bufferedWriter().use { it.write(postData) }
+    private fun createPlantIdPayload(imageBase64: String): String {
+        return JSONObject().apply {
+            put("images", JSONArray().apply { put(imageBase64) })
+            put("latitude", DEFAULT_LAT)
+            put("longitude", DEFAULT_LON)
+            put("similar_images", true)
+        }.toString()
+    }
 
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                JSONObject(response).getString("access_token")
+    private fun makePlantIdPostRequest(url: String, payload: String): String? {
+        return makePostRequest(
+            url = url,
+            headers = mapOf(
+                "Api-Key" to BuildConfig.PLANT_ID_API_KEY,
+                "Content-Type" to "application/json"
+            ),
+            payload = payload
+        ).also { response ->
+            if (response != null) {
+                Log.d(TAG, "API response: $response")
             } else {
-                Log.e("API_ERROR", "Failed to get access token. Response code: ${connection.responseCode}")
-                null
+                Log.e(TAG, "API request failed for URL: $url")
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
         }
     }
 
     fun callPlantBookAPI(plantName: String): String? {
-        val accessToken = getAccessToken() ?: return null
+        val accessToken = getPlantBookAccessToken() ?: run {
+            Log.e(TAG, "Failed to get PlantBook access token")
+            return null
+        }
 
         val scientificName = plantName.replace("-", " ").replace(" × ", " ").lowercase()
-        Log.d("plantname for searching plant book api", scientificName)
-        val encodedName = URLEncoder.encode(scientificName, "UTF-8")
+        Log.d(TAG, "Searching PlantBook for: $scientificName")
 
-        val searchUrl = URL("https://open.plantbook.io/api/v1/plant/search?alias=$encodedName")
-        val searchResponse = try {
-            val connection = searchUrl.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Authorization", "Bearer $accessToken")
-
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                connection.inputStream.bufferedReader().use { it.readText() }
-            } else {
-                Log.e("API_ERROR", "Plant search failed. Response code: ${connection.responseCode}")
-                return null
-            }
-        } catch (e: Exception) {
-            Log.e("API_ERROR", "Exception during plant search: ${e.message}", e)
+        val pid = searchPlantBook(scientificName, accessToken) ?: run {
+            Log.e(TAG, "No results found for: $scientificName")
             return null
         }
 
-        val pid = try {
-            val searchJson = JSONObject(searchResponse)
-            val resultsArray = searchJson.getJSONArray("results")
-            if (resultsArray.length() == 0) {
-                Log.e("API_ERROR", "No search results found for $scientificName")
-                return null
-            }
-            resultsArray.getJSONObject(0).getString("pid")
-        } catch (e: Exception) {
-            Log.e("API_ERROR", "Error parsing search response: ${e.message}", e)
-            return null
-        }
+        Log.d(TAG, "Found PlantBook PID: $pid")
+        return getPlantDetails(pid, accessToken)
+    }
 
-        val encodedPid = URLEncoder.encode(pid, "UTF-8").replace("+", "%20")
-        val detailUrl = URL("https://open.plantbook.io/api/v1/plant/detail/$encodedPid/")
+    private fun getPlantBookAccessToken(): String? {
+        val postData = "grant_type=client_credentials" +
+                "&client_id=${BuildConfig.PLANT_BOOK_CLIENT_ID}" +
+                "&client_secret=${BuildConfig.PLANT_BOOK_CLIENT_SECRET}"
+
+        return makeFormUrlEncodedPostRequest(
+            url = "https://open.plantbook.io/api/v1/token/",
+            postData = postData
+        )?.let {
+            JSONObject(it).getString("access_token").also {
+                Log.d(TAG, "Successfully obtained PlantBook access token")
+            }
+        }
+    }
+
+    private fun searchPlantBook(query: String, token: String): String? {
+        val encodedQuery = URLEncoder.encode(query, "UTF-8")
+        val response = makeGetRequest(
+            url = "https://open.plantbook.io/api/v1/plant/search?alias=$encodedQuery",
+            headers = mapOf("Authorization" to "Bearer $token")
+        ) ?: return null
 
         return try {
-            val connection = detailUrl.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Authorization", "Bearer $accessToken")
-
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                connection.inputStream.bufferedReader().use { it.readText() }
+            val results = JSONObject(response).getJSONArray("results")
+            if (results.length() > 0) {
+                results.getJSONObject(0).getString("pid").also {
+                    Log.d(TAG, "PlantBook search successful for: $query")
+                }
             } else {
-                Log.e("API_ERROR", "Plant details failed. Response code: ${connection.responseCode}")
                 null
             }
         } catch (e: Exception) {
-            Log.e("API_ERROR", "Exception during plant details fetch: ${e.message}", e)
+            Log.e(TAG, "Error parsing search response: ${e.message}")
             null
+        }
+    }
+
+    private fun getPlantDetails(pid: String, token: String): String? {
+        val encodedPid = URLEncoder.encode(pid, "UTF-8").replace("+", "%20")
+        return makeGetRequest(
+            url = "https://open.plantbook.io/api/v1/plant/detail/$encodedPid/",
+            headers = mapOf("Authorization" to "Bearer $token")
+        )?.also {
+            Log.d(TAG, "Successfully retrieved details for PID: $pid")
         }
     }
 
     fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri, userId: String, nickname: String): String? {
-        val accessKey = BuildConfig.S3_ACCESS_KEY
-        val secretKey = BuildConfig.S3_SECRET_KEY
-        val credentials = BasicAWSCredentials(accessKey, secretKey)
-
-        val s3Client = AmazonS3Client(credentials).apply {
-            setRegion(com.amazonaws.regions.Region.getRegion(Regions.EU_NORTH_1))
-        }
-
-        val bucketName = "plantpal-2"
-        val key = "DEVELOPMENT/$userId/$nickname/${System.currentTimeMillis()}.jpg"
-
-        try {
-            contentResolver.openInputStream(uri)?.let { inputStream ->
-                val tempFile = File.createTempFile("temp_image", ".jpg")
-                tempFile.outputStream().use { outputStream ->
-                    inputStream.copyTo(outputStream)
-                }
-                Log.d("S3Upload", "Temp file created: ${tempFile.absolutePath}")
-                Log.d("S3Upload", "File size: ${tempFile.length()} bytes")
-
-                val request = PutObjectRequest(bucketName, key, tempFile)
-                s3Client.putObject(request)
-                Log.d("S3Upload", "Image uploaded successfully to S3: $bucketName/$key")
-
-                val imageUrl = s3Client.getUrl(bucketName, key).toString()
-                Log.d("S3Upload", "Image URL: $imageUrl")
-
-                tempFile.delete()
-                Log.d("S3Upload", "Temp file deleted")
-                return imageUrl
-            } ?: run {
-                Log.e("S3Upload", "Failed to open input stream from URI")
-                return null
-            }
-        } catch (e: Exception) {
-            Log.e("S3Upload", "Upload failed: ${e.message}", e)
-            return null
-        }
-    }
-    fun callPlantHealthAPI(imageBase64: String?): String? {
-        if (imageBase64 == null) return null
-
-        val apiKey = BuildConfig.PLANT_ID_API_KEY
-        val url = URL("https://plant.id/api/v3/health_assessment?details=local_name,description,url,treatment,classification,common_names,cause")
-
-        val jsonPayload = JSONObject().apply {
-            put("images", JSONArray().apply {
-                put(imageBase64)
-            })
-            put("latitude", 49.207)
-            put("longitude", 16.608)
-            put("similar_images", true)
-        }.toString()
-
         return try {
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Api-Key", apiKey)
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.doOutput = true
-            connection.outputStream.use { outputStream ->
-                outputStream.write(jsonPayload.toByteArray())
-                outputStream.flush()
-            }
+            contentResolver.openInputStream(uri)?.use { inputStream ->
+                val tempFile = createTempImageFile(inputStream).also {
+                    Log.d(TAG, "Created temp file: ${it.absolutePath} (${it.length()} bytes)")
+                }
 
-            val responseCode = connection.responseCode
-            if (responseCode == HttpURLConnection.HTTP_OK || responseCode == HttpURLConnection.HTTP_CREATED) {
-                val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-                responseBody
-            } else {
-                val errorResponse = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                null
+                val key = "DEVELOPMENT/$userId/$nickname/${System.currentTimeMillis()}.jpg"
+                uploadToS3(tempFile, key).also {
+                    Log.d(TAG, if (it != null) "S3 upload successful" else "S3 upload failed")
+                    tempFile.delete()
+                }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e(TAG, "S3 upload failed: ${e.message}")
             null
         }
     }
 
+    private fun createTempImageFile(inputStream: InputStream): File {
+        return File.createTempFile("temp_image", ".jpg").apply {
+            outputStream().use { inputStream.copyTo(it) }
+        }
+    }
 
+    private fun uploadToS3(file: File, key: String): String? {
+        return try {
+            AmazonS3Client(
+                BasicAWSCredentials(
+                    BuildConfig.S3_ACCESS_KEY,
+                    BuildConfig.S3_SECRET_KEY
+                )
+            ).apply {
+                setRegion(com.amazonaws.regions.Region.getRegion(Regions.EU_NORTH_1))
+            }.run {
+                putObject(PutObjectRequest("plantpal-2", key, file))
+                getUrl("plantpal-2", key).toString()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "S3 upload error: ${e.message}")
+            null
+        }
+    }
+
+    private fun makePostRequest(url: String, headers: Map<String, String>, payload: String): String? {
+        return try {
+            (URL(url).openConnection() as HttpURLConnection).run {
+                requestMethod = "POST"
+                headers.forEach { (key, value) -> setRequestProperty(key, value) }
+                doOutput = true
+                outputStream.use { it.write(payload.toByteArray()) }
+                handleHttpResponse()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "POST request failed to $url: ${e.message}")
+            null
+        }
+    }
+
+    private fun makeGetRequest(url: String, headers: Map<String, String>): String? {
+        return try {
+            (URL(url).openConnection() as HttpURLConnection).run {
+                requestMethod = "GET"
+                headers.forEach { (key, value) -> setRequestProperty(key, value) }
+                handleHttpResponse()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "GET request failed to $url: ${e.message}")
+            null
+        }
+    }
+
+    private fun makeFormUrlEncodedPostRequest(url: String, postData: String): String? {
+        return makePostRequest(url, mapOf("Content-Type" to "application/x-www-form-urlencoded"), postData)
+    }
+
+    private fun HttpURLConnection.handleHttpResponse(): String? {
+        return try {
+            when (responseCode) {
+                HttpURLConnection.HTTP_OK, HttpURLConnection.HTTP_CREATED ->
+                    inputStream.readStream()?.also {
+                        Log.d(TAG, "HTTP success (${responseCode})")
+                    }
+
+                else -> errorStream.readStream()?.let {
+                    Log.e(TAG, "HTTP error ${responseCode}: $it")
+                    null
+                }
+            }
+        } finally {
+            disconnect()
+        }
+    }
+
+    private fun InputStream?.readStream(): String? = this?.bufferedReader()?.readText()
 }
