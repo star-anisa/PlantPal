@@ -125,12 +125,11 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var diseaseViewCard: CardView
 
     private lateinit var lastEvaluatedText: TextView
-    private lateinit var timeframeSpinner: Spinner
     private lateinit var diseaseStatusText: TextView
     private lateinit var checkDiseaseButton: TextView
     private lateinit var iotIdText: TextView
     private lateinit var removeIotButton: TextView
-    private var healthDataMap: Map<String, Any> = emptyMap()
+    var healthDataMap: Map<String, Any> = emptyMap()
     private lateinit var reassessLauncher: ActivityResultLauncher<Intent>
     private lateinit var galleryLauncher: ActivityResultLauncher<Intent>
     private lateinit var diseaseCheckLauncher: ActivityResultLauncher<Intent>
@@ -223,8 +222,7 @@ class PlantProfileActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
         nickname = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
-        val durations = arrayOf("2 Days", "7 Days", "14 Days", "1 Month")
-        val spinner: Spinner = findViewById(R.id.timeframeSpinner)
+
         albumRecyclerView.layoutManager = GridLayoutManager(this, 2)
         albumAdapter = PlantAlbumAdapter(emptyList())
         albumRecyclerView.adapter = albumAdapter
@@ -260,11 +258,7 @@ class PlantProfileActivity : AppCompatActivity() {
         delButton.setOnClickListener {
             showDeleteConfirmationDialog()
         }
-        val adapter: ArrayAdapter<String> = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            durations
-        )
+
 
         diseaseGalleryLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
@@ -279,20 +273,7 @@ class PlantProfileActivity : AppCompatActivity() {
                 }
             }
         }
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val selectedOption = parent?.getItemAtPosition(position).toString()
-                val durationDays = when (selectedOption) {
-                    "2 Days" -> 2
-                    "7 Days" -> 7
-                    "14 Days" -> 14
-                    "1 Month" -> 30
-                    else -> 2
-                }
-                healthChartHelper.displayHealthChart(healthDataMap, durationDays)
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
+
         reassessLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result: ActivityResult ->
@@ -331,8 +312,7 @@ class PlantProfileActivity : AppCompatActivity() {
             showReassessmentSourceDialog()
         }
 
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinner.adapter = adapter
+
         sensorViewButton.setOnClickListener {
             if (it.isEnabled) {
                 it.background = ContextCompat.getDrawable(this, R.drawable.dark_button)
@@ -886,7 +866,7 @@ class PlantProfileActivity : AppCompatActivity() {
                 }
 
                 healthDataMap = snapshot.child("healthIndexesWithTimestamp").value as? Map<String, Any> ?: emptyMap()
-                healthChartHelper.displayHealthChart(healthDataMap, 2)
+                healthChartHelper.setHealthData(healthDataMap)
 
                 val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
                 val healthValue = latestHealthIndex?.get("value")?.toString()?.toFloatOrNull()

@@ -5,6 +5,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.util.Log
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.dama.plantpal.CameraActivity
@@ -31,6 +34,49 @@ class HealthChartHelper(private val context: Context) {
     }
     private val healthChart: LineChart by lazy {
         (context as Activity).findViewById(R.id.healthChart)
+    }
+    private val spinner: Spinner by lazy {
+        (context as Activity).findViewById(R.id.timeframeSpinner)
+    }
+
+    private var healthDataMap: Map<String, Any> = emptyMap()
+    private val durations = arrayOf("2 Days", "7 Days", "14 Days", "1 Month")
+
+    init {
+        setupSpinner()
+    }
+
+    private fun setupSpinner() {
+        val adapter = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_item,
+            durations
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+
+        spinner.apply {
+            this.adapter = adapter
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    val durationDays = when (position) {
+                        0 -> 2
+                        1 -> 7
+                        2 -> 14
+                        3 -> 30
+                        else -> 2
+                    }
+                    displayHealthChart(healthDataMap, durationDays)
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
+        }
+    }
+
+    fun setHealthData(data: Map<String, Any>) {
+        this.healthDataMap = data
+        displayHealthChart(data, 2)
     }
 
     fun setDiseaseStatus(healthValue: Float?) {
