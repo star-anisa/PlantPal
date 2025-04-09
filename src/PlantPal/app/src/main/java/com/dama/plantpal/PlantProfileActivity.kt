@@ -56,25 +56,14 @@ import java.util.concurrent.TimeUnit
 
 class PlantProfileActivity : AppCompatActivity() {
     private lateinit var healthChartHelper: HealthChartHelper
+    private lateinit var sensorDataHelper: SensorDataHelper
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
     private lateinit var nickname: String
     private lateinit var plantNickname: TextView
     private lateinit var plantSpecies: TextView
     private lateinit var latestPlantImage: ImageView
-    private lateinit var humidityBox: CardView
-    private lateinit var temperatureBox: CardView
-    private lateinit var waterBox: CardView
-    private lateinit var lightBox: CardView
     private lateinit var idealConditionsCard: ConstraintLayout
-    private lateinit var humidityText: TextView
-    private lateinit var temperatureText: TextView
-    private lateinit var waterText: TextView
-    private lateinit var lightText: TextView
-    private lateinit var statusHumidity: TextView
-    private lateinit var statusTemperature: TextView
-    private lateinit var statusWater: TextView
-    private lateinit var statusLight: TextView
     private lateinit var infoContainer: LinearLayout
     private lateinit var describeHeaderLayout: LinearLayout
     private lateinit var headerLayout: LinearLayout
@@ -144,23 +133,12 @@ class PlantProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_plant_profile)
         healthChartHelper = HealthChartHelper(this)
+        sensorDataHelper = SensorDataHelper(this)
 
         plantNickname = findViewById(R.id.plantNickname)
         plantSpecies = findViewById(R.id.plantSpecies)
         latestPlantImage = findViewById(R.id.latestPlantImage)
-        humidityBox = findViewById(R.id.humidityBox)
-        temperatureBox = findViewById(R.id.temperatureBox)
-        waterBox = findViewById(R.id.waterBox)
-        lightBox = findViewById(R.id.lightBox)
-        humidityText = findViewById(R.id.textView5)
-        temperatureText = findViewById(R.id.textView6)
-        waterText = findViewById(R.id.textView7)
         addIotButton = findViewById(R.id.addIotButton)
-        lightText = findViewById(R.id.textView8)
-        statusHumidity = findViewById(R.id.statusHumidity)
-        statusTemperature = findViewById(R.id.statusTemperature)
-        statusWater = findViewById(R.id.statusWater)
-        statusLight = findViewById(R.id.statusLight)
         infoContainer = findViewById(R.id.infoContainer)
         arrowIcon = findViewById(R.id.arrowIcon)
         fluctuationWarning = findViewById(R.id.fluctuationWarning)
@@ -996,22 +974,12 @@ class PlantProfileActivity : AppCompatActivity() {
                             val light = sensorSnapshot.child("luxData").getValue(Int::class.java) ?: 0
 
                             runOnUiThread {
-                                humidityText.text = "$humidity%"
-                                temperatureText.text = "${temp}°C"
-                                waterText.text = "$soilMoisture%"
-                                lightText.text = light.toString()
-
-                                val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, minEnvHumid, maxEnvHumid)
-                                val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, minTemp, maxTemp)
-                                val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, minSoilMoist, maxSoilMoist)
-                                val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, minLightLux, maxLightLux)
-
-                                val anyOrange = humidityIsOrange || tempIsOrange || waterIsOrange || lightIsOrange
-                                val params = idealConditionsCard.layoutParams as ConstraintLayout.LayoutParams
-                                params.topMargin = if (anyOrange) resources.getDimensionPixelSize(R.dimen.margin_orange)
-                                else resources.getDimensionPixelSize(R.dimen.margin_default)
-                                idealConditionsCard.layoutParams = params
-                                fluctuationWarning.visibility = if (anyOrange) View.VISIBLE else View.GONE
+                                val anyOrange = sensorDataHelper.updateSensorValuesAndCheckWarnings(
+                                    humidity = humidity, minHumidity = minEnvHumid, maxHumidity = maxEnvHumid, temp = temp,
+                                    minTemp = minTemp, maxTemp = maxTemp, soilMoisture = soilMoisture, minSoilMoist = minSoilMoist,
+                                    maxSoilMoist = maxSoilMoist, light = light, minLightLux = minLightLux, maxLightLux = maxLightLux
+                                )
+                              sensorDataHelper.updateWarningLayout(anyOrange)
                             }
                         }
                         override fun onCancelled(error: DatabaseError) {
@@ -1083,35 +1051,7 @@ class PlantProfileActivity : AppCompatActivity() {
             loadPlantData()
         }
     }
-    private fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
-        val isDataUnavailable = (min == 157634525 || max == 157634525)
 
-        if (isDataUnavailable) {
-            box.background = ContextCompat.getDrawable(this, R.drawable.darkgreen)
-            statusText.text = "N/A"
-            return false
-        }
-
-        val buffer = (max - min).let {
-            when {
-                it <= 0 -> 0
-                it < 10 -> 1
-                else -> (it * 0.1).toInt()
-            }
-        }
-
-        val (backgroundRes, status) = when {
-            currentValue < min -> Pair(R.drawable.red, "Low")
-            currentValue > max -> Pair(R.drawable.red, "High")
-            currentValue <= min + buffer || currentValue >= max - buffer ->
-                Pair(R.drawable.orange, if (currentValue <= min + buffer) "Low" else "High")
-            else -> Pair(R.drawable.green, "Ideal")
-        }
-
-        box.background = ContextCompat.getDrawable(this, backgroundRes)
-        statusText.text = status
-        return backgroundRes == R.drawable.orange
-    }
 
     private fun toggleExpandable(sectionKey: CardView, arrowIcon: ImageView) {
         val isExpanded = expansionStates[sectionKey.id] ?: false
@@ -1120,21 +1060,6 @@ class PlantProfileActivity : AppCompatActivity() {
         expansionStates[sectionKey.id] = !isExpanded
     }
 
-    private fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
-        val value = snapshot.child(field).value
-        return when (value) {
-            is String -> value.ifEmpty { default }
-            is List<*> -> value.joinToString(", ").ifEmpty { default }
-            else -> default
-        }
-    }
 
-    private fun getStringValue(value: Any?): String {
-        return when (value) {
-            is String -> value
-            is List<*> -> value.joinToString(", ")
-            else -> "N/A"
-        }
-    }
 }
 

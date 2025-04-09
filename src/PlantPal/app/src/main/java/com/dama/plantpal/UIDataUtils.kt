@@ -11,6 +11,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import com.bumptech.glide.Glide
+import com.google.firebase.database.DataSnapshot
 
 fun String.capitalizeEachWord(): String {
     return this.split(" ").joinToString(" ") { word ->
@@ -94,4 +95,20 @@ fun sanitizePlantName(name: String): String {
 
 fun showToast(activity: Activity, message: String) {
     Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+}
+fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
+    val value = snapshot.child(field).value
+    return when (value) {
+        is String -> value.ifEmpty { default }
+        is List<*> -> value.joinToString(", ").ifEmpty { default }
+        else -> default
+    }
+}
+
+fun getStringValue(value: Any?): String {
+    return when (value) {
+        is String -> value
+        is List<*> -> value.joinToString(", ")
+        else -> "N/A"
+    }
 }

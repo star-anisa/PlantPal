@@ -1,6 +1,5 @@
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.util.Log
@@ -10,7 +9,6 @@ import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import com.dama.plantpal.CameraActivity
 import com.dama.plantpal.CustomMarkerView
 import com.dama.plantpal.R
 import com.github.mikephil.charting.charts.LineChart
@@ -97,6 +95,7 @@ class HealthChartHelper(private val context: Context) {
     }
 
     fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
+        val circleColors = mutableListOf<Int>()
         val entries = mutableListOf<Entry>()
         val labels = mutableListOf<String>()
         val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
@@ -130,29 +129,19 @@ class HealthChartHelper(private val context: Context) {
             val clampedValue = if (pair.second <= 0 || pair.second < 0.01f) 0.0f else pair.second
 
             entries.add(Entry(index.toFloat(), clampedValue))
+            val color = getColorForValue(clampedValue)
+            circleColors.add(color)
             labels.add(SimpleDateFormat("dd MMM", Locale.getDefault()).format(pair.first))
 
-        }
-
-        val redColor = ContextCompat.getColor(context, R.color.del)
-        val orangeColor = ContextCompat.getColor(context, R.color.orange)
-        val greenColor = ContextCompat.getColor(context, R.color.darkG)
-
-        val colors = filteredData.map { (_, value) ->
-            when {
-                value < 1f -> redColor
-                value in 1f..1.5f -> orangeColor
-                else -> greenColor
-            }
         }
 
         val dataSet = LineDataSet(entries, "Health Index").apply {
             color = Color.DKGRAY
             lineWidth = 2f
             setDrawCircles(true)
-            setCircleColors(colors)
+            setCircleColors(circleColors)
             valueTextColor = Color.BLACK
-            setDrawCircleHole(false)
+            setDrawCircleHole(true)
             valueTextSize = 12f
             mode = LineDataSet.Mode.CUBIC_BEZIER
             circleRadius = 5f
@@ -233,6 +222,13 @@ class HealthChartHelper(private val context: Context) {
 
 
             invalidate()
+        }
+    }
+    private fun getColorForValue(value: Float): Int {
+        return when {
+            value < 1f -> ContextCompat.getColor(context, R.color.del)
+            value <= 1.5f -> ContextCompat.getColor(context, R.color.orange)
+            else -> ContextCompat.getColor(context, R.color.darkG)
         }
     }
 }
