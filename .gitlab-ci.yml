@@ -3,6 +3,7 @@
 image: hoxhaa4/plantpal-android-builder:1.0
 
 variables:
+  ANDROID_HOME: "/opt/android-sdk"
   SECURE_FILES_DOWNLOAD_PATH: './app/'
 
 before_script:
