@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import HealthChartHelper
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -54,7 +55,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class PlantProfileActivity : AppCompatActivity() {
-
+    private lateinit var healthChartHelper: HealthChartHelper
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
     private lateinit var nickname: String
@@ -122,7 +123,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var diseaseViewButton: TextView
     private lateinit var sensorViewCard: CardView
     private lateinit var diseaseViewCard: CardView
-    private lateinit var healthChart: LineChart
+
     private lateinit var lastEvaluatedText: TextView
     private lateinit var timeframeSpinner: Spinner
     private lateinit var diseaseStatusText: TextView
@@ -143,6 +144,7 @@ class PlantProfileActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_plant_profile)
+        healthChartHelper = HealthChartHelper(this)
 
         plantNickname = findViewById(R.id.plantNickname)
         plantSpecies = findViewById(R.id.plantSpecies)
@@ -213,7 +215,6 @@ class PlantProfileActivity : AppCompatActivity() {
         albumArrowIcon = findViewById(R.id.albumArrowIcon)
         albumRecyclerView = findViewById(R.id.rvPlantAlbum)
         editProfileImage = findViewById(R.id.editProfileImage)
-        healthChart = findViewById(R.id.healthChart)
         expansionStates = mutableMapOf(
             expandableCard.id to false,
             careExpandableCard.id to false,
@@ -288,7 +289,7 @@ class PlantProfileActivity : AppCompatActivity() {
                     "1 Month" -> 30
                     else -> 2
                 }
-                displayHealthChart(healthDataMap, durationDays)
+                healthChartHelper.displayHealthChart(healthDataMap, durationDays)
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -353,146 +354,7 @@ class PlantProfileActivity : AppCompatActivity() {
         }
         loadPlantData()
    }
-    private fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
-        val entries = mutableListOf<Entry>()
-        val labels = mutableListOf<String>()
-        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
 
-        val sortedData = data.entries.mapNotNull {
-            try {
-                val date = dateFormat.parse(it.key) ?: return@mapNotNull null
-                Pair(date, it.value.toString().toFloat())
-            } catch (e: Exception) {
-                Log.e("Chart", "Error parsing date: ${it.key}", e)
-                null
-            }
-        }.sortedBy { it.first }
-
-        if (sortedData.isEmpty()) return
-
-        val startDate = sortedData.first().first
-
-        val filteredData = sortedData
-            .groupBy { pair ->
-                val daysBetween = daysBetween(startDate, pair.first)
-                daysBetween / selectedDuration
-            }
-            .values
-            .mapNotNull { group ->
-                group.maxByOrNull { it.first }
-            }
-            .sortedBy { it.first }
-
-        filteredData.forEachIndexed { index, pair ->
-            val clampedValue = if (pair.second <= 0 || pair.second < 0.01f) 0.0f else pair.second
-
-            entries.add(Entry(index.toFloat(), clampedValue))
-            labels.add(SimpleDateFormat("dd MMM", Locale.getDefault()).format(pair.first))
-
-        }
-
-        val redColor = ContextCompat.getColor(this, R.color.del)
-        val orangeColor = ContextCompat.getColor(this, R.color.orange)
-        val greenColor = ContextCompat.getColor(this, R.color.darkG)
-
-        val colors = filteredData.map { (_, value) ->
-            when {
-                value < 1f -> redColor
-                value in 1f..1.5f -> orangeColor
-                else -> greenColor
-            }
-        }
-
-        val dataSet = LineDataSet(entries, "Health Index").apply {
-            color = Color.DKGRAY
-            lineWidth = 2f
-            setDrawCircles(true)
-            setCircleColors(colors)
-            valueTextColor = Color.BLACK
-            setDrawCircleHole(false)
-            valueTextSize = 12f
-            mode = LineDataSet.Mode.CUBIC_BEZIER
-            circleRadius = 5f
-        }
-
-
-        healthChart.apply {
-            this.data = LineData(dataSet)
-
-            xAxis.apply {
-                valueFormatter = object : IAxisValueFormatter {
-                    override fun getFormattedValue(value: Float, axis: AxisBase?): String {
-                        return labels.getOrNull(value.toInt()) ?: ""
-                    }
-                }
-                position = XAxis.XAxisPosition.BOTTOM
-                granularity = 1f
-                setDrawGridLines(false)
-                labelRotationAngle = 45f
-                axisLineColor = Color.DKGRAY
-                textColor = Color.BLACK
-                typeface = Typeface.SANS_SERIF
-            }
-
-            axisLeft.apply {
-                granularity = 1.0f
-                axisMinimum = 0f
-                axisMaximum = 10f
-                axisLineColor = Color.DKGRAY
-                textColor = Color.BLACK
-                typeface = Typeface.SANS_SERIF
-                addLimitLine(
-                    LimitLine(1.5f, "").apply {
-                        lineColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.del)
-                        lineWidth = 2f
-                        enableDashedLine(10f, 10f, 0f)
-                        textColor = Color.BLACK
-                        textSize = 12f
-                        labelPosition = LimitLine.LimitLabelPosition.RIGHT_BOTTOM
-                    }
-                )
-            }
-
-            legend.apply {
-                isEnabled = true
-                setCustom(listOf(
-                    LegendEntry().apply {
-                        formColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.del)
-                        label = "Unhealthy"
-                        form = Legend.LegendForm.CIRCLE
-                    },
-                    LegendEntry().apply {
-                        formColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.orange)
-                        label = "Stressed"
-                        form = Legend.LegendForm.CIRCLE
-                    },
-                    LegendEntry().apply {
-                        formColor = ContextCompat.getColor(this@PlantProfileActivity, R.color.darkG)
-                        label = "Healthy"
-                        form = Legend.LegendForm.CIRCLE
-                    }
-                ))
-
-                verticalAlignment = Legend.LegendVerticalAlignment.BOTTOM
-                horizontalAlignment = Legend.LegendHorizontalAlignment.CENTER
-                orientation = Legend.LegendOrientation.HORIZONTAL
-                setDrawInside(false)
-            }
-            axisRight.isEnabled = false
-            description.isEnabled = false
-            setTouchEnabled(true)
-            setPinchZoom(true)
-            animateXY(1000, 1000)
-
-            val marker = CustomMarkerView(this@PlantProfileActivity, R.layout.marker)
-            marker.chartView = this
-            this.marker = marker
-
-
-            invalidate()
-        }
-
-    }
     private fun showDeleteConfirmationDialog() {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
         val whiteColor = ContextCompat.getColor(this, R.color.white)
@@ -941,10 +803,7 @@ class PlantProfileActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         }
     }
-    private fun daysBetween(date1: Date, date2: Date): Int {
-        val diff = date2.time - date1.time
-        return TimeUnit.MILLISECONDS.toDays(diff).toInt()
-    }
+
     private fun removeIotDevice() {
         plantRef.child("IotId").get().addOnSuccessListener { snapshot ->
             val currentIotId = snapshot.getValue(String::class.java) ?: "None"
@@ -1027,7 +886,7 @@ class PlantProfileActivity : AppCompatActivity() {
                 }
 
                 healthDataMap = snapshot.child("healthIndexesWithTimestamp").value as? Map<String, Any> ?: emptyMap()
-                displayHealthChart(healthDataMap, 2)
+                healthChartHelper.displayHealthChart(healthDataMap, 2)
 
                 val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
                 val healthValue = latestHealthIndex?.get("value")?.toString()?.toFloatOrNull()
@@ -1087,7 +946,7 @@ class PlantProfileActivity : AppCompatActivity() {
                     albumExpandableCard.visibility = View.GONE
                 }
                 lastEvaluatedText.text = "Last evaluated: $formattedDate"
-                setDiseaseStatus(healthValue)
+                healthChartHelper.setDiseaseStatus(healthValue)
                 if (healthValue != null) {
                     findViewById<TextView>(R.id.diseaseWarning).visibility = if (healthValue < 1f) View.VISIBLE else View.GONE
                 }
@@ -1237,17 +1096,6 @@ class PlantProfileActivity : AppCompatActivity() {
         override fun getItemCount() = images.size
     }
 
-    private fun setDiseaseStatus(healthValue: Float?) {
-        val (status, color) = when {
-            healthValue == null -> Pair("Status: Not available", R.color.gray)
-            healthValue < 1f -> Pair("Unhealthy", R.color.del)
-            healthValue in 1f..1.5f -> Pair("Stressed", R.color.orange)
-            else -> Pair("Healthy", R.color.darkG)
-        }
-
-        diseaseStatusText.text = status
-        diseaseStatusText.setTextColor(ContextCompat.getColor(this, color))
-    }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
