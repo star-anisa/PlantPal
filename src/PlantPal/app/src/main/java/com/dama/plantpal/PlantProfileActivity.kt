@@ -2,28 +2,13 @@ package com.dama.plantpal
 
 import HealthChartHelper
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
-import android.text.InputType
-import android.text.Spannable
-import android.text.SpannableString
-import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.appcompat.app.AlertDialog
 import android.view.View
-import android.widget.AdapterView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import android.widget.ArrayAdapter
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -37,33 +22,36 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.bumptech.glide.request.RequestOptions
-import com.github.mikephil.charting.charts.LineChart
-import com.github.mikephil.charting.components.AxisBase
-import com.github.mikephil.charting.components.Legend
-import com.github.mikephil.charting.components.LegendEntry
-import com.github.mikephil.charting.components.LimitLine
-import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.Entry
-import com.github.mikephil.charting.data.LineData
-import com.github.mikephil.charting.data.LineDataSet
-import com.github.mikephil.charting.formatter.IAxisValueFormatter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
+import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 class PlantProfileActivity : AppCompatActivity() {
     private lateinit var healthChartHelper: HealthChartHelper
     private lateinit var sensorDataHelper: SensorDataHelper
+    private lateinit var dialogsHelper: DialogsHelper
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
     private lateinit var nickname: String
     private lateinit var plantNickname: TextView
     private lateinit var plantSpecies: TextView
     private lateinit var latestPlantImage: ImageView
+    private lateinit var humidityBox: CardView
+    private lateinit var temperatureBox: CardView
+    private lateinit var waterBox: CardView
+    private lateinit var lightBox: CardView
     private lateinit var idealConditionsCard: ConstraintLayout
+    private lateinit var humidityText: TextView
+    private lateinit var temperatureText: TextView
+    private lateinit var waterText: TextView
+    private lateinit var lightText: TextView
+    private lateinit var statusHumidity: TextView
+    private lateinit var statusTemperature: TextView
+    private lateinit var statusWater: TextView
+    private lateinit var statusLight: TextView
     private lateinit var infoContainer: LinearLayout
     private lateinit var describeHeaderLayout: LinearLayout
     private lateinit var headerLayout: LinearLayout
@@ -138,7 +126,19 @@ class PlantProfileActivity : AppCompatActivity() {
         plantNickname = findViewById(R.id.plantNickname)
         plantSpecies = findViewById(R.id.plantSpecies)
         latestPlantImage = findViewById(R.id.latestPlantImage)
+        humidityBox = findViewById(R.id.humidityBox)
+        temperatureBox = findViewById(R.id.temperatureBox)
+        waterBox = findViewById(R.id.waterBox)
+        lightBox = findViewById(R.id.lightBox)
+        humidityText = findViewById(R.id.humidityText)
+        temperatureText = findViewById(R.id.temperatureText)
+        waterText = findViewById(R.id.waterText)
         addIotButton = findViewById(R.id.addIotButton)
+        lightText = findViewById(R.id.lightText)
+        statusHumidity = findViewById(R.id.statusHumidity)
+        statusTemperature = findViewById(R.id.statusTemperature)
+        statusWater = findViewById(R.id.statusWater)
+        statusLight = findViewById(R.id.statusLight)
         infoContainer = findViewById(R.id.infoContainer)
         arrowIcon = findViewById(R.id.arrowIcon)
         fluctuationWarning = findViewById(R.id.fluctuationWarning)
@@ -209,18 +209,21 @@ class PlantProfileActivity : AppCompatActivity() {
         describeHeaderLayout.setOnClickListener { toggleExpandable(descriptionExpandableCard, describeArrowIcon) }
         albumHeaderLayout.setOnClickListener { toggleExpandable(albumExpandableCard, albumArrowIcon) }
         removeIotButton.setOnClickListener {
-            showRemoveDeviceConfirmation()
+            dialogsHelper.showRemoveDeviceConfirmation()
         }
-        editProfileImage.setOnClickListener { showImageSelectionDialog() }
-        addIotButton.setOnClickListener { showAddDeviceDialog() }
+        editProfileImage.setOnClickListener { dialogsHelper.showImageSelectionDialog(albumAdapter.getImageUrls()) }
+        addIotButton.setOnClickListener { dialogsHelper.showAddDeviceDialog() }
         val backButton = findViewById<ImageView>(R.id.backButton)
         backButton.setOnClickListener {
             finish()
         }
         val userId = auth.currentUser?.uid
+        plantRef = database.reference.child("users").child(userId!!).child("plants").child(nickname)
         if (userId != null) {
             Log.d("user id", userId)
         }
+        dialogsHelper = DialogsHelper(
+            this, WeakReference(this), plantRef, database, auth, nickname)
         diseaseCheckLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
@@ -230,11 +233,11 @@ class PlantProfileActivity : AppCompatActivity() {
         }
 
         checkDiseaseButton.setOnClickListener {
-            showDiseaseCheckSourceDialog()
+            dialogsHelper.showDiseaseCheckSourceDialog(diseaseCheckLauncher, diseaseGalleryLauncher)
         }
-        plantRef = database.reference.child("users").child(userId!!).child("plants").child(nickname)
+
         delButton.setOnClickListener {
-            showDeleteConfirmationDialog()
+            dialogsHelper.showDeleteConfirmationDialog()
         }
 
 
@@ -287,7 +290,7 @@ class PlantProfileActivity : AppCompatActivity() {
         }
 
         reassessHealthIndexButton.setOnClickListener {
-            showReassessmentSourceDialog()
+            dialogsHelper.showReassessmentSourceDialog(reassessLauncher, galleryLauncher)
         }
 
 
@@ -313,322 +316,9 @@ class PlantProfileActivity : AppCompatActivity() {
         loadPlantData()
    }
 
-    private fun showDeleteConfirmationDialog() {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-        val redColor = ContextCompat.getColor(this, R.color.red)
 
-        val title = SpannableString("DELETE PLANT").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage("Are you sure you want to permanently delete this plant? Iot device attached will be considered removed.")
-            .setPositiveButton("DELETE") { _, _ ->
-                handlePlantDeletion()
-            }
-            .setNegativeButton("CANCEL", null)
-            .create()
-            .apply {
-                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-                show()
-                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(redColor)
-                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(darkGreen)
-            }
-    }
 
-    private fun handlePlantDeletion() {
-
-        plantRef.child("IotId").get().addOnSuccessListener { snapshot ->
-            val iotId = snapshot.getValue(String::class.java) ?: "None"
-
-            if (iotId != "None") {
-                val sensorUpdates = hashMapOf<String, Any>(
-                    "Sensors/$iotId/connectedUser" to "None",
-                    "Sensors/$iotId/connectedPlant" to "None"
-                )
-                database.reference.updateChildren(sensorUpdates)
-            }
-
-            plantRef.removeValue().addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    showToast(this, "Plant deleted")
-                    startActivity(Intent(this, HomePageActivity::class.java))
-                    finish()
-                } else {
-                    showToast(this, "Deletion failed")
-                }
-            }
-        }
-    }
-
-    private fun showImageSelectionDialog() {
-        val imageUrls = albumAdapter.getImageUrls()
-        if (imageUrls.isEmpty()) {
-            showToast(this, "No images available in the PlantPal album")
-            return
-        }
-
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-        val redColor = ContextCompat.getColor(this, R.color.red)
-
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_image_grid, null)
-        val recyclerView = dialogView.findViewById<RecyclerView>(R.id.rvDialogGrid).apply {
-            layoutManager = GridLayoutManager(this@PlantProfileActivity, 3)
-            adapter = ProfileImageAdapter(imageUrls)
-        }
-
-        val title = SpannableString("Select Profile Image").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setView(dialogView)
-            .setPositiveButton("Confirm") { _, _ ->
-                (recyclerView.adapter as? ProfileImageAdapter)?.getSelectedImage()?.let { url ->
-                    updateProfileImage(url)
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .create()
-
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(whiteColor))
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        }
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
-            setTextColor(redColor)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
-    }
-
-    private inner class ProfileImageAdapter(private val imageUrls: List<String>) :
-        RecyclerView.Adapter<ProfileImageAdapter.ViewHolder>() {
-
-        private var selectedPosition = -1
-
-        inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val ivImage: ImageView = view.findViewById(R.id.ivGridImage)
-            val selectionOverlay: View = view.findViewById(R.id.selectionOverlay)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.grid_item_image, parent, false)
-            return ViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            Glide.with(this@PlantProfileActivity)
-                .load(imageUrls[position])
-                .apply(RequestOptions()
-                    .transform(RoundedCorners(resources.getDimensionPixelSize(R.dimen.activity_vertical_margin_pos)))
-                    .override(500, 500)
-                )
-                .into(holder.ivImage)
-
-            holder.selectionOverlay.visibility =
-                if (position == selectedPosition) View.VISIBLE else View.GONE
-
-            holder.itemView.setOnClickListener {
-                selectedPosition = holder.adapterPosition
-                notifyDataSetChanged()
-            }
-        }
-
-        override fun getItemCount() = imageUrls.size
-
-        fun getSelectedImage() = imageUrls.getOrNull(selectedPosition)
-    }
-    private fun updateProfileImage(imageUrl: String) {
-        val userId = auth.currentUser?.uid ?: return
-        database.reference.child("users").child(userId).child("plants").child(nickname)
-            .child("image").setValue(imageUrl)
-            .addOnSuccessListener {
-                Glide.with(this)
-                    .load(imageUrl)
-                    .into(latestPlantImage)
-                showToast(this, "Profile image updated")
-            }
-            .addOnFailureListener {
-                showToast(this, "Failed to update image")
-            }
-    }
-    private fun showReassessmentSourceDialog() {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-
-        val title = SpannableString("Select Assessment Method").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setItems(arrayOf("Take New Photo", "Choose from Gallery")) { _, which ->
-                when (which) {
-                    0 -> launchCameraReassessment()
-                    1 -> launchGalleryReassessment()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-        dialog.show()
-    }
-
-    private fun launchCameraReassessment() {
-        val intent = Intent(this, CameraActivity::class.java).apply {
-            putExtra("assessmentType", "reassess")
-            putExtra("nickname", nickname)
-            putExtra("userId", auth.currentUser?.uid)
-        }
-        reassessLauncher.launch(intent)
-    }
-
-    private fun launchGalleryReassessment() {
-        val galleryIntent = Intent(Intent.ACTION_PICK).apply {
-            type = "image/*"
-        }
-        galleryLauncher.launch(galleryIntent)
-    }
-    private fun showAddDeviceDialog() {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val redColor = ContextCompat.getColor(this, R.color.red)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-
-        val inputLayout = com.google.android.material.textfield.TextInputLayout(this).apply {
-            hint = "Device ID"
-            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setHintTextColor(ColorStateList.valueOf(darkGreen))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        val inputField = com.google.android.material.textfield.TextInputEditText(this).apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setPadding(32.dpToPx(), 16.dpToPx(), 32.dpToPx(), 16.dpToPx())
-        }
-
-        inputLayout.addView(inputField)
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(32.dpToPx(), 16.dpToPx(), 32.dpToPx(), 16.dpToPx())
-            addView(inputLayout)
-        }
-
-        val title = SpannableString("CONNECT IOT DEVICE").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setView(container)
-            .setPositiveButton("ADD") { dialogInterface, _ ->
-                val iotId = inputField.text.toString().trim()
-                if (iotId.isNotEmpty()) {
-                    handleDeviceConnection(iotId)
-                }
-                dialogInterface.dismiss()
-            }
-            .setNegativeButton("CANCEL", null)
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        }
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
-            setTextColor(redColor)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
-    }
-    private fun handleDeviceConnection(iotId: String) {
-        val sensorRef = database.reference.child("Sensors").child(iotId)
-        val userId = auth.currentUser?.uid ?: return
-
-        sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                if (!snapshot.exists()) {
-                    showToast(this@PlantProfileActivity, "Device not found")
-                    return
-                }
-
-                val previousUser = snapshot.child("connectedUser").getValue(String::class.java)
-                val previousPlant = snapshot.child("connectedPlant").getValue(String::class.java)
-
-                if (!previousPlant.isNullOrEmpty() && previousPlant != "None") {
-                    showDeviceReassignmentDialog(iotId, userId, previousUser, previousPlant)
-                } else {
-                    proceedWithDeviceConnection(iotId, userId, null, null)
-                }
-            }
-
-            override fun onCancelled(error: DatabaseError) {
-                showToast(this@PlantProfileActivity, "Database error")
-            }
-        })
-    }
-    private fun showDeviceReassignmentDialog(
-        iotId: String,
-        newUserId: String,
-        oldUserId: String?,
-        oldnickname: String?
-    ) {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-        val redColor = ContextCompat.getColor(this, R.color.red)
-
-        val title = SpannableString("Device Already in Use").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val message = SpannableString("This device is currently connected to '$oldnickname'. " +
-                "Do you want to move it to this plant?").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Move Device") { _, _ ->
-                proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldnickname)
-            }
-            .setNegativeButton("Cancel", null)
-            .create()
-            .apply {
-                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-                show()
-
-                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
-                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
-            }
-    }
     private fun getListOrString(snapshot: DataSnapshot, path: String): String {
         val childSnapshot = snapshot.child(path)
         return when {
@@ -652,139 +342,8 @@ class PlantProfileActivity : AppCompatActivity() {
 
     }
 
-    private fun Int.dpToPx(): Int = (this * resources.displayMetrics.density).toInt()
-    private fun proceedWithDeviceConnection(
-        iotId: String,
-        newUserId: String,
-        oldUserId: String?,
-        oldnickname: String?
-    ) {
-        val updates = hashMapOf<String, Any>()
 
-        if (oldUserId != null && oldnickname != null) {
-            updates["users/$oldUserId/plants/$oldnickname/IotId"] = "None"
-        }
-
-        updates["users/$newUserId/plants/$nickname/IotId"] = iotId
-        updates["Sensors/$iotId/connectedUser"] = newUserId
-        updates["Sensors/$iotId/connectedPlant"] = nickname
-
-        database.reference.updateChildren(updates).addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                loadPlantData()
-                showToast(
-                    this@PlantProfileActivity,
-                    "Device connected successfully")
-            } else {
-                showToast(
-                    this@PlantProfileActivity,
-                    "Connection failed: ${task.exception?.message}")
-            }
-        }
-    }
-    private fun showDiseaseCheckSourceDialog() {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-
-        val title = SpannableString("Select Image Source").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setItems(arrayOf("Take Photo", "Choose from Gallery")) { _, which ->
-                when (which) {
-                    0 -> launchDiseaseCamera()
-                    1 -> launchDiseaseGallery()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .create()
-            .apply {
-                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-                show()
-            }
-    }
-
-    private fun launchDiseaseCamera() {
-        val intent = Intent(this, CameraActivity::class.java).apply {
-            putExtra("assessmentType", "disease")
-            putExtra("nickname", nickname)
-            putExtra("userId", auth.currentUser?.uid)
-        }
-        diseaseCheckLauncher.launch(intent)
-    }
-
-    private fun launchDiseaseGallery() {
-        val galleryIntent = Intent(Intent.ACTION_PICK).apply {
-            type = "image/*"
-        }
-        diseaseGalleryLauncher.launch(galleryIntent)
-    }
-
-    private fun showRemoveDeviceConfirmation() {
-
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val redColor = ContextCompat.getColor(this, R.color.red)
-        val whiteColor = ContextCompat.getColor(this, R.color.white)
-
-        val title = SpannableString("REMOVE IOT DEVICE").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val message = SpannableString("Are you sure you want to remove this IoT device?").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("REMOVE") { _, _ -> removeIotDevice() }
-            .setNegativeButton("CANCEL", null)
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
-            setTextColor(redColor)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        }
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
-    }
-
-    private fun removeIotDevice() {
-        plantRef.child("IotId").get().addOnSuccessListener { snapshot ->
-            val currentIotId = snapshot.getValue(String::class.java) ?: "None"
-
-            if (currentIotId != "None") {
-                val updates = hashMapOf<String, Any>(
-                    "users/${auth.uid}/plants/$nickname/IotId" to "None",
-                    "Sensors/$currentIotId/connectedUser" to "None",
-                    "Sensors/$currentIotId/connectedPlant" to "None"
-                )
-
-                database.reference.updateChildren(updates).addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        showToast(this, "Device removed")
-                        loadPlantData()
-                    } else {
-                        showToast(this, "Failed to update sensor")
-                    }
-                }
-            }
-        }
-    }
-    private fun loadPlantData() {
+    fun loadPlantData() {
         val userId = auth.currentUser?.uid ?: return finish()
         val plantRef = database.reference.child("users").child(userId).child("plants").child(nickname)
 
@@ -866,43 +425,8 @@ class PlantProfileActivity : AppCompatActivity() {
                 } else {
                     "Not available"
                 }
+                handleAlbumData(snapshot)
 
-                val albumContainer = findViewById<ConstraintLayout>(R.id.albumContainer)
-                val params = albumContainer.layoutParams as ConstraintLayout.LayoutParams
-
-                if (diseaseHeaderLayout.visibility == View.GONE) {
-                    params.topMargin = resources.getDimensionPixelSize(R.dimen.activity_vertical_margin_neg)
-                } else {
-                    params.topMargin = resources.getDimensionPixelSize(R.dimen.activity_vertical_margin_pos)
-                }
-
-                albumContainer.layoutParams = params
-                val albumEntries = mutableListOf<Pair<String, String>>()
-                snapshot.child("imageGallery").children.forEach { albumSnapshot ->
-                    val url = albumSnapshot.child("url").getValue(String::class.java)
-                    val timestamp = albumSnapshot.child("timestamp").getValue(String::class.java)
-                    if (url != null && timestamp != null) {
-                        albumEntries.add(Pair(url, timestamp))
-                    }
-                }
-
-                albumEntries.sortWith { pair1, pair2 ->
-                    val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
-                    val date1 = dateFormat.parse(pair1.second) ?: Date(0)
-                    val date2 = dateFormat.parse(pair2.second) ?: Date(0)
-                    date2.compareTo(date1)
-                }
-
-                albumAdapter = PlantAlbumAdapter(albumEntries)
-                albumRecyclerView.adapter = albumAdapter
-
-                if (albumEntries.isNotEmpty()) {
-                    albumHeaderLayout.visibility = View.VISIBLE
-                    albumExpandableCard.visibility = if (expansionStates[albumExpandableCard.id] == true) View.VISIBLE else View.GONE
-                } else {
-                    albumHeaderLayout.visibility = View.GONE
-                    albumExpandableCard.visibility = View.GONE
-                }
                 lastEvaluatedText.text = "Last evaluated: $formattedDate"
                 healthChartHelper.setDiseaseStatus(healthValue)
                 if (healthValue != null) {
@@ -974,12 +498,18 @@ class PlantProfileActivity : AppCompatActivity() {
                             val light = sensorSnapshot.child("luxData").getValue(Int::class.java) ?: 0
 
                             runOnUiThread {
-                                val anyOrange = sensorDataHelper.updateSensorValuesAndCheckWarnings(
-                                    humidity = humidity, minHumidity = minEnvHumid, maxHumidity = maxEnvHumid, temp = temp,
-                                    minTemp = minTemp, maxTemp = maxTemp, soilMoisture = soilMoisture, minSoilMoist = minSoilMoist,
-                                    maxSoilMoist = maxSoilMoist, light = light, minLightLux = minLightLux, maxLightLux = maxLightLux
-                                )
-                              sensorDataHelper.updateWarningLayout(anyOrange)
+                                humidityText.text = "$humidity%"
+                                temperatureText.text = "${temp}°C"
+                                waterText.text = "$soilMoisture%"
+                                lightText.text = light.toString()
+
+                                val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, minEnvHumid, maxEnvHumid)
+                                val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, minTemp, maxTemp)
+                                val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, minSoilMoist, maxSoilMoist)
+                                val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, minLightLux, maxLightLux)
+
+                                val anyOrange = humidityIsOrange || tempIsOrange || waterIsOrange || lightIsOrange
+                                sensorDataHelper.updateWarningLayout(anyOrange)
                             }
                         }
                         override fun onCancelled(error: DatabaseError) {
@@ -1002,6 +532,42 @@ class PlantProfileActivity : AppCompatActivity() {
                 finish()
             }
         })
+    }
+
+    private fun handleAlbumData(snapshot: DataSnapshot) {
+        val albumContainer = findViewById<ConstraintLayout>(R.id.albumContainer)
+        val params = albumContainer.layoutParams as ConstraintLayout.LayoutParams
+        params.topMargin = resources.getDimensionPixelSize(
+            if (diseaseHeaderLayout.visibility == View.GONE) R.dimen.activity_vertical_margin_neg
+            else R.dimen.activity_vertical_margin_pos
+        )
+        albumContainer.layoutParams = params
+
+        val albumEntries = mutableListOf<Pair<String, String>>().apply {
+            snapshot.child("imageGallery").children.forEach { albumSnapshot ->
+                val url = albumSnapshot.child("url").getValue(String::class.java)
+                val timestamp = albumSnapshot.child("timestamp").getValue(String::class.java)
+                if (url != null && timestamp != null) add(Pair(url, timestamp))
+            }
+        }
+
+        albumEntries.sortWith { pair1, pair2 ->
+            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
+            val date1 = dateFormat.parse(pair1.second) ?: Date(0)
+            val date2 = dateFormat.parse(pair2.second) ?: Date(0)
+            date2.compareTo(date1)
+        }
+
+        albumAdapter = PlantAlbumAdapter(albumEntries)
+        albumRecyclerView.adapter = albumAdapter
+
+        if (albumEntries.isNotEmpty()) {
+            albumHeaderLayout.visibility = View.VISIBLE
+            albumExpandableCard.visibility = if (expansionStates[albumExpandableCard.id] == true) View.VISIBLE else View.GONE
+        } else {
+            albumHeaderLayout.visibility = View.GONE
+            albumExpandableCard.visibility = View.GONE
+        }
     }
     companion object {
         private const val REQUEST_REASSESS = 1
@@ -1051,7 +617,35 @@ class PlantProfileActivity : AppCompatActivity() {
             loadPlantData()
         }
     }
+    private fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
+        val isDataUnavailable = (min == 157634525 || max == 157634525)
 
+        if (isDataUnavailable) {
+            box.background = ContextCompat.getDrawable(this, R.drawable.darkgreen)
+            statusText.text = "N/A"
+            return false
+        }
+
+        val buffer = (max - min).let {
+            when {
+                it <= 0 -> 0
+                it < 10 -> 1
+                else -> (it * 0.1).toInt()
+            }
+        }
+
+        val (backgroundRes, status) = when {
+            currentValue < min -> Pair(R.drawable.red, "Low")
+            currentValue > max -> Pair(R.drawable.red, "High")
+            currentValue <= min + buffer || currentValue >= max - buffer ->
+                Pair(R.drawable.orange, if (currentValue <= min + buffer) "Low" else "High")
+            else -> Pair(R.drawable.green, "Ideal")
+        }
+
+        box.background = ContextCompat.getDrawable(this, backgroundRes)
+        statusText.text = status
+        return backgroundRes == R.drawable.orange
+    }
 
     private fun toggleExpandable(sectionKey: CardView, arrowIcon: ImageView) {
         val isExpanded = expansionStates[sectionKey.id] ?: false
@@ -1060,6 +654,21 @@ class PlantProfileActivity : AppCompatActivity() {
         expansionStates[sectionKey.id] = !isExpanded
     }
 
+    private fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
+        val value = snapshot.child(field).value
+        return when (value) {
+            is String -> value.ifEmpty { default }
+            is List<*> -> value.joinToString(", ").ifEmpty { default }
+            else -> default
+        }
+    }
 
+    private fun getStringValue(value: Any?): String {
+        return when (value) {
+            is String -> value
+            is List<*> -> value.joinToString(", ")
+            else -> "N/A"
+        }
+    }
 }
 
