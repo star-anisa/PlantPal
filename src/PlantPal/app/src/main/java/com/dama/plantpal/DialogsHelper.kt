@@ -3,6 +3,7 @@ package com.dama.plantpal
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.text.InputType
@@ -26,14 +27,58 @@ import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import java.lang.ref.WeakReference
 
-class DialogsHelper(private val activity: Activity,
-                    private val activityRef: WeakReference<PlantProfileActivity>,
-                    private val plantRef: DatabaseReference,
-                    private val database: FirebaseDatabase,
-                    private val auth: FirebaseAuth,
-                    private val nickname: String){
+class DialogsHelper constructor(
+    private val activity: Activity,
+    private val activityRef: WeakReference<out Activity>,
+    private val plantRef: DatabaseReference?,
+    private val database: FirebaseDatabase,
+    private val auth: FirebaseAuth,
+    private val nickname: String?
+) {
+    constructor(
+        activity: PlantProfileActivity,
+        plantRef: DatabaseReference,
+        database: FirebaseDatabase,
+        auth: FirebaseAuth,
+        nickname: String
+    ) : this(
+        activity = activity,
+        activityRef = WeakReference<Activity>(activity),
+        plantRef = plantRef,
+        database = database,
+        auth = auth,
+        nickname = nickname
+    )
 
-    private val operations = DialogOperations(activity, activityRef,plantRef, database, auth, nickname, this)
+    constructor(
+        activity: PlantFormActivity,
+        database: FirebaseDatabase,
+        auth: FirebaseAuth
+    ) : this(
+        activity = activity,
+        activityRef = WeakReference<Activity>(activity),
+        plantRef = null,
+        database = database,
+        auth = auth,
+        nickname = null
+    )
+
+    private val operations: DialogOperations by lazy {
+        require(activity is PlantProfileActivity) { "Operations can only be initialized for PlantProfileActivity" }
+        requireNotNull(plantRef) { "plantRef must not be null for operations" }
+        requireNotNull(nickname) { "nickname must not be null for operations" }
+
+        DialogOperations(
+            activity = activity,
+            activityRef = WeakReference(activity),
+            plantRef = plantRef,
+            database = database,
+            auth = auth,
+            nickname = nickname,
+            dialogsHelper = this
+        )
+    }
+
 
     fun showDeleteConfirmationDialog() {
         val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
@@ -304,6 +349,43 @@ class DialogsHelper(private val activity: Activity,
             typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
         }
     }
+
+    fun showIotConflictDialog(existingUserId: String, existingPlantName: String) {
+        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
+        val redColor = ContextCompat.getColor(activity, R.color.red)
+
+        val title = SpannableString("IoT ID Conflict").apply {
+            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        val message = SpannableString("This IoT ID is already used by ${existingPlantName.capitalizeEachWord()}. Move it to this plant?").apply {
+            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Move") { _, _ ->
+                (activityRef.get() as? PlantFormActivity)?.apply {
+                    pendingIotUpdateUserId = existingUserId
+                    pendingIotUpdatePlant = existingPlantName
+                    proceedWithImagePick()
+                }
+            }
+            .setNegativeButton("Cancel") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .create().apply {
+                window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+                show()
+                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
+                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
+            }
+    }
+
     private fun Int.dpToPx(): Int = (this * activity.resources.displayMetrics.density).toInt()
 
 }
