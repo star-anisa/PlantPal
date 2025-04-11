@@ -33,6 +33,8 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var healthChartHelper: HealthChartHelper
     private lateinit var sensorDataHelper: SensorDataHelper
     private lateinit var dialogsHelper: DialogsHelper
+    private lateinit var idealConditionsHelper: IdealConditionsHelper
+    private lateinit var careHelper: CareHelper
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
     private lateinit var nickname: String
@@ -54,22 +56,18 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var statusLight: TextView
     private lateinit var infoContainer: LinearLayout
     private lateinit var describeHeaderLayout: LinearLayout
-    private lateinit var headerLayout: LinearLayout
-    private lateinit var careHeaderLayout: LinearLayout
-    private lateinit var arrowIcon: ImageView
+
+
+
     private lateinit var addIotButton: TextView
     private lateinit var fluctuationWarning: TextView
-    private lateinit var expandableCard: CardView
-    private lateinit var idealHumidity: TextView
-    private lateinit var idealTemp: TextView
-    private lateinit var idealSoilMoisture: TextView
-    private lateinit var idealLight: TextView
-    private lateinit var lightInstruction: TextView
-    private lateinit var soilInstruction: TextView
-    private lateinit var wateringInstruction: TextView
+
+
+
+
     private lateinit var expansionStates: MutableMap<Int, Boolean>
-    private lateinit var careArrowIcon: ImageView
-    private lateinit var careExpandableCard: CardView
+
+
     private lateinit var describeContainer: ConstraintLayout
     private lateinit var describeHeaderCard: CardView
     private lateinit var descriptionExpandableCard: CardView
@@ -81,7 +79,7 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var culturalSignificance: TextView
     private lateinit var toxicity: TextView
     private lateinit var edibleParts: TextView
-    private lateinit var propInstruction: TextView
+
     private lateinit var reassessHealthIndexButton : TextView
     private lateinit var delButton: TextView
     private lateinit var taxonomy: TextView
@@ -122,7 +120,8 @@ class PlantProfileActivity : AppCompatActivity() {
         setContentView(R.layout.activity_plant_profile)
         healthChartHelper = HealthChartHelper(this)
         sensorDataHelper = SensorDataHelper(this)
-
+        idealConditionsHelper = IdealConditionsHelper(this)
+        careHelper = CareHelper(this)
         plantNickname = findViewById(R.id.plantNickname)
         plantSpecies = findViewById(R.id.plantSpecies)
         latestPlantImage = findViewById(R.id.latestPlantImage)
@@ -140,32 +139,20 @@ class PlantProfileActivity : AppCompatActivity() {
         statusWater = findViewById(R.id.statusWater)
         statusLight = findViewById(R.id.statusLight)
         infoContainer = findViewById(R.id.infoContainer)
-        arrowIcon = findViewById(R.id.arrowIcon)
         fluctuationWarning = findViewById(R.id.fluctuationWarning)
         idealConditionsCard = findViewById(R.id.idealConditionsContainer)
         describeHeaderLayout = findViewById(R.id.describeHeaderLayout)
-        careHeaderLayout = findViewById(R.id.careHeaderLayout)
-        expandableCard = findViewById(R.id.expandableCard)
-        idealHumidity = findViewById(R.id.idealHumidity)
-        idealTemp = findViewById(R.id.idealTemp)
-        idealSoilMoisture = findViewById(R.id.idealSoilMoisture)
         checkDiseaseButton = findViewById(R.id.checkDiseaseButton)
-        idealLight = findViewById(R.id.idealLight)
-        lightInstruction = findViewById(R.id.lightInstruction)
-        soilInstruction = findViewById(R.id.soilInstruction)
-        wateringInstruction = findViewById(R.id.wateringInstruction)
-        careArrowIcon = findViewById(R.id.careArrowIcon)
+
         diseaseHeaderLayout = findViewById(R.id.diseaseHeaderLayout)
         diseaseExpandableCard = findViewById(R.id.diseaseExpandableCard)
         diseaseArrowIcon = findViewById(R.id.diseaseArrowIcon)
         diseaseDescription = findViewById(R.id.diseaseDescription)
         preventionTreatment = findViewById(R.id.diseasePrevention)
         biologicalTreatment = findViewById(R.id.biologicalTreatment)
-        careExpandableCard = findViewById(R.id.careExpandableCard)
         describeContainer = findViewById(R.id.describeContainer)
         describeHeaderCard = findViewById(R.id.describeHeaderCard)
         descriptionExpandableCard = findViewById(R.id.descriptionExpandableCard)
-        headerLayout = findViewById(R.id.headerLayout)
         describeArrowIcon = findViewById(R.id.describeArrowIcon)
         chemicalTreatment = findViewById(R.id.chemicalTreatment)
         block = findViewById(R.id.block)
@@ -175,7 +162,6 @@ class PlantProfileActivity : AppCompatActivity() {
         culturalSignificance = findViewById(R.id.culture)
         edibleParts = findViewById(R.id.edibleParts)
         toxicity = findViewById(R.id.toxicity)
-        propInstruction = findViewById(R.id.propInstruction)
         reassessHealthIndexButton = findViewById(R.id.reassessHealthIndexButton)
         delButton = findViewById(R.id.deleteButton)
         taxonomy = findViewById(R.id.taxonomy)
@@ -193,8 +179,6 @@ class PlantProfileActivity : AppCompatActivity() {
         albumRecyclerView = findViewById(R.id.rvPlantAlbum)
         editProfileImage = findViewById(R.id.editProfileImage)
         expansionStates = mutableMapOf(
-            expandableCard.id to false,
-            careExpandableCard.id to false,
             albumExpandableCard.id to false
         )
         auth = FirebaseAuth.getInstance()
@@ -204,8 +188,6 @@ class PlantProfileActivity : AppCompatActivity() {
         albumRecyclerView.layoutManager = GridLayoutManager(this, 2)
         albumAdapter = PlantAlbumAdapter(emptyList())
         albumRecyclerView.adapter = albumAdapter
-        headerLayout.setOnClickListener { toggleExpandable(expandableCard, arrowIcon) }
-        careHeaderLayout.setOnClickListener { toggleExpandable(careExpandableCard, careArrowIcon) }
         describeHeaderLayout.setOnClickListener { toggleExpandable(descriptionExpandableCard, describeArrowIcon) }
         albumHeaderLayout.setOnClickListener { toggleExpandable(albumExpandableCard, albumArrowIcon) }
         removeIotButton.setOnClickListener {
@@ -405,39 +387,14 @@ class PlantProfileActivity : AppCompatActivity() {
                 healthDataMap = snapshot.child("healthIndexesWithTimestamp").value as? Map<String, Any> ?: emptyMap()
                 healthChartHelper.setHealthData(healthDataMap)
 
-                val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
-                val healthValue = latestHealthIndex?.get("value")?.toString()?.toFloatOrNull()
-                val timestamp = latestHealthIndex?.get("timestamp") as? String
-
-                val hasHealthData = latestHealthIndex?.containsKey("value") == true &&
-                        latestHealthIndex?.containsKey("timestamp") == true
-
-                val formattedDate = if (hasHealthData) {
-                    timestamp?.let {
-                        try {
-                            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
-                            val date = dateFormat.parse(it)
-                            SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
-                        } catch (e: Exception) {
-                            "--"
-                        }
-                    } ?: "--"
-                } else {
-                    "Not available"
-                }
+                val (healthValue, timestamp) = healthChartHelper.parseLatestHealthData(snapshot)
+                healthChartHelper.updateHealthStatusViews(healthValue, timestamp)
                 handleAlbumData(snapshot)
+                healthChartHelper.setHealthData(healthDataMap)
 
-                lastEvaluatedText.text = "Last evaluated: $formattedDate"
-                healthChartHelper.setDiseaseStatus(healthValue)
-                if (healthValue != null) {
-                    findViewById<TextView>(R.id.diseaseWarning).visibility = if (healthValue < 1f) View.VISIBLE else View.GONE
-                }
 
-                wateringInstruction.text = getStringOrJoinList(snapshot, "best_watering", "Not available")
-                soilInstruction.text = getStringOrJoinList(snapshot, "best_soil_type", "Not available")
-                lightInstruction.text = getStringOrJoinList(snapshot, "best_light_condition", "Not available")
-                propInstruction.text = getStringOrJoinList(snapshot, "propagation_methods", "Not available").capitalizeEachWord()
 
+                careHelper.updateCareInstructions(snapshot)
                 block.text = getStringOrJoinList(snapshot, "description", "Description not available")
                 commonNames.text = getStringOrJoinList(snapshot, "commonNames", "No common names").capitalizeEachWord()
                 synonym.text = getStringOrJoinList(snapshot, "synonyms", "No synonyms")
@@ -458,34 +415,15 @@ class PlantProfileActivity : AppCompatActivity() {
     """.trimIndent()
                 } ?: "Taxonomy data not available"
 
-                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: 157634525)
-                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: 157634525)
-                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: 157634525)
-                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: 157634525)
-                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?: 157634525)
-                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: 157634525)
-                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: 157634525)
-                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: 157634525)
-
-                idealHumidity.text = if (minEnvHumid == 157634525|| maxEnvHumid == 157634525)
-                    "Not Available"
-                else
-                    "$minEnvHumid% - $maxEnvHumid%"
-
-                idealTemp.text = if (minTemp == 157634525 || maxTemp == 157634525)
-                    "Not Available"
-                else
-                    "$minTemp°C - $maxTemp°C"
-
-                idealSoilMoisture.text = if (minSoilMoist == 157634525 || maxSoilMoist == 157634525)
-                    "Not Available"
-                else
-                    "$minSoilMoist% - $maxSoilMoist%"
-
-                idealLight.text = if (minLightLux == 157634525|| maxLightLux == 157634525)
-                    "Not Available"
-                else
-                    "$minLightLux - $maxLightLux lux"
+                val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val minTemp = (snapshot.child("min_temp").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val maxTemp = (snapshot.child("max_temp").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val minSoilMoist = (snapshot.child("min_soil_moist").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val maxSoilMoist = (snapshot.child("max_soil_moist").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val minLightLux = (snapshot.child("min_light_lux").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                val maxLightLux = (snapshot.child("max_light_lux").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
+                idealConditionsHelper.updateConditions(minEnvHumid, maxEnvHumid, minTemp, maxTemp, minSoilMoist, maxSoilMoist, minLightLux, maxLightLux)
 
                 if (iotId != "None") {
 
@@ -641,30 +579,6 @@ class PlantProfileActivity : AppCompatActivity() {
         box.background = ContextCompat.getDrawable(this, backgroundRes)
         statusText.text = status
         return backgroundRes == R.drawable.orange
-    }
-
-    private fun toggleExpandable(sectionKey: CardView, arrowIcon: ImageView) {
-        val isExpanded = expansionStates[sectionKey.id] ?: false
-        sectionKey.visibility = if (isExpanded) View.GONE else View.VISIBLE
-        arrowIcon.rotation = if (isExpanded) 0f else 180f
-        expansionStates[sectionKey.id] = !isExpanded
-    }
-
-    private fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
-        val value = snapshot.child(field).value
-        return when (value) {
-            is String -> value.ifEmpty { default }
-            is List<*> -> value.joinToString(", ").ifEmpty { default }
-            else -> default
-        }
-    }
-
-    private fun getStringValue(value: Any?): String {
-        return when (value) {
-            is String -> value
-            is List<*> -> value.joinToString(", ")
-            else -> "N/A"
-        }
     }
 }
 

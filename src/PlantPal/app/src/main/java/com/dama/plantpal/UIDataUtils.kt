@@ -5,11 +5,13 @@ import android.graphics.Typeface
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.StyleSpan
+import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.cardview.widget.CardView
 import com.bumptech.glide.Glide
 import com.google.firebase.database.DataSnapshot
 
@@ -112,3 +114,9 @@ fun getStringValue(value: Any?): String {
         else -> "N/A"
     }
 }
+fun toggleExpandable(card: CardView, arrow: ImageView) {
+    val isExpanded = card.visibility == View.VISIBLE
+    card.visibility = if (isExpanded) View.GONE else View.VISIBLE
+    arrow.animate().rotation(if (isExpanded) 0f else 180f).start()
+}
+

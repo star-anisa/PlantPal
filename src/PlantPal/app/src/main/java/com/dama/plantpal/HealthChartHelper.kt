@@ -21,21 +21,16 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IAxisValueFormatter
+import com.google.firebase.database.DataSnapshot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-class HealthChartHelper(private val context: Context) {
-    private val diseaseStatusText: TextView by lazy {
-        (context as Activity).findViewById(R.id.diseaseStatusText)
-    }
-    private val healthChart: LineChart by lazy {
-        (context as Activity).findViewById(R.id.healthChart)
-    }
-    private val spinner: Spinner by lazy {
-        (context as Activity).findViewById(R.id.timeframeSpinner)
-    }
+class HealthChartHelper(private val activity: Activity) {
+    private val diseaseStatusText: TextView by lazy { activity.findViewById(R.id.diseaseStatusText) }
+    private val healthChart: LineChart by lazy { activity.findViewById(R.id.healthChart) }
+    private val spinner: Spinner by lazy { activity.findViewById(R.id.timeframeSpinner) }
 
     private var healthDataMap: Map<String, Any> = emptyMap()
     private val durations = arrayOf("2 Days", "7 Days", "14 Days", "1 Month")
@@ -46,7 +41,7 @@ class HealthChartHelper(private val context: Context) {
 
     private fun setupSpinner() {
         val adapter = ArrayAdapter(
-            context,
+            activity,
             android.R.layout.simple_spinner_item,
             durations
         ).apply {
@@ -86,7 +81,7 @@ class HealthChartHelper(private val context: Context) {
         }
 
         diseaseStatusText.text = status
-        diseaseStatusText.setTextColor(ContextCompat.getColor(context, color))
+        diseaseStatusText.setTextColor(ContextCompat.getColor(activity, color))
     }
 
     fun daysBetween(date1: Date, date2: Date): Int {
@@ -226,9 +221,45 @@ class HealthChartHelper(private val context: Context) {
     }
     private fun getColorForValue(value: Float): Int {
         return when {
-            value < 1f -> ContextCompat.getColor(context, R.color.del)
-            value <= 1.5f -> ContextCompat.getColor(context, R.color.orange)
-            else -> ContextCompat.getColor(context, R.color.darkG)
+            value < 1f -> ContextCompat.getColor(activity, R.color.del)
+            value <= 1.5f -> ContextCompat.getColor(activity, R.color.orange)
+            else -> ContextCompat.getColor(activity, R.color.darkG)
         }
+    }
+
+    fun parseLatestHealthData(snapshot: DataSnapshot): Pair<Float?, String?> {
+        val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
+        return Pair(
+            latestHealthIndex?.get("value")?.toString()?.toFloatOrNull(),
+            latestHealthIndex?.get("timestamp") as? String
+        )
+    }
+
+    fun formatHealthDate(timestamp: String?): String {
+        if (timestamp.isNullOrEmpty()) return "Not available"
+
+        return try {
+            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
+            val date = dateFormat.parse(timestamp)
+            SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
+        } catch (e: Exception) {
+            "--"
+        }
+    }
+
+    fun updateHealthStatusViews(healthValue: Float?, timestamp: String?) {
+        val formattedDate = if (healthValue != null && timestamp != null) {
+            formatHealthDate(timestamp)
+        } else {
+            "Not available"
+        }
+
+        setDiseaseStatus(healthValue)
+
+        val warningView = activity.findViewById<TextView>(R.id.diseaseWarning)
+        warningView.visibility = if (healthValue != null && healthValue < 1f) View.VISIBLE else View.GONE
+
+        val lastEvaluatedText = activity.findViewById<TextView>(R.id.lastEvaluatedText)
+        lastEvaluatedText.text =  "Last evaluated: $formattedDate"
     }
 }
