@@ -498,18 +498,14 @@ class PlantProfileActivity : AppCompatActivity() {
                             val light = sensorSnapshot.child("luxData").getValue(Int::class.java) ?: 0
 
                             runOnUiThread {
-                                humidityText.text = "$humidity%"
-                                temperatureText.text = "${temp}°C"
-                                waterText.text = "$soilMoisture%"
-                                lightText.text = light.toString()
+                                val hasWarnings = sensorDataHelper.updateSensorValuesAndCheckWarnings(
+                                    humidity, minEnvHumid, maxEnvHumid,
+                                    temp, minTemp, maxTemp,
+                                    soilMoisture, minSoilMoist, maxSoilMoist,
+                                    light, minLightLux, maxLightLux
+                                )
 
-                                val humidityIsOrange = updateSensorDisplay(humidityBox, statusHumidity, humidity, minEnvHumid, maxEnvHumid)
-                                val tempIsOrange = updateSensorDisplay(temperatureBox, statusTemperature, temp, minTemp, maxTemp)
-                                val waterIsOrange = updateSensorDisplay(waterBox, statusWater, soilMoisture, minSoilMoist, maxSoilMoist)
-                                val lightIsOrange = updateSensorDisplay(lightBox, statusLight, light, minLightLux, maxLightLux)
-
-                                val anyOrange = humidityIsOrange || tempIsOrange || waterIsOrange || lightIsOrange
-                                sensorDataHelper.updateWarningLayout(anyOrange)
+                                sensorDataHelper.updateWarningLayout(hasWarnings)
                             }
                         }
                         override fun onCancelled(error: DatabaseError) {
