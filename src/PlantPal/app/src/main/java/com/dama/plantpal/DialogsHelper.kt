@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
@@ -79,31 +81,54 @@ class DialogsHelper constructor(
         )
     }
 
-
-    fun showDeleteConfirmationDialog() {
+    private fun createStyledTitle(
+        text: String,
+        includeTypeface: Boolean = false
+    ): SpannableString {
         val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-        val redColor = ContextCompat.getColor(activity, R.color.red)
-
-        val title = SpannableString("DELETE PLANT").apply {
+        return SpannableString(text).apply {
             setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (includeTypeface) {
+                setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
         }
+    }
 
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setMessage("Are you sure you want to permanently delete this plant? Iot device attached will be considered removed.")
-            .setPositiveButton("DELETE") { _, _ ->
-               operations.handlePlantDeletion()
+    private fun AlertDialog.setWhiteBackground() {
+        window?.setBackgroundDrawable(ColorDrawable(ContextCompat.getColor(activity, R.color.white)))
+    }
+
+    private fun AlertDialog.configureButtons(
+        positiveColor: Int = ContextCompat.getColor(activity, R.color.darkG),
+        negativeColor: Int = ContextCompat.getColor(activity, R.color.red)
+    ) {
+        setOnShowListener {
+            getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+                setTextColor(positiveColor)
+                typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
             }
-            .setNegativeButton("CANCEL", null)
-            .create()
-            .apply {
-                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-                show()
-                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(redColor)
-                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(darkGreen)
+            getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
+                setTextColor(negativeColor)
+                typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
             }
+        }
+    }
+
+    fun showDeleteConfirmationDialog() {
+        val dialog = MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("DELETE PLANT"))
+            setMessage("Are you sure you want to permanently delete this plant? IoT device attached will be considered removed.")
+            setPositiveButton("DELETE") { _, _ -> operations.handlePlantDeletion() }
+            setNegativeButton("CANCEL", null)
+        }.create().apply {
+            setWhiteBackground()
+            configureButtons(
+                positiveColor = ContextCompat.getColor(activity, R.color.red),
+                negativeColor = ContextCompat.getColor(activity, R.color.darkG)
+            )
+        }
+        dialog.show()
     }
 
     fun showImageSelectionDialog(imageUrls: List<String>) {
@@ -112,99 +137,58 @@ class DialogsHelper constructor(
             return
         }
 
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-        val redColor = ContextCompat.getColor(activity, R.color.red)
-
         val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_image_grid, null)
         val recyclerView = dialogView.findViewById<RecyclerView>(R.id.rvDialogGrid).apply {
             layoutManager = GridLayoutManager(activity, 3)
-            adapter = AlbumAdapter(activity,imageUrls)
+            adapter = AlbumAdapter(activity, imageUrls)
         }
 
-        val title = SpannableString("Select Profile Image").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setView(dialogView)
-            .setPositiveButton("Confirm") { _, _ ->
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("Select Profile Image"))
+            setView(dialogView)
+            setPositiveButton("Confirm") { _, _ ->
                 (recyclerView.adapter as? AlbumAdapter)?.getSelectedImage()?.let { url ->
                     operations.updateProfileImage(url)
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .create()
-
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(whiteColor))
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        }
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
-            setTextColor(redColor)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            setWhiteBackground()
+            configureButtons()
+            window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }.show()
     }
 
     fun showReassessmentSourceDialog(
         reassessLauncher: ActivityResultLauncher<Intent>,
         galleryLauncher: ActivityResultLauncher<Intent>
     ) {
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-
-        val title = SpannableString("Select Assessment Method").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setItems(arrayOf("Take New Photo", "Choose from Gallery")) { _, which ->
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("Select Assessment Method"))
+            setItems(arrayOf("Take New Photo", "Choose from Gallery")) { _, which ->
                 when (which) {
                     0 -> operations.launchCameraReassessment(reassessLauncher)
                     1 -> operations.launchGalleryReassessment(galleryLauncher)
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-        dialog.show()
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            setWhiteBackground()
+        }.show()
     }
 
     fun showAddDeviceDialog() {
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val redColor = ContextCompat.getColor(activity, R.color.red)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-
-        val inputLayout = com.google.android.material.textfield.TextInputLayout(activity).apply {
+        val inputLayout = TextInputLayout(activity).apply {
             hint = "Device ID"
-            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setHintTextColor(ColorStateList.valueOf(darkGreen))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setHintTextColor(ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.darkG)))
         }
 
-        val inputField = com.google.android.material.textfield.TextInputEditText(activity).apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+        val inputField = TextInputEditText(activity).apply {
+            setTextColor(ContextCompat.getColor(activity, R.color.darkG))
             inputType = InputType.TYPE_CLASS_NUMBER
             setPadding(32.dpToPx(), 16.dpToPx(), 32.dpToPx(), 16.dpToPx())
         }
-
         inputLayout.addView(inputField)
 
         val container = LinearLayout(activity).apply {
@@ -213,177 +197,100 @@ class DialogsHelper constructor(
             addView(inputLayout)
         }
 
-        val title = SpannableString("CONNECT IOT DEVICE").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setView(container)
-            .setPositiveButton("ADD") { dialogInterface, _ ->
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("CONNECT IOT DEVICE", includeTypeface = true))
+            setView(container)
+            setPositiveButton("ADD") { _, _ ->
                 val iotId = inputField.text.toString().trim()
-                if (iotId.isNotEmpty()) {
-                    operations.handleDeviceConnection(iotId)
-                }
-                dialogInterface.dismiss()
+                if (iotId.isNotEmpty()) operations.handleDeviceConnection(iotId)
             }
-            .setNegativeButton("CANCEL", null)
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        }
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
-            setTextColor(redColor)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
+            setNegativeButton("CANCEL", null)
+        }.create().apply {
+            setWhiteBackground()
+            configureButtons()
+        }.show()
     }
 
     fun showDeviceReassignmentDialog(
         iotId: String,
         newUserId: String,
         oldUserId: String?,
-        oldnickname: String?
+        oldNickname: String?
     ) {
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-        val redColor = ContextCompat.getColor(activity, R.color.red)
-
-        val title = SpannableString("Device Already in Use").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val message = SpannableString("This device is currently connected to '$oldNickname'. Do you want to move it to this plant?").apply {
+            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val message = SpannableString("This device is currently connected to '$oldnickname'. " +
-                "Do you want to move it to this plant?").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Move Device") { _, _ ->
-                operations.proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldnickname)
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("Device Already in Use"))
+            setMessage(message)
+            setPositiveButton("Move Device") { _, _ ->
+                operations.proceedWithDeviceConnection(iotId, newUserId, oldUserId, oldNickname)
             }
-            .setNegativeButton("Cancel", null)
-            .create()
-            .apply {
-                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-                show()
-
-                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
-                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
-            }
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            setWhiteBackground()
+            configureButtons()
+        }.show()
     }
 
     fun showDiseaseCheckSourceDialog(
         diseaseCheckLauncher: ActivityResultLauncher<Intent>,
         diseaseGalleryLauncher: ActivityResultLauncher<Intent>
     ) {
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-
-        val title = SpannableString("Select Image Source").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setItems(arrayOf("Take Photo", "Choose from Gallery")) { _, which ->
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("Select Image Source"))
+            setItems(arrayOf("Take Photo", "Choose from Gallery")) { _, which ->
                 when (which) {
                     0 -> operations.launchDiseaseCamera(diseaseCheckLauncher)
                     1 -> operations.launchDiseaseGallery(diseaseGalleryLauncher)
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .create()
-            .apply {
-                window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-                show()
-            }
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            setWhiteBackground()
+        }.show()
     }
 
-
     fun showRemoveDeviceConfirmation() {
-
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val redColor = ContextCompat.getColor(activity, R.color.red)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
-
-        val title = SpannableString("REMOVE IOT DEVICE").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
         val message = SpannableString("Are you sure you want to remove this IoT device?").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("REMOVE") { _, _ -> operations.removeIotDevice() }
-            .setNegativeButton("CANCEL", null)
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(whiteColor))
-
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
-            setTextColor(redColor)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        }
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
-            setTextColor(darkGreen)
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("REMOVE IOT DEVICE", includeTypeface = true))
+            setMessage(message)
+            setPositiveButton("REMOVE") { _, _ -> operations.removeIotDevice() }
+            setNegativeButton("CANCEL", null)
+        }.create().apply {
+            setWhiteBackground()
+            configureButtons(
+                positiveColor = ContextCompat.getColor(activity, R.color.red),
+                negativeColor = ContextCompat.getColor(activity, R.color.darkG)
+            )
+        }.show()
     }
 
     fun showIotConflictDialog(existingUserId: String, existingPlantName: String) {
-        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
-        val redColor = ContextCompat.getColor(activity, R.color.red)
-
-        val title = SpannableString("IoT ID Conflict").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
         val message = SpannableString("This IoT ID is already used by ${existingPlantName.capitalizeEachWord()}. Move it to this plant?").apply {
             setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Move") { _, _ ->
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("IoT ID Conflict", includeTypeface = true))
+            setMessage(message)
+            setPositiveButton("Move") { _, _ ->
                 (activityRef.get() as? PlantFormActivity)?.apply {
                     pendingIotUpdateUserId = existingUserId
                     pendingIotUpdatePlant = existingPlantName
                     proceedWithImagePick()
                 }
             }
-            .setNegativeButton("Cancel") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .create().apply {
-                window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
-                show()
-                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
-                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
-            }
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+            configureButtons()
+        }.show()
     }
 
     private fun Int.dpToPx(): Int = (this * activity.resources.displayMetrics.density).toInt()
