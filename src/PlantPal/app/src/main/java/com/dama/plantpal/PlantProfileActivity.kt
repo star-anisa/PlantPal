@@ -1,11 +1,10 @@
 package com.dama.plantpal
 
 import HealthChartHelper
+import PlantAlbumAdapter
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.ViewGroup
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -15,9 +14,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
@@ -25,9 +22,6 @@ import com.bumptech.glide.request.RequestOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 import java.lang.ref.WeakReference
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class PlantProfileActivity : AppCompatActivity() {
     private lateinit var healthChartHelper: HealthChartHelper
@@ -35,72 +29,27 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var dialogsHelper: DialogsHelper
     private lateinit var idealConditionsHelper: IdealConditionsHelper
     private lateinit var careHelper: CareHelper
+    private lateinit var diseaseHelper: DiseaseHelper
+    private lateinit var describeHelper: DescribeHelper
+    private lateinit var albumHelper: AlbumHelper
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
     private lateinit var nickname: String
     private lateinit var plantNickname: TextView
     private lateinit var plantSpecies: TextView
     private lateinit var latestPlantImage: ImageView
-    private lateinit var humidityBox: CardView
-    private lateinit var temperatureBox: CardView
-    private lateinit var waterBox: CardView
-    private lateinit var lightBox: CardView
-    private lateinit var idealConditionsCard: ConstraintLayout
-    private lateinit var humidityText: TextView
-    private lateinit var temperatureText: TextView
-    private lateinit var waterText: TextView
-    private lateinit var lightText: TextView
-    private lateinit var statusHumidity: TextView
-    private lateinit var statusTemperature: TextView
-    private lateinit var statusWater: TextView
-    private lateinit var statusLight: TextView
+    private lateinit var diseaseHeaderLayout: LinearLayout
     private lateinit var infoContainer: LinearLayout
-    private lateinit var describeHeaderLayout: LinearLayout
-
-
-
     private lateinit var addIotButton: TextView
-    private lateinit var fluctuationWarning: TextView
-
-
-
-
-    private lateinit var expansionStates: MutableMap<Int, Boolean>
-
-
-    private lateinit var describeContainer: ConstraintLayout
-    private lateinit var describeHeaderCard: CardView
-    private lateinit var descriptionExpandableCard: CardView
-    private lateinit var describeArrowIcon: ImageView
-    private lateinit var block: TextView
-    private lateinit var synonym: TextView
-    private lateinit var commonNames: TextView
-    private lateinit var commonUses: TextView
-    private lateinit var culturalSignificance: TextView
-    private lateinit var toxicity: TextView
-    private lateinit var edibleParts: TextView
-
     private lateinit var reassessHealthIndexButton : TextView
     private lateinit var delButton: TextView
-    private lateinit var taxonomy: TextView
     private lateinit var plantRef: DatabaseReference
     private lateinit var sensorViewButton: TextView
-    private lateinit var diseaseHeaderLayout: LinearLayout
-    private lateinit var diseaseExpandableCard: CardView
-    private lateinit var diseaseArrowIcon: ImageView
-    private lateinit var diseaseDescription: TextView
     private var sensorListener: ValueEventListener? = null
     private var currentSensorRef: DatabaseReference? = null
-
-    private lateinit var chemicalTreatment: TextView
-    private lateinit var biologicalTreatment: TextView
-    private lateinit var preventionTreatment: TextView
     private lateinit var diseaseViewButton: TextView
     private lateinit var sensorViewCard: CardView
     private lateinit var diseaseViewCard: CardView
-
-    private lateinit var lastEvaluatedText: TextView
-    private lateinit var diseaseStatusText: TextView
     private lateinit var checkDiseaseButton: TextView
     private lateinit var iotIdText: TextView
     private lateinit var removeIotButton: TextView
@@ -111,10 +60,8 @@ class PlantProfileActivity : AppCompatActivity() {
     private lateinit var diseaseGalleryLauncher: ActivityResultLauncher<Intent>
     private lateinit var albumAdapter: PlantAlbumAdapter
     private lateinit var albumRecyclerView: RecyclerView
-    private lateinit var albumHeaderLayout: LinearLayout
-    private lateinit var albumExpandableCard: CardView
     private lateinit var editProfileImage: ImageView
-    private lateinit var albumArrowIcon: ImageView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_plant_profile)
@@ -122,78 +69,36 @@ class PlantProfileActivity : AppCompatActivity() {
         sensorDataHelper = SensorDataHelper(this)
         idealConditionsHelper = IdealConditionsHelper(this)
         careHelper = CareHelper(this)
+        describeHelper = DescribeHelper(this)
+        diseaseHelper = DiseaseHelper(this)
+        albumHelper = AlbumHelper(this)
         plantNickname = findViewById(R.id.plantNickname)
         plantSpecies = findViewById(R.id.plantSpecies)
         latestPlantImage = findViewById(R.id.latestPlantImage)
-        humidityBox = findViewById(R.id.humidityBox)
-        temperatureBox = findViewById(R.id.temperatureBox)
-        waterBox = findViewById(R.id.waterBox)
-        lightBox = findViewById(R.id.lightBox)
-        humidityText = findViewById(R.id.humidityText)
-        temperatureText = findViewById(R.id.temperatureText)
-        waterText = findViewById(R.id.waterText)
         addIotButton = findViewById(R.id.addIotButton)
-        lightText = findViewById(R.id.lightText)
-        statusHumidity = findViewById(R.id.statusHumidity)
-        statusTemperature = findViewById(R.id.statusTemperature)
-        statusWater = findViewById(R.id.statusWater)
-        statusLight = findViewById(R.id.statusLight)
         infoContainer = findViewById(R.id.infoContainer)
-        fluctuationWarning = findViewById(R.id.fluctuationWarning)
-        idealConditionsCard = findViewById(R.id.idealConditionsContainer)
-        describeHeaderLayout = findViewById(R.id.describeHeaderLayout)
         checkDiseaseButton = findViewById(R.id.checkDiseaseButton)
-
         diseaseHeaderLayout = findViewById(R.id.diseaseHeaderLayout)
-        diseaseExpandableCard = findViewById(R.id.diseaseExpandableCard)
-        diseaseArrowIcon = findViewById(R.id.diseaseArrowIcon)
-        diseaseDescription = findViewById(R.id.diseaseDescription)
-        preventionTreatment = findViewById(R.id.diseasePrevention)
-        biologicalTreatment = findViewById(R.id.biologicalTreatment)
-        describeContainer = findViewById(R.id.describeContainer)
-        describeHeaderCard = findViewById(R.id.describeHeaderCard)
-        descriptionExpandableCard = findViewById(R.id.descriptionExpandableCard)
-        describeArrowIcon = findViewById(R.id.describeArrowIcon)
-        chemicalTreatment = findViewById(R.id.chemicalTreatment)
-        block = findViewById(R.id.block)
-        synonym = findViewById(R.id.synonym)
-        commonNames = findViewById(R.id.commonName)
-        commonUses = findViewById(R.id.commonUses)
-        culturalSignificance = findViewById(R.id.culture)
-        edibleParts = findViewById(R.id.edibleParts)
-        toxicity = findViewById(R.id.toxicity)
         reassessHealthIndexButton = findViewById(R.id.reassessHealthIndexButton)
         delButton = findViewById(R.id.deleteButton)
-        taxonomy = findViewById(R.id.taxonomy)
         sensorViewButton = findViewById(R.id.sensorViewButton)
         diseaseViewButton = findViewById(R.id.diseaseViewButton)
-        diseaseStatusText = findViewById(R.id.diseaseStatusText)
         sensorViewCard = findViewById(R.id.sensorViewCard)
         diseaseViewCard = findViewById(R.id.diseaseViewCard)
-        lastEvaluatedText = findViewById(R.id.lastEvaluatedText)
         iotIdText = findViewById(R.id.iotIdText)
         removeIotButton = findViewById(R.id.removeIotButton)
-        albumHeaderLayout = findViewById(R.id.albumHeaderLayout)
-        albumExpandableCard = findViewById(R.id.albumExpandableCard)
-        albumArrowIcon = findViewById(R.id.albumArrowIcon)
-        albumRecyclerView = findViewById(R.id.rvPlantAlbum)
         editProfileImage = findViewById(R.id.editProfileImage)
-        expansionStates = mutableMapOf(
-            albumExpandableCard.id to false
-        )
+        albumRecyclerView = findViewById(R.id.rvPlantAlbum)
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
         nickname = intent.getStringExtra("PLANT_NAME") ?: "Default Plant"
-
-        albumRecyclerView.layoutManager = GridLayoutManager(this, 2)
-        albumAdapter = PlantAlbumAdapter(emptyList())
-        albumRecyclerView.adapter = albumAdapter
-        describeHeaderLayout.setOnClickListener { toggleExpandable(descriptionExpandableCard, describeArrowIcon) }
-        albumHeaderLayout.setOnClickListener { toggleExpandable(albumExpandableCard, albumArrowIcon) }
         removeIotButton.setOnClickListener {
             dialogsHelper.showRemoveDeviceConfirmation()
         }
-        editProfileImage.setOnClickListener { dialogsHelper.showImageSelectionDialog(albumAdapter.getImageUrls()) }
+        albumAdapter = PlantAlbumAdapter(emptyList())
+        albumRecyclerView.adapter = albumAdapter
+
+        editProfileImage.setOnClickListener { dialogsHelper.showImageSelectionDialog(albumHelper.getCurrentImageEntries()) }
         addIotButton.setOnClickListener { dialogsHelper.showAddDeviceDialog() }
         val backButton = findViewById<ImageView>(R.id.backButton)
         backButton.setOnClickListener {
@@ -222,7 +127,6 @@ class PlantProfileActivity : AppCompatActivity() {
             dialogsHelper.showDeleteConfirmationDialog()
         }
 
-
         diseaseGalleryLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
                 result.data?.data?.let { uri ->
@@ -244,9 +148,7 @@ class PlantProfileActivity : AppCompatActivity() {
                 loadPlantData()
             }
         }
-        diseaseHeaderLayout.setOnClickListener {
-            toggleExpandable(diseaseExpandableCard, diseaseArrowIcon)
-        }
+
         reassessHealthIndexButton.setOnClickListener {
             val intent = Intent(this, CameraActivity::class.java).apply {
                 putExtra("assessmentType", "reassess")
@@ -275,7 +177,6 @@ class PlantProfileActivity : AppCompatActivity() {
             dialogsHelper.showReassessmentSourceDialog(reassessLauncher, galleryLauncher)
         }
 
-
         sensorViewButton.setOnClickListener {
             if (it.isEnabled) {
                 it.background = ContextCompat.getDrawable(this, R.drawable.dark_button)
@@ -298,33 +199,6 @@ class PlantProfileActivity : AppCompatActivity() {
         loadPlantData()
    }
 
-
-
-
-    private fun getListOrString(snapshot: DataSnapshot, path: String): String {
-        val childSnapshot = snapshot.child(path)
-        return when {
-            childSnapshot.value is List<*> -> {
-                (childSnapshot.getValue(object : GenericTypeIndicator<List<String>>() {}) ?: emptyList())
-                    .joinToString("\n") { it }
-            }
-            childSnapshot.value is String -> {
-                "${childSnapshot.getValue(String::class.java)}"
-            }
-            else -> "Not available"
-        }
-    }
-    private fun showDiseaseInfo(diagnosisSnapshot: DataSnapshot) {
-        findViewById<ConstraintLayout>(R.id.diseaseContainer).visibility = View.VISIBLE
-
-        diseaseDescription.text = getListOrString(diagnosisSnapshot, "description")
-        chemicalTreatment.text = getListOrString(diagnosisSnapshot, "treatment/chemical")
-        biologicalTreatment.text = getListOrString(diagnosisSnapshot, "treatment/biological")
-        preventionTreatment.text = getListOrString(diagnosisSnapshot, "treatment/prevention")
-
-    }
-
-
     fun loadPlantData() {
         val userId = auth.currentUser?.uid ?: return finish()
         val plantRef = database.reference.child("users").child(userId).child("plants").child(nickname)
@@ -335,14 +209,7 @@ class PlantProfileActivity : AppCompatActivity() {
                     finish()
                     return
                 }
-                val diagnosisSnapshot = snapshot.child("diagnosis")
-                if (diagnosisSnapshot.exists()) {
-                    showDiseaseInfo(diagnosisSnapshot)
-                    diseaseHeaderLayout.visibility = View.VISIBLE
-                } else {
-                    diseaseHeaderLayout.visibility = View.GONE
-                    diseaseExpandableCard.visibility = View.GONE
-                }
+                diseaseHelper.checkAndDisplayDiseaseInfo(snapshot)
 
                 plantNickname.text = nickname.capitalizeEachWord()
                 plantSpecies.text = snapshot.child("species").getValue(String::class.java) ?: "Unknown species".capitalizeEachWord()
@@ -389,31 +256,13 @@ class PlantProfileActivity : AppCompatActivity() {
 
                 val (healthValue, timestamp) = healthChartHelper.parseLatestHealthData(snapshot)
                 healthChartHelper.updateHealthStatusViews(healthValue, timestamp)
-                handleAlbumData(snapshot)
+                albumHelper.updateAlbumData(snapshot)
                 healthChartHelper.setHealthData(healthDataMap)
 
 
 
                 careHelper.updateCareInstructions(snapshot)
-                block.text = getStringOrJoinList(snapshot, "description", "Description not available")
-                commonNames.text = getStringOrJoinList(snapshot, "commonNames", "No common names").capitalizeEachWord()
-                synonym.text = getStringOrJoinList(snapshot, "synonyms", "No synonyms")
-                commonUses.text = getStringOrJoinList(snapshot, "common_uses", "No common uses")
-                culturalSignificance.text = getStringOrJoinList(snapshot, "cultural_significance", "No cultural info")
-                toxicity.text = getStringOrJoinList(snapshot, "toxicity", "No toxicity info")
-                edibleParts.text = getStringOrJoinList(snapshot, "edible_parts", "No edible parts").capitalizeEachWord()
-
-                val taxonomyData = snapshot.child("taxonomy").getValue(object : GenericTypeIndicator<Map<String, Any>>() {})
-                taxonomy.text = taxonomyData?.let {
-                    """
-    Class: ${getStringValue(it["class"])}
-    Genus: ${getStringValue(it["genus"])}
-    Family: ${getStringValue(it["family"])}
-    Order: ${getStringValue(it["order"])}
-    Phylum: ${getStringValue(it["phylum"])}
-    Kingdom: ${getStringValue(it["kingdom"])}
-    """.trimIndent()
-                } ?: "Taxonomy data not available"
+                describeHelper.setDescriptionFields(snapshot)
 
                 val minEnvHumid = (snapshot.child("min_env_humid").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
                 val maxEnvHumid = (snapshot.child("max_env_humid").getValue(Int::class.java) ?: Config.UNACHIEVEABLE_DEFAULT_VALUE)
@@ -468,117 +317,15 @@ class PlantProfileActivity : AppCompatActivity() {
         })
     }
 
-    private fun handleAlbumData(snapshot: DataSnapshot) {
-        val albumContainer = findViewById<ConstraintLayout>(R.id.albumContainer)
-        val params = albumContainer.layoutParams as ConstraintLayout.LayoutParams
-        params.topMargin = resources.getDimensionPixelSize(
-            if (diseaseHeaderLayout.visibility == View.GONE) R.dimen.activity_vertical_margin_neg
-            else R.dimen.activity_vertical_margin_pos
-        )
-        albumContainer.layoutParams = params
-
-        val albumEntries = mutableListOf<Pair<String, String>>().apply {
-            snapshot.child("imageGallery").children.forEach { albumSnapshot ->
-                val url = albumSnapshot.child("url").getValue(String::class.java)
-                val timestamp = albumSnapshot.child("timestamp").getValue(String::class.java)
-                if (url != null && timestamp != null) add(Pair(url, timestamp))
-            }
-        }
-
-        albumEntries.sortWith { pair1, pair2 ->
-            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
-            val date1 = dateFormat.parse(pair1.second) ?: Date(0)
-            val date2 = dateFormat.parse(pair2.second) ?: Date(0)
-            date2.compareTo(date1)
-        }
-
-        albumAdapter = PlantAlbumAdapter(albumEntries)
-        albumRecyclerView.adapter = albumAdapter
-
-        if (albumEntries.isNotEmpty()) {
-            albumHeaderLayout.visibility = View.VISIBLE
-            albumExpandableCard.visibility = if (expansionStates[albumExpandableCard.id] == true) View.VISIBLE else View.GONE
-        } else {
-            albumHeaderLayout.visibility = View.GONE
-            albumExpandableCard.visibility = View.GONE
-        }
-    }
     companion object {
         private const val REQUEST_REASSESS = 1
     }
-    class PlantAlbumAdapter(private val images: List<Pair<String, String>>) :
-        RecyclerView.Adapter<PlantAlbumAdapter.AlbumViewHolder>() {
-
-        class AlbumViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val ivImage: ImageView = view.findViewById(R.id.ivAlbumImage)
-            val tvDate: TextView = view.findViewById(R.id.tvImageDate)
-        }
-        fun getImageUrls(): List<String> {
-            return images.map { it.first }
-        }
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AlbumViewHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.album_image, parent, false)
-            return AlbumViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: AlbumViewHolder, position: Int) {
-            val (imageUrl, timestamp) = images[position]
-
-            val formattedDate = try {
-                val parser = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
-                val formatter = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
-                formatter.format(parser.parse(timestamp) ?: timestamp)
-            } catch (e: Exception) {
-                timestamp
-            }
-
-            holder.tvDate.text = formattedDate
-
-            Glide.with(holder.itemView.context)
-                .load(imageUrl)
-                .apply(RequestOptions().centerCrop())
-                .into(holder.ivImage)
-        }
-
-        override fun getItemCount() = images.size
-    }
-
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_REASSESS && resultCode == RESULT_OK) {
             loadPlantData()
         }
-    }
-    private fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
-        val isDataUnavailable = (min == 157634525 || max == 157634525)
-
-        if (isDataUnavailable) {
-            box.background = ContextCompat.getDrawable(this, R.drawable.darkgreen)
-            statusText.text = "N/A"
-            return false
-        }
-
-        val buffer = (max - min).let {
-            when {
-                it <= 0 -> 0
-                it < 10 -> 1
-                else -> (it * 0.1).toInt()
-            }
-        }
-
-        val (backgroundRes, status) = when {
-            currentValue < min -> Pair(R.drawable.red, "Low")
-            currentValue > max -> Pair(R.drawable.red, "High")
-            currentValue <= min + buffer || currentValue >= max - buffer ->
-                Pair(R.drawable.orange, if (currentValue <= min + buffer) "Low" else "High")
-            else -> Pair(R.drawable.green, "Ideal")
-        }
-
-        box.background = ContextCompat.getDrawable(this, backgroundRes)
-        statusText.text = status
-        return backgroundRes == R.drawable.orange
     }
 }
 

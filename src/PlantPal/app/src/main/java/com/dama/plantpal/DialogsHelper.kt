@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import PlantAlbumAdapter
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -131,23 +132,25 @@ class DialogsHelper constructor(
         dialog.show()
     }
 
-    fun showImageSelectionDialog(imageUrls: List<String>) {
-        if (imageUrls.isEmpty()) {
-            Toast.makeText(activity, "No images available in the PlantPal album", Toast.LENGTH_SHORT).show()
+    fun showImageSelectionDialog(imageEntries: List<Pair<String, String>>) { // Changed parameter type
+        if (imageEntries.isEmpty()) {
+            Toast.makeText(activity, "No images available", Toast.LENGTH_SHORT).show()
             return
         }
 
         val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_image_grid, null)
         val recyclerView = dialogView.findViewById<RecyclerView>(R.id.rvDialogGrid).apply {
-            layoutManager = GridLayoutManager(activity, 3)
-            adapter = AlbumAdapter(activity, imageUrls)
-        }
+            layoutManager = GridLayoutManager(activity, 2)
+            adapter = PlantAlbumAdapter(imageEntries).apply {
+                setEditMode(true)
+            }
 
+        }
         MaterialAlertDialogBuilder(activity).apply {
             setTitle(createStyledTitle("Select Profile Image"))
             setView(dialogView)
             setPositiveButton("Confirm") { _, _ ->
-                (recyclerView.adapter as? AlbumAdapter)?.getSelectedImage()?.let { url ->
+                (recyclerView.adapter as? PlantAlbumAdapter)?.getSelectedImage()?.let { url ->
                     operations.updateProfileImage(url)
                 }
             }
