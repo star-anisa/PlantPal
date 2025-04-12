@@ -5,12 +5,15 @@ import android.graphics.Typeface
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.StyleSpan
+import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.cardview.widget.CardView
 import com.bumptech.glide.Glide
+import com.google.firebase.database.DataSnapshot
 
 fun String.capitalizeEachWord(): String {
     return this.split(" ").joinToString(" ") { word ->
@@ -95,3 +98,25 @@ fun sanitizePlantName(name: String): String {
 fun showToast(activity: Activity, message: String) {
     Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
 }
+fun getStringOrJoinList(snapshot: DataSnapshot, field: String, default: String): String {
+    val value = snapshot.child(field).value
+    return when (value) {
+        is String -> value.ifEmpty { default }
+        is List<*> -> value.joinToString(", ").ifEmpty { default }
+        else -> default
+    }
+}
+
+fun getStringValue(value: Any?): String {
+    return when (value) {
+        is String -> value
+        is List<*> -> value.joinToString(", ")
+        else -> "N/A"
+    }
+}
+fun toggleExpandable(card: CardView, arrow: ImageView) {
+    val isExpanded = card.visibility == View.VISIBLE
+    card.visibility = if (isExpanded) View.GONE else View.VISIBLE
+    arrow.animate().rotation(if (isExpanded) 0f else 180f).start()
+}
+

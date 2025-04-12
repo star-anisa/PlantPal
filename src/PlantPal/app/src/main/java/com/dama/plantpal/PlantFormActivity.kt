@@ -1,13 +1,11 @@
 package com.dama.plantpal
 
-import Config
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.net.Uri
 import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
@@ -26,16 +24,22 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
+import java.lang.ref.WeakReference
 
 class PlantFormActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
+    private lateinit var db: FirebaseDatabase
     private lateinit var auth: FirebaseAuth
+    private lateinit var dialogsHelper: DialogsHelper
+    private val CAMERA_REQUEST = 100
+    private val GALLERY_REQUEST = 200
+    private val PERMISSION_REQUEST_CODE = 300
     private var currentNickname = ""
     private var currentIotId = ""
     private var currentType = ""
     private var userIdToSend = ""
-    private var pendingIotUpdateUserId: String? = null
-    private var pendingIotUpdatePlant: String? = null
+    var pendingIotUpdateUserId: String? = null
+    var pendingIotUpdatePlant: String? = null
     private lateinit var galleryLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +48,8 @@ class PlantFormActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance().reference
-
+        db = FirebaseDatabase.getInstance()
+        dialogsHelper = DialogsHelper(this, db, auth)
         val iotRadioGroup = findViewById<RadioGroup>(R.id.radioGroup2)
         val iotIdInput = findViewById<EditText>(R.id.editIotId)
         val nicknameInput = findViewById<EditText>(R.id.editNickname)
@@ -180,7 +185,7 @@ class PlantFormActivity : AppCompatActivity() {
                 }
 
                 if (conflictFound) {
-                    showIotConflictDialog(existingUserId, existingPlantName)
+                    dialogsHelper.showIotConflictDialog(existingUserId, existingPlantName)
                 } else {
                     proceedWithImagePick()
                 }
@@ -192,39 +197,7 @@ class PlantFormActivity : AppCompatActivity() {
         })
     }
 
-    private fun showIotConflictDialog(existingUserId: String, existingPlantName: String) {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val redColor = ContextCompat.getColor(this, R.color.red)
 
-        val title = SpannableString("IoT ID Conflict").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val message = SpannableString("This IoT ID is already used by ${existingPlantName.capitalizeEachWord()}. Move it to this plant?").apply {
-            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Move") { _, _ ->
-                pendingIotUpdateUserId = existingUserId
-                pendingIotUpdatePlant = existingPlantName
-                proceedWithImagePick()
-            }
-            .setNegativeButton("Cancel") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .create().apply {
-                window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
-                show()
-                getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(darkGreen)
-                getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(redColor)
-            }
-    }
 //    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
 //        val updates = hashMapOf<String, Any>(
 //            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
@@ -238,7 +211,7 @@ class PlantFormActivity : AppCompatActivity() {
 //            }
 //        }
 //    }
-    private fun proceedWithImagePick() {
+    fun proceedWithImagePick() {
         if (checkPermissions()) {
             showImagePickDialog()
         } else {
@@ -307,7 +280,7 @@ class PlantFormActivity : AppCompatActivity() {
         ActivityCompat.requestPermissions(
             this,
             permissionsToRequest,
-            Config.PERMISSION_REQUEST_CODE
+            PERMISSION_REQUEST_CODE
         )
     }
 
@@ -317,7 +290,7 @@ class PlantFormActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == Config.PERMISSION_REQUEST_CODE) {
+        if (requestCode == PERMISSION_REQUEST_CODE) {
             if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                 showImagePickDialog()
             } else {
@@ -328,7 +301,7 @@ class PlantFormActivity : AppCompatActivity() {
 
     private fun showImagePickDialog() {
         val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val redColor = ContextCompat.getColor(this, R.color.red) // Add this to colors.xml
+        val redColor = ContextCompat.getColor(this, R.color.red)
 
         val title = SpannableString("ADD PLANT PHOTO").apply {
             setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -374,7 +347,7 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("IotId", currentIotId)
             putExtra("type", currentType)
             putExtra("assessmentType", "identification")
-            startActivityForResult(this, Config.CAMERA_REQUEST)
+            startActivityForResult(this, CAMERA_REQUEST)
         }
         finish()
     }
@@ -384,7 +357,7 @@ class PlantFormActivity : AppCompatActivity() {
             putExtra("pendingIotUserId", pendingIotUpdateUserId)
             putExtra("pendingIotPlant", pendingIotUpdatePlant)
             type = "image/*"
-            startActivityForResult(this, Config.GALLERY_REQUEST)
+            startActivityForResult(this, GALLERY_REQUEST)
         }
     }
 
@@ -392,8 +365,8 @@ class PlantFormActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode == RESULT_OK) {
             when (requestCode) {
-                Config.GALLERY_REQUEST -> handleGalleryResult(data)
-                Config.CAMERA_REQUEST -> finish()
+                GALLERY_REQUEST -> handleGalleryResult(data)
+                CAMERA_REQUEST -> finish()
             }
         }
         if (resultCode == RESULT_CANCELED) {

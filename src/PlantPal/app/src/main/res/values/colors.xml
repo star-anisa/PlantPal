@@ -21,6 +21,5 @@
     <color name="cyan">#022C2C</color>
     <color name="pink">#54052A</color>
     <color name="del">#640303</color>
-
-
+    <color name="overlay">#580C4711</color>
 </resources>
