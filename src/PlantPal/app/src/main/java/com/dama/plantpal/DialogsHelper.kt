@@ -132,7 +132,7 @@ class DialogsHelper constructor(
         dialog.show()
     }
 
-    fun showImageSelectionDialog(imageEntries: List<Pair<String, String>>) { // Changed parameter type
+    fun showImageSelectionDialog(imageEntries: List<Pair<String, String>>) {
         if (imageEntries.isEmpty()) {
             Toast.makeText(activity, "No images available", Toast.LENGTH_SHORT).show()
             return
