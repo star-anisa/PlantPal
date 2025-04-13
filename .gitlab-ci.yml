@@ -44,7 +44,7 @@ debugTests:
 integrationTests:
   stage: test
   script:
-    - ./gradlew connectedDebugAndroidTest
+    - ./gradlew connectedAndroidTest
   artifacts:
     when: always
     paths:
