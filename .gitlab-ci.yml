@@ -50,7 +50,7 @@ integrationTests:
 
     # create virtual device name ci-device
     - echo no | avdmanager -v create avd --device pixel_7 -n ci-device -k "system-images;android-34;google_apis_playstore;x86_64"
-    - list avd
+    - avdmanager list avd
     - adb start-server
 
     # run emulator in background, disabling audio and other things that are not needed
