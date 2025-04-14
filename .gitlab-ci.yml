@@ -6,6 +6,13 @@ variables:
   ANDROID_HOME: "/opt/android-sdk"
   SECURE_FILES_DOWNLOAD_PATH: './app/'
 
+#   DOCKER_DRIVER: "docker"  # for Docker-in-Docker 
+#   DOCKER_TLS_CERTDIR: ""   # Disables TLS
+#   DOCKER_HOST: "tcp://docker:2375"
+
+# services:
+#   - docker:dind  # Docker-in-Docker (DinD) for KVM access, since running on amd64 architecture, hardware acceleration required to run emulator, emulator required to run integration tests
+
 before_script:
   # Change working directory
   - cd src/PlantPal
