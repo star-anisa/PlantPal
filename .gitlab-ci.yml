@@ -1,10 +1,17 @@
 # Reference material : https://about.gitlab.com/blog/2018/10/24/setting-up-gitlab-ci-for-android-projects/ and https://medium.com/@Ahmad-Bhatti/build-ci-cd-pipeline-for-android-with-gitlab-ab4aa2aa4fe5
 
-image: hoxhaa4/plantpal-android-builder:1.0
+image: hoxhaa4/plantpal-android-builder:1.1
 
 variables:
   ANDROID_HOME: "/opt/android-sdk"
   SECURE_FILES_DOWNLOAD_PATH: './app/'
+
+#   DOCKER_DRIVER: "docker"  # for Docker-in-Docker 
+#   DOCKER_TLS_CERTDIR: ""   # Disables TLS
+#   DOCKER_HOST: "tcp://docker:2375"
+
+# services:
+#   - docker:dind  # Docker-in-Docker (DinD) for KVM access, since running on amd64 architecture, hardware acceleration required to run emulator, emulator required to run integration tests
 
 before_script:
   # Change working directory
@@ -17,6 +24,9 @@ before_script:
   
   # Make Gradle wrapper executable
   - chmod +x ./gradlew
+
+  # check if hypervisor is installed/available
+  - emulator -accel-check
 
 stages:
   - build
