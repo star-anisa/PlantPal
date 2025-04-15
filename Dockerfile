@@ -9,7 +9,13 @@ RUN apt-get update && \
     curl \
     lib32stdc++6 \
     lib32z1 \
-	libx11-6 \
+	libx11-dev \
+	libpulse0 \
+	libgl1 \
+	libnss3 \
+	libxcomposite-dev \
+	libxcursor1 \
+	libasound2 \
     && rm -rf /var/lib/apt/lists/*
 
 # Setup path as ANDROID_HOME for moving/exporting the downloaded sdk into it

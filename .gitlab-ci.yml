@@ -1,6 +1,6 @@
 # Reference material : https://about.gitlab.com/blog/2018/10/24/setting-up-gitlab-ci-for-android-projects/ and https://medium.com/@Ahmad-Bhatti/build-ci-cd-pipeline-for-android-with-gitlab-ab4aa2aa4fe5
 
-image: hoxhaa4/plantpal-android-builder:1.1
+image: hoxhaa4/plantpal-android-builder:1.2
 
 variables:
   ANDROID_HOME: "/opt/android-sdk"
