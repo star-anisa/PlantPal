@@ -122,14 +122,12 @@ class CameraActivity : AppCompatActivity() {
                 try {
                     val uri = Uri.parse(uriString)
 
-                    // 1. Try to get persistable permissions (only works if URI was granted with FLAG_GRANT_PERSISTABLE)
                     try {
                         contentResolver.takePersistableUriPermission(
                             uri,
                             Intent.FLAG_GRANT_READ_URI_PERMISSION
                         )
                     } catch (e: SecurityException) {
-                        // 2. Fallback: Copy the file to app's private storage
                         val tempFile = createImageFile()
                         contentResolver.openInputStream(uri)?.use { input ->
                             tempFile.outputStream().use { output ->

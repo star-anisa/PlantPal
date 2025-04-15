@@ -75,8 +75,8 @@ class HealthChartHelper(private val activity: Activity) {
     fun setDiseaseStatus(healthValue: Float?) {
         val (status, color) = when {
             healthValue == null -> Pair("Status: Not available", R.color.gray)
-            healthValue < 1f -> Pair("Unhealthy", R.color.del)
-            healthValue in 1f..1.5f -> Pair("Stressed", R.color.orange)
+            healthValue < Config.UNHEALTHY_THRESHOLD -> Pair("Unhealthy", R.color.del)
+            healthValue in Config.UNHEALTHY_THRESHOLD..Config.STRESSED_THRESHOLD -> Pair("Stressed", R.color.orange)
             else -> Pair("Healthy", R.color.darkG)
         }
 
@@ -124,10 +124,8 @@ class HealthChartHelper(private val activity: Activity) {
             val clampedValue = if (pair.second <= 0 || pair.second < 0.01f) 0.0f else pair.second
 
             entries.add(Entry(index.toFloat(), clampedValue))
-            val color = getColorForValue(clampedValue)
-            circleColors.add(color)
+            circleColors.add(getColorForValue(clampedValue))
             labels.add(SimpleDateFormat("dd MMM", Locale.getDefault()).format(pair.first))
-
         }
 
         val dataSet = LineDataSet(entries, "Health Index").apply {
@@ -141,10 +139,27 @@ class HealthChartHelper(private val activity: Activity) {
             mode = LineDataSet.Mode.CUBIC_BEZIER
             circleRadius = 5f
         }
-
-
+        val minYValue = 0f
+        val maxYValue = 3.0f
         healthChart.apply {
-            this.data = LineData(dataSet)
+            axisLeft.apply {
+                granularity = 1.0f
+                axisMinimum = minYValue
+                axisMaximum = maxYValue
+                axisLineColor = Color.DKGRAY
+                textColor = Color.BLACK
+                typeface = Typeface.SANS_SERIF
+
+                removeAllLimitLines()
+
+                addLimitLine(
+                    createLimitLine(
+                        Config.HEALTHY_THRESHOLD,
+                        ContextCompat.getColor(context, R.color.darkG),
+                        "Healthy Threshold"
+                    )
+                )
+            }
 
             xAxis.apply {
                 valueFormatter = object : IAxisValueFormatter {
@@ -161,50 +176,21 @@ class HealthChartHelper(private val activity: Activity) {
                 typeface = Typeface.SANS_SERIF
             }
 
-            axisLeft.apply {
-                granularity = 1.0f
-                axisMinimum = 0f
-                axisMaximum = 10f
-                axisLineColor = Color.DKGRAY
-                textColor = Color.BLACK
-                typeface = Typeface.SANS_SERIF
-                addLimitLine(
-                    LimitLine(1.5f, "").apply {
-                        lineColor = ContextCompat.getColor(context, R.color.del)
-                        lineWidth = 2f
-                        enableDashedLine(10f, 10f, 0f)
-                        textColor = Color.BLACK
-                        textSize = 12f
-                        labelPosition = LimitLine.LimitLabelPosition.RIGHT_BOTTOM
-                    }
-                )
-            }
-
             legend.apply {
                 isEnabled = true
                 setCustom(listOf(
-                    LegendEntry().apply {
-                        formColor = ContextCompat.getColor(context, R.color.del)
-                        label = "Unhealthy"
-                        form = Legend.LegendForm.CIRCLE
-                    },
-                    LegendEntry().apply {
-                        formColor = ContextCompat.getColor(context, R.color.orange)
-                        label = "Stressed"
-                        form = Legend.LegendForm.CIRCLE
-                    },
                     LegendEntry().apply {
                         formColor = ContextCompat.getColor(context, R.color.darkG)
                         label = "Healthy"
                         form = Legend.LegendForm.CIRCLE
                     }
                 ))
-
                 verticalAlignment = Legend.LegendVerticalAlignment.BOTTOM
                 horizontalAlignment = Legend.LegendHorizontalAlignment.CENTER
                 orientation = Legend.LegendOrientation.HORIZONTAL
                 setDrawInside(false)
             }
+
             axisRight.isEnabled = false
             description.isEnabled = false
             setTouchEnabled(true)
@@ -215,19 +201,31 @@ class HealthChartHelper(private val activity: Activity) {
             marker.chartView = this
             this.marker = marker
 
-
+            this.data = LineData(dataSet)
             invalidate()
+        }
+    }
+
+    private fun createLimitLine(value: Float, color: Int, label: String): LimitLine {
+        return LimitLine(value, label).apply {
+            lineColor = color
+            lineWidth = 1.5f
+            enableDashedLine(10f, 10f, 0f)
+            textColor = color
+            textSize = 10f
+            labelPosition = LimitLine.LimitLabelPosition.RIGHT_TOP
         }
     }
     private fun getColorForValue(value: Float): Int {
         return when {
-            value < 1f -> ContextCompat.getColor(activity, R.color.del)
-            value <= 1.5f -> ContextCompat.getColor(activity, R.color.orange)
-            else -> ContextCompat.getColor(activity, R.color.darkG)
+                value < Config.UNHEALTHY_THRESHOLD -> ContextCompat.getColor(activity, R.color.del)
+                value < Config.STRESSED_THRESHOLD -> ContextCompat.getColor(activity, R.color.orange)
+                else -> ContextCompat.getColor(activity, R.color.darkG)
+            }
         }
-    }
 
-    fun parseLatestHealthData(snapshot: DataSnapshot): Pair<Float?, String?> {
+
+        fun parseLatestHealthData(snapshot: DataSnapshot): Pair<Float?, String?> {
         val latestHealthIndex = snapshot.child("latestHealthIndex").value as? Map<String, Any>
         return Pair(
             latestHealthIndex?.get("value")?.toString()?.toFloatOrNull(),
