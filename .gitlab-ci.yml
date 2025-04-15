@@ -56,10 +56,16 @@ integrationTests:
     # run emulator in background, disabling audio and other things that are not needed
     - emulator -avd ci-device -no-boot-anim -no-window -no-audio -no-snapshot -no-metrics &
 
-    - adb wait-for-device
+    # - adb wait-for-device
 
-    # Unlock the emulator (this is the key eveny for the menu button on a phone)
-    - adb shell input keyevent 82
+    # # Unlock the emulator (this is the key eveny for the menu button on a phone)
+    # - adb shell input keyevent 82
+
+    # `adb wait-for-device` only waits for adb daemon to start properly, not for the emulator 
+    # following command waits for emulator home screen
+    # https://android.stackexchange.com/questions/83726/how-to-adb-wait-for-device-until-the-home-screen-shows-up
+    - adb wait-for-device shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 1; done; input keyevent 82'
+
 
     # Run integration tests
     - ./gradlew connectedAndroidTest
