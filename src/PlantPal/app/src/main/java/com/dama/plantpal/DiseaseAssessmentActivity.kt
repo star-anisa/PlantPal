@@ -80,71 +80,6 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
             .into(captureImage)
     }
 
-
-    private suspend fun handleReassessment(imageUri: Uri) {
-        val userId = intent.getStringExtra("userId") ?: run {
-            withContext(Dispatchers.Main) {
-                showToast(this@DiseaseAssessmentActivity, "User ID missing")
-            }
-            return
-        }
-
-        val nickname = intent.getStringExtra("nickname") ?: run {
-            withContext(Dispatchers.Main) {
-                showToast(this@DiseaseAssessmentActivity, "Plant nickname missing")
-            }
-            return
-        }
-
-        try {
-            withContext(Dispatchers.Main) {
-                loadingHelper.showLoading("Calculating Health Index")
-            }
-
-            val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.ROOT).format(Date())
-
-            val vari = withContext(Dispatchers.IO) {
-                calculateHealthIndex(contentResolver, imageUri)
-            }
-
-            val imageUrl = withContext(Dispatchers.IO) {
-                uploadImageToS3(contentResolver, imageUri, userId, nickname)
-            }
-
-            val updates = hashMapOf<String, Any>(
-                "healthIndexesWithTimestamp/$timestamp" to vari,
-                "latestHealthIndex" to mapOf(
-                    "value" to vari,
-                    "timestamp" to timestamp,
-                    "image" to imageUrl
-                )
-            )
-
-
-            withContext(Dispatchers.IO) {
-                FirebaseDatabase.getInstance().reference
-                    .child("users")
-                    .child(userId)
-                    .child("plants")
-                    .child(nickname)
-                    .updateChildren(updates)
-                    .await()
-            }
-
-            withContext(Dispatchers.Main) {
-                showToast(this@DiseaseAssessmentActivity, "Health data updated!")
-                setResult(RESULT_OK)
-                NavigationHelper.navigateToPlantProfile(this@DiseaseAssessmentActivity, nickname)
-            }
-        } catch (e: Exception) {
-            withContext(Dispatchers.Main) {
-                loadingHelper.hideLoading()
-                setResult(RESULT_CANCELED)
-                NavigationHelper.handleFailure(this@DiseaseAssessmentActivity, e)
-            }
-        }
-    }
-
     private fun analyzeImage(imageUri: Uri) {
         lifecycleScope.launch {
             try {
@@ -172,46 +107,12 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                 diseaseResponse?.let {
                     displayDiseaseResults(it, currentSuggestionIndex)
                     setupActionButtons(it, imageUrl)
-                    saveHealthIndex(imageUri)
                 } ?: showError("Invalid server response")
             } catch (e: Exception) {
                 handleError(e)
             } finally {
                 loadingHelper.hideLoading()
             }
-        }
-    }
-
-    private suspend fun saveHealthIndex(imageUri: Uri) {
-        try {
-            val vari = withContext(Dispatchers.IO) {
-                calculateHealthIndex(contentResolver, imageUri)
-            }
-
-            val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.ROOT).format(Date())
-            val imageUrl = withContext(Dispatchers.IO) {
-                uploadImageToS3(contentResolver, imageUri, userId, nickname)
-            }
-
-            val updates = hashMapOf<String, Any>(
-                "healthIndexesWithTimestamp/$timestamp" to vari,
-                "latestHealthIndex" to mapOf(
-                    "value" to vari,
-                    "timestamp" to timestamp,
-                    "image" to imageUrl
-                )
-            )
-
-            FirebaseDatabase.getInstance().reference
-                .child("users")
-                .child(userId)
-                .child("plants")
-                .child(nickname)
-                .updateChildren(updates)
-                .await()
-
-        } catch (e: Exception) {
-            Log.e("HealthIndex", "Save failed: ${e.message}")
         }
     }
 
@@ -261,7 +162,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
                 identificationResults.text = formatTextWithBoldLabels(
                     "DISEASE NAME: ${suggestion.name.capitalizeEachWord()}\n\n" +
-                            "SUGESSTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
+                            "SUGGESTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
                             "PROBABILITY: ${"%.1f".format(suggestion.probability * Config.PROBABILITY_NORMALISATION_VALUE)}%\n\n" +
                             "DESCRIPTION: ${suggestion.details.description}\n\n" +
                             "TREATMENT:\n$treatmentText"
