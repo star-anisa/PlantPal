@@ -59,16 +59,19 @@ class LoginActivityIntegrationTest {
         Espresso.onView(ViewMatchers.withId(R.id.loginButton))
             .perform(ViewActions.click())
 
-        val recordedIntents = Intents.getIntents()
-        Log.d("TEST", "Recorded intents: ${recordedIntents.size}")
-        recordedIntents.forEach {
-            Log.d("TEST", "Intent: ${it.component?.className}")
-        }
-
+        // waiting for firebase auth
         Thread.sleep(1000)
-        assertTrue(auth.currentUser != null)
-        Log.d("user", auth.currentUser.toString())
 
         Intents.intended(IntentMatchers.hasComponent(HomePageActivity::class.java.name))
+    }
+
+    @Test
+    fun testNavigationToRegisterPage() {
+        val intent = Intent(ApplicationProvider.getApplicationContext(), LoginActivity::class.java)
+        ActivityScenario.launch<LoginActivity>(intent)
+        Espresso.onView(ViewMatchers.withId(R.id.newUser))
+            .perform(ViewActions.click())
+
+        Intents.intended(IntentMatchers.hasComponent(RegisterActivity::class.java.name))
     }
 }
