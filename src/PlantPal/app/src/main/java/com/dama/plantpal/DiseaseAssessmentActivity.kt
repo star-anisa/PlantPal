@@ -12,14 +12,13 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
-import com.dama.plantpal.PlantApiService.callPlantHealthAPI
-import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.google.firebase.database.FirebaseDatabase
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.android.ext.android.inject
 import java.io.IOException
 
 class DiseaseAssessmentActivity : AppCompatActivity() {
@@ -34,6 +33,8 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
     private lateinit var nickname: String
     private lateinit var userId: String
     private lateinit var loadingHelper: LoadingHelper
+    private val plantApiService: PlantApiServicesInterface by inject()
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +86,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                 }
 
                 val imageUrl = withContext(Dispatchers.IO) {
-                    uploadImageToS3(
+                    plantApiService.uploadImageToS3(
                         contentResolver = contentResolver,
                         uri = imageUri,
                         userId = userId,
@@ -94,7 +95,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                 }
 
                 val apiResponse = withContext(Dispatchers.IO) {
-                    callPlantHealthAPI(imageBase64)
+                    plantApiService.callPlantHealthAPI(imageBase64)
                         ?: throw IOException("Empty response from API")
                 }
                 Log.d("HVRTHV", apiResponse)

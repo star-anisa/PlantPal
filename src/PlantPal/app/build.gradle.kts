@@ -122,6 +122,8 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.1")
     implementation("androidx.camera:camera-extensions:1.4.1")
     implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("io.insert-koin:koin-core:3.5.0")
+    implementation("io.insert-koin:koin-android:3.5.0")
 
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")
@@ -131,4 +133,5 @@ dependencies {
     androidTestImplementation("com.google.firebase:firebase-auth")
     androidTestImplementation("com.google.firebase:firebase-appcheck-debug:18.0.0")
     androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("io.insert-koin:koin-test:3.5.0")
 }
