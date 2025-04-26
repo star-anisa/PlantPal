@@ -64,7 +64,7 @@ class RegisterActivityIntegrationTest {
             .perform(ViewActions.click())
 
         // waiting for firebase auth
-        Thread.sleep(1000)
+        Thread.sleep(2000)
 
         Intents.intended(IntentMatchers.hasComponent(HomePageActivity::class.java.name))
     }
