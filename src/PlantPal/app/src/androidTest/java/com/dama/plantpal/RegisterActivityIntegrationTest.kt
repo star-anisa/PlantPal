@@ -13,6 +13,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.database.database
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +36,11 @@ class RegisterActivityIntegrationTest {
 
     @After
     fun cleanup() {
+        val userId = auth.currentUser?.uid
+        if (userId != null) {
+            val database = Firebase.database.reference
+            database.child("users").child(userId).removeValue()
+        }
         auth.currentUser?.delete()
         Intents.release()
     }
