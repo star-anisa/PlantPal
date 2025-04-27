@@ -5,14 +5,14 @@ import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 
 class RegisterActivity : AppCompatActivity() {
 
-    lateinit var auth: FirebaseAuth
+    private lateinit var auth: FirebaseAuth
     private val database = FirebaseDatabase.getInstance().reference
-    var toastMessage = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,6 +23,7 @@ class RegisterActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.registerButton).setOnClickListener {
             performRegistration()
         }
+
         findViewById<TextView>(R.id.oldUser).setOnClickListener {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
@@ -35,47 +36,51 @@ class RegisterActivity : AppCompatActivity() {
         val password = findViewById<EditText>(R.id.editTextPassword).text.toString().trim()
         val passwordConfirm = findViewById<EditText>(R.id.editTextPassword2).text.toString().trim()
 
-        if (username.isEmpty() || email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty()) {
-            toastMessage = "Please fill in all fields"
-            showToast(this, toastMessage)
-            return
-        }
-
-        if (password != passwordConfirm) {
-            toastMessage = "Passwords do not match. Please try again."
-            showToast(this, toastMessage)
-            return
-        }
-
-        auth.createUserWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this) { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    val uid = user?.uid
-
-                    if (uid != null) {
-                        val userMap = mapOf(
-                            "username" to username,
-                        )
-                        database.child("users").child(uid).setValue(userMap)
-                            .addOnCompleteListener { dbTask ->
-                                if (dbTask.isSuccessful) {
-                                    toastMessage = "Registration successful!"
-                                    showToast(this, toastMessage)
-                                    startActivity(Intent(this, HomePageActivity::class.java))
-                                    finish()
-                                } else {
-                                    val error = dbTask.exception?.message ?: "Database error!"
-                                    showToast(this, "Error: $error")
-                                }
+        when {
+            username.isEmpty() || email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty() -> {
+                showToast(this, "Please fill in all fields")
+                return
+            }
+            password != passwordConfirm -> {
+                showToast(this,"Passwords do not match. Please try again.")
+                return
+            }
+            else -> {
+                auth.createUserWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(this) { registrationTask ->
+                        if (registrationTask.isSuccessful) {
+                            val user = auth.currentUser
+                            user?.let {
+                                it.sendEmailVerification()
+                                    .addOnCompleteListener { verificationTask ->
+                                        if (verificationTask.isSuccessful) {
+                                            saveUserToDatabase(it.uid, username)
+                                        } else {
+                                            showToast(this, "Failed to send verification email: ${verificationTask.exception?.message}")
+                                        }
+                                    }
                             }
+                        } else {
+                            showToast(this, "Registration failed: ${registrationTask.exception?.message}")
+                        }
                     }
+            }
+        }
+    }
+
+    private fun saveUserToDatabase(uid: String, username: String) {
+        val userMap = mapOf("username" to username)
+        database.child("users").child(uid).setValue(userMap)
+            .addOnCompleteListener { dbTask ->
+                if (dbTask.isSuccessful) {
+                    showToast(this, "Verification email sent. Please check your inbox.")
+                    auth.signOut()
+                    startActivity(Intent(this, LoginActivity::class.java))
+                    finish()
                 } else {
-                    val errorMessage = task.exception?.message ?: "Unknown error occurred"
-                    toastMessage = "Registration failed: $errorMessage"
-                    showToast(this, toastMessage)
+                    showToast(this, "Failed to save user data: ${dbTask.exception?.message}")
                 }
             }
     }
-}
 
+}
