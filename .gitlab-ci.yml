@@ -1,6 +1,6 @@
 # Reference material : https://about.gitlab.com/blog/2018/10/24/setting-up-gitlab-ci-for-android-projects/ and https://medium.com/@Ahmad-Bhatti/build-ci-cd-pipeline-for-android-with-gitlab-ab4aa2aa4fe5
 
-image: hoxhaa4/plantpal-android-builder:1.0
+image: hoxhaa4/plantpal-android-builder:1.2
 
 variables:
   ANDROID_HOME: "/opt/android-sdk"
@@ -18,6 +18,9 @@ before_script:
   # Make Gradle wrapper executable
   - chmod +x ./gradlew
 
+  # check if hypervisor is installed/available
+  - emulator -accel-check
+
 stages:
   - build
   - test
@@ -32,6 +35,7 @@ assembleDebug:
   script:
     - ./gradlew assembleDebug
   artifacts:
+    when: always
     paths:
       - ./app/build/outputs/
 
@@ -39,3 +43,35 @@ debugTests:
   stage: test
   script:
     - ./gradlew -Pci --console=plain :app:testDebug
+  
+integrationTests:
+  stage: test
+  script:
+
+    # create virtual device name ci-device
+    - echo no | avdmanager -v create avd --device pixel_7 -n ci-device -k "system-images;android-34;google_apis_playstore;x86_64"
+    - avdmanager list avd
+    - adb start-server
+
+    # run emulator in background, disabling audio and other things that are not needed
+    - emulator -avd ci-device -no-boot-anim -no-window -no-audio -no-snapshot -no-metrics &
+
+    # - adb wait-for-device
+
+    # # Unlock the emulator (this is the key eveny for the menu button on a phone)
+    # - adb shell input keyevent 82
+
+    # `adb wait-for-device` only waits for adb daemon to start properly, not for the emulator 
+    # following command waits for emulator home screen
+    # https://android.stackexchange.com/questions/83726/how-to-adb-wait-for-device-until-the-home-screen-shows-up
+    - adb wait-for-device shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 1; done; input keyevent 82'
+
+
+    # Run integration tests
+    - ./gradlew connectedAndroidTest
+  artifacts:
+    when: always
+    paths:
+      - app/build/reports/androidTests/
+    reports:
+      junit: app/build/test-results/**/*.xml

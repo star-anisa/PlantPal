@@ -13,11 +13,9 @@ import com.google.firebase.database.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.dama.plantpal.PlantApiService.callPlantBookAPI
-import com.dama.plantpal.PlantApiService.callPlantIdentificationAPI
-import com.dama.plantpal.PlantApiService.uploadImageToS3
 import com.google.gson.Gson
 import kotlinx.coroutines.tasks.await
+import org.koin.android.ext.android.inject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,6 +32,7 @@ class AssessPlantActivity : AppCompatActivity() {
     private lateinit var database: DatabaseReference
     private var currentSuggestionIndex = Config.CURRENT_SUGEGSTION_INDEX
     private lateinit var loadingHelper: LoadingHelper
+    private val plantApiService: PlantApiServicesInterface by inject()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +70,7 @@ class AssessPlantActivity : AppCompatActivity() {
                 var plantBookResponse: String?
                 val imageBase64 = imageUriToBase64(contentResolver, imageUri)
                 val apiResponse = withContext(Dispatchers.IO) {
-                    callPlantIdentificationAPI(imageBase64)
+                    plantApiService.callPlantIdentificationAPI(imageBase64)
                 }
 
                 val plantResponse = apiResponse?.let { parsePlantResponse(it) }!!
@@ -89,7 +88,7 @@ class AssessPlantActivity : AppCompatActivity() {
                         loadingHelper.showLoading("Calculating Plant Health Index\n\nRetrieving Ideal Sensor Values")
 
                         plantBookResponse = withContext(Dispatchers.IO) {
-                            callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
+                            plantApiService.callPlantBookAPI(plantResponse.result.classification.suggestions[currentSuggestionIndex % plantResponse.result.classification.suggestions.size].name)
                         }
                         val gson = Gson()
                         val plantSensorDetails = plantBookResponse?.let {
@@ -103,7 +102,7 @@ class AssessPlantActivity : AppCompatActivity() {
                         }
 
                         val imageUrl = withContext(Dispatchers.IO) {
-                            uploadImageToS3(contentResolver, imageUri, userId, nickname)
+                            plantApiService.uploadImageToS3(contentResolver, imageUri, userId, nickname)
                         }
                         if (imageUrl == null) {
                             loadingHelper.cleanup()
@@ -230,7 +229,7 @@ class AssessPlantActivity : AppCompatActivity() {
             }
 
             val imageUrl = withContext(Dispatchers.IO) {
-                uploadImageToS3(contentResolver, imageUri, userId, nickname)
+                plantApiService.uploadImageToS3(contentResolver, imageUri, userId, nickname)
             }
 
             val updates = hashMapOf<String, Any>(

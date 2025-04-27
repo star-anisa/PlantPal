@@ -15,12 +15,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-object PlantApiService {
-    private const val TAG = "PlantApiService"
-    private const val DEFAULT_LAT = 49.207
-    private const val DEFAULT_LON = 16.608
+class PlantApiService: PlantApiServicesInterface {
+    private val TAG = "PlantApiService"
+    private val DEFAULT_LAT = 49.207
+    private val DEFAULT_LON = 16.608
 
-    fun callPlantIdentificationAPI(imageBase64: String?): String? {
+    override fun callPlantIdentificationAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
         val details = listOf(
             "common_names", "url", "description", "taxonomy", "rank",
@@ -35,7 +35,7 @@ object PlantApiService {
         return makePlantIdPostRequest(url, payload)
     }
 
-    fun callPlantHealthAPI(imageBase64: String?): String? {
+    override fun callPlantHealthAPI(imageBase64: String?): String? {
         if (imageBase64 == null) return null
         val details = listOf(
             "local_name", "description", "url", "treatment",
@@ -93,7 +93,7 @@ object PlantApiService {
         }
     }
 
-    fun callPlantBookAPI(plantName: String): String? {
+    override fun callPlantBookAPI(plantName: String): String? {
         val accessToken = getPlantBookAccessToken() ?: run {
             Log.e(TAG, "Failed to get access token")
             return null
@@ -186,7 +186,7 @@ object PlantApiService {
         }
     }
 
-    fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri, userId: String, nickname: String): String? {
+    override fun uploadImageToS3(contentResolver: ContentResolver, uri: Uri, userId: String, nickname: String): String? {
         return contentResolver.openInputStream(uri)?.use { inputStream ->
             val tempFile = File.createTempFile("upload_", ".jpg").apply {
                 outputStream().use { inputStream.copyTo(it) }

@@ -8,14 +8,21 @@ RUN apt-get update && \
     unzip \
     curl \
     lib32stdc++6 \
-    lib32z1 && \
-    rm -rf /var/lib/apt/lists/*
+    lib32z1 \
+	libx11-dev \
+	libpulse0 \
+	libgl1 \
+	libnss3 \
+	libxcomposite-dev \
+	libxcursor1 \
+	libasound2 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Setup path as ANDROID_HOME for moving/exporting the downloaded sdk into it
 ENV ANDROID_HOME=/opt/android-sdk
 ENV ANDROID_COMPILE_SDK="34"
 ENV ANDROID_BUILD_TOOLS="34.0.0"
-ENV PATH="${PATH}:${ANDROID_HOME}/cmdline-tools/tools/bin"
+ENV PATH="${PATH}:${ANDROID_HOME}/cmdline-tools/tools/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator"
 
 RUN mkdir -p ${ANDROID_HOME}/cmdline-tools
 
@@ -30,4 +37,6 @@ RUN yes | sdkmanager --licenses && \
     sdkmanager \
     "platforms;android-${ANDROID_COMPILE_SDK}" \
     "platform-tools" \
-    "build-tools;${ANDROID_BUILD_TOOLS}"
+    "build-tools;${ANDROID_BUILD_TOOLS}" \
+	"emulator" \
+    "system-images;android-${ANDROID_COMPILE_SDK};google_apis_playstore;x86_64"
