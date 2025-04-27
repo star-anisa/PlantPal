@@ -97,7 +97,7 @@
                     android:layout_height="wrap_content"
                     android:textSize="10sp"
                     android:textColor="@color/darkG"
-                    android:text="Accuracy: 77.3%"/>
+                    android:text="Accuracy: 70%"/>
 
 
             </LinearLayout>

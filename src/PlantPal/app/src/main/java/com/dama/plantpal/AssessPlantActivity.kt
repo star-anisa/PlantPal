@@ -60,6 +60,7 @@ class AssessPlantActivity : AppCompatActivity() {
         else{
             analyzeImage(imageUri)
         }
+
     }
 
     private fun analyzeImage(imageUri: Uri) {

@@ -115,7 +115,7 @@ class PlantProfileActivity : AppCompatActivity() {
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
             if (result.resultCode == RESULT_OK) {
-
+                loadPlantData()
             }
         }
 

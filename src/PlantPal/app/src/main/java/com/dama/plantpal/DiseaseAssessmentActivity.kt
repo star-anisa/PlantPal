@@ -17,9 +17,13 @@ import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class DiseaseAssessmentActivity : AppCompatActivity() {
 
@@ -93,7 +97,6 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                         nickname = nickname
                     )
                 }
-
                 val apiResponse = withContext(Dispatchers.IO) {
                     plantApiService.callPlantHealthAPI(imageBase64)
                         ?: throw IOException("Empty response from API")
@@ -105,7 +108,6 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                     displayDiseaseResults(it, currentSuggestionIndex)
                     setupActionButtons(it, imageUrl)
                 } ?: showError("Invalid server response")
-
             } catch (e: Exception) {
                 handleError(e)
             } finally {
@@ -160,7 +162,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
                 identificationResults.text = formatTextWithBoldLabels(
                     "DISEASE NAME: ${suggestion.name.capitalizeEachWord()}\n\n" +
-                            "SUGESSTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
+                            "SUGGESTION: ${currentSuggestion.capitalizeEachWord()}\n\n" +
                             "PROBABILITY: ${"%.1f".format(suggestion.probability * Config.PROBABILITY_NORMALISATION_VALUE)}%\n\n" +
                             "DESCRIPTION: ${suggestion.details.description}\n\n" +
                             "TREATMENT:\n$treatmentText"
@@ -190,7 +192,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                     response.result.disease.suggestions.getOrNull(currentSuggestionIndex)?.let { suggestion ->
                         saveDiagnosisToFirebase(suggestion, imageUrl)
                         NavigationHelper.navigateToPlantProfile(this@DiseaseAssessmentActivity, nickname)
-                    } ?: showError("Invalid suggestion index")
+                    }
 
                 } catch (e: Exception) {
                     handleError(e)
@@ -200,6 +202,7 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
             }
         }
     }
+
     private fun saveDiagnosisToFirebase(suggestion: DiseaseSuggestion, imageUrl: String?) {
         val database = FirebaseDatabase.getInstance().reference
         val plantRef = database.child("users").child(userId).child("plants").child(nickname)
