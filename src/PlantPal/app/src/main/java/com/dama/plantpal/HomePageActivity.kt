@@ -85,7 +85,18 @@ class HomePageActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_guide -> {} // TODO: Implement navigation to guide screen
+                R.id.nav_guide -> {
+
+                }
+                R.id.nav_logout -> {
+
+                    FirebaseAuth.getInstance().signOut()
+
+                    val intent = Intent(this, LoginActivity::class.java)
+                    startActivity(intent)
+
+                    finish()
+                }
             }
             drawerLayout.closeDrawer(GravityCompat.START)
             true
