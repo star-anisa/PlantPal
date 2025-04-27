@@ -171,7 +171,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
         updates.putAll(plantBookData.toMap())
 
-        val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(
+        val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(
             Date()
         )
         val healthUpdates = hashMapOf<String, Any>(
@@ -223,7 +223,7 @@ class AssessPlantActivity : AppCompatActivity() {
                 loadingHelper.showLoading("Calculating Health Index")
             }
 
-            val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.ROOT).format(Date())
+            val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.ROOT).format(Date())
 
             val vari = withContext(Dispatchers.IO) {
                 calculateHealthIndex(contentResolver, imageUri)
