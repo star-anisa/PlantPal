@@ -139,6 +139,9 @@ class PlantProfileIntegrationTest: KoinComponent {
         Espresso.onView(ViewMatchers.withId(R.id.plantNickname))
             .check(ViewAssertions.matches(ViewMatchers.withText("TestPlant")))
 
+        Espresso.onView(ViewMatchers.withId(R.id.backButton))
+            .perform(ViewActions.click())
+        Intents.intended(IntentMatchers.hasComponent(HomePageActivity::class.java.name))
     }
 }
 
