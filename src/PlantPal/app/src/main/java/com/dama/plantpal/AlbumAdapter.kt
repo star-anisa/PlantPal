@@ -53,8 +53,8 @@ class PlantAlbumAdapter(private val images: List<Pair<String, String>>) :
             }
         }
         val formattedDate = try {
-            val parser = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
-            val formatter = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
+            val parser = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
+            val formatter = SimpleDateFormat("MMM dd, yyyy HH:mm:ss", Locale.getDefault())
             formatter.format(parser.parse(timestamp) ?: timestamp)
         } catch (e: Exception) {
             timestamp

@@ -82,7 +82,7 @@ class AlbumHelper(private val activity: Activity) {
     }
 
     private fun parseDate(timestamp: String): Date {
-        return SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).parse(timestamp) ?: Date(0)
+        return SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).parse(timestamp) ?: Date(0)
     }
 
     private fun updateAdapter(entries: List<Pair<String, String>>) {

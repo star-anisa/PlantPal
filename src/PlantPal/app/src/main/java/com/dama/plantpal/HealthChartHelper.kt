@@ -93,7 +93,7 @@ class HealthChartHelper(private val activity: Activity) {
         val circleColors = mutableListOf<Int>()
         val entries = mutableListOf<Entry>()
         val labels = mutableListOf<String>()
-        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
 
         val sortedData = data.entries.mapNotNull {
             try {
@@ -239,7 +239,7 @@ class HealthChartHelper(private val activity: Activity) {
         if (timestamp.isNullOrEmpty()) return "Not available"
 
         return try {
-            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault())
+            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
             val date = dateFormat.parse(timestamp)
             SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
         } catch (e: Exception) {
