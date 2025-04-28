@@ -117,6 +117,10 @@ class PlantFormActivity : AppCompatActivity() {
                 showToast(this, "Please enter a nickname")
                 false
             }
+            !nickname.all { it.isLetterOrDigit() || it == ' ' } -> {
+                showToast(this, "Please use only letters or numbers in nickname")
+                false
+            }
             isIndoor.isEmpty() -> {
                 showToast(this, "Please select indoor/outdoor")
                 false
