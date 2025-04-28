@@ -38,14 +38,21 @@ class RegisterActivity : AppCompatActivity() {
 
         when {
             username.isEmpty() || email.isEmpty() || password.isEmpty() || passwordConfirm.isEmpty() -> {
-                showToast(this, "Please fill in all fields")
+                showToast(this,"Please fill in all fields")
                 return
             }
             password != passwordConfirm -> {
-                showToast(this,"Passwords do not match. Please try again.")
+                showToast(this, "Passwords do not match. Please try again.")
                 return
             }
             else -> {
+                val passwordErrors = validatePassword(password)
+                if (passwordErrors.isNotEmpty()) {
+                    val errorMessage = "Password must contain:\n" + passwordErrors.joinToString(",\n")
+                    showToast(this, errorMessage)
+                    return
+                }
+
                 auth.createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this) { registrationTask ->
                         if (registrationTask.isSuccessful) {
@@ -56,17 +63,18 @@ class RegisterActivity : AppCompatActivity() {
                                         if (verificationTask.isSuccessful) {
                                             saveUserToDatabase(it.uid, username)
                                         } else {
-                                            showToast(this, "Failed to send verification email: ${verificationTask.exception?.message}")
+                                            showToast(this,"Failed to send verification email: ${verificationTask.exception?.message}")
                                         }
                                     }
                             }
                         } else {
-                            showToast(this, "Registration failed: ${registrationTask.exception?.message}")
+                            showToast(this,"Registration failed: ${registrationTask.exception?.message}")
                         }
                     }
             }
         }
     }
+
 
     private fun saveUserToDatabase(uid: String, username: String) {
         val userMap = mapOf("username" to username)
@@ -83,4 +91,40 @@ class RegisterActivity : AppCompatActivity() {
             }
     }
 
+    private fun validatePassword(password: String): List<String> {
+        val errors = mutableListOf<String>()
+        if (password.length < 8) {
+            errors.add("at least 8 characters")
+        }
+
+        if (!password.matches(Regex(".*[A-Z].*"))) {
+            errors.add("one uppercase letter")
+        }
+
+        if (!password.matches(Regex(".*[a-z].*"))) {
+            errors.add("one lowercase letter")
+        }
+
+        if (!password.matches(Regex(".*\\d.*"))) {
+            errors.add("one number")
+        }
+
+        if (!password.matches(Regex(".*[!@#$%^&*()_+\\-=\\[\\]{};':\",./<>?].*"))) {
+            errors.add("one special character")
+        }
+
+        if (password.matches(Regex(".*\\s.*"))) {
+            errors.add("no spaces")
+        }
+
+        val commonPasswords = listOf(
+            "password", "12345678", "qwertyui", "letmein",
+            "abcdefgh", "password1", "Password", "123456789"
+        )
+        if (commonPasswords.contains(password.lowercase())) {
+            errors.add("avoid common passwords")
+        }
+
+        return errors
+    }
 }

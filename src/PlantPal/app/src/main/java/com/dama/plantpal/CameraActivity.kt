@@ -129,45 +129,6 @@ class CameraActivity : AppCompatActivity() {
         )
     }
 
-    private fun processGalleryImage() {
-        intent.getStringExtra("galleryImageUri")?.let { uriString ->
-            lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    val uri = Uri.parse(uriString)
-
-                    try {
-                        contentResolver.takePersistableUriPermission(
-                            uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
-                    } catch (e: SecurityException) {
-                        val tempFile = createImageFile()
-                        contentResolver.openInputStream(uri)?.use { input ->
-                            tempFile.outputStream().use { output ->
-                                input.copyTo(output)
-                            }
-                        }
-                        currentPhotoPath = tempFile.absolutePath
-                    }
-
-                    val finalUri = currentPhotoPath?.let { Uri.fromFile(File(it)) } ?: uri
-
-                    val bitmap = loadBitmapFromUri(contentResolver, finalUri)
-                    bitmap?.let {
-                        withContext(Dispatchers.Main) {
-                            viewBinding.imagePreview.setImageBitmap(bitmap)
-                            viewBinding.imagePreview.visibility = View.VISIBLE
-
-                            processAndLaunchAssessment(finalUri)
-                        }
-                    }
-                } catch (e: Exception) {
-                    handleProcessingError(e)
-                }
-            }
-        }
-    }
-
     private fun createImageFile(): File {
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val storageDir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
@@ -299,5 +260,49 @@ class CameraActivity : AppCompatActivity() {
                     add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 }
             }.toTypedArray()
+    }
+
+    private fun processGalleryImage() {
+        intent.getStringExtra("galleryImageUri")?.let { uriString ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val uri = Uri.parse(uriString)
+
+                    val tempFile = createImageFile().apply {
+                        deleteOnExit()
+                    }
+
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        tempFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                        currentPhotoPath = tempFile.absolutePath
+
+                        val finalUri = Uri.fromFile(tempFile)
+                        val bitmap = loadBitmapFromUri(contentResolver, finalUri)
+
+                        bitmap?.let {
+                            withContext(Dispatchers.Main) {
+                                viewBinding.imagePreview.setImageBitmap(it)
+                                viewBinding.imagePreview.visibility = View.VISIBLE
+                                processAndLaunchAssessment(finalUri)
+                            }
+                        } ?: showError("Failed to load image")
+                    } ?: showError("Cannot open image file")
+
+                } catch (e: SecurityException) {
+                    handleProcessingError("Permission denied: ${e.message}")
+                } catch (e: Exception) {
+                    handleProcessingError(e)
+                }
+            }
+        }
+    }
+
+    private fun handleProcessingError(message: String) {
+        runOnUiThread {
+           Log.d("ProcessingError",message)
+            finish()
+        }
     }
 }
