@@ -47,11 +47,14 @@ class LoginActivity : AppCompatActivity() {
                         when {
                             task.isSuccessful -> {
                                 val user = auth.currentUser
+                                val skipVerification = BuildConfig.DEBUG
+
                                 when {
                                     user == null -> {
                                         Toast.makeText(this, "Login failed: User not found", Toast.LENGTH_SHORT).show()
                                     }
-                                    user.isEmailVerified -> {
+
+                                    (user.isEmailVerified || skipVerification) -> {
                                         Toast.makeText(this, "Login successful!", Toast.LENGTH_SHORT).show()
                                         startActivity(Intent(this, HomePageActivity::class.java))
                                         finish()
