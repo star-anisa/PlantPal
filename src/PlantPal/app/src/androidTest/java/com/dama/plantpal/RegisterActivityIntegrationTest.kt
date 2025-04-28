@@ -25,7 +25,7 @@ class RegisterActivityIntegrationTest {
     private lateinit var auth: FirebaseAuth
     private val testEmail = "testuser@example.com"
     private val testUsername = "testuser"
-    private val testPassword = "testpassword123"
+    private val testPassword = "Testpassword123!"
 
     @Before
     fun setup() {
@@ -71,6 +71,21 @@ class RegisterActivityIntegrationTest {
 
         // waiting for firebase auth
         Thread.sleep(2000)
+
+        Intents.intended(IntentMatchers.hasComponent(LoginActivity::class.java.name))
+
+        Espresso.onView(ViewMatchers.withId(R.id.editEmail))
+            .perform(ViewActions.typeText(testEmail))
+        Espresso.closeSoftKeyboard()
+
+        Espresso.onView(ViewMatchers.withId(R.id.editTextPassword))
+            .perform(ViewActions.typeText(testPassword))
+
+        Espresso.closeSoftKeyboard()
+        Espresso.onView(ViewMatchers.withId(R.id.loginButton))
+            .perform(ViewActions.click())
+
+        Thread.sleep(1000)
 
         Intents.intended(IntentMatchers.hasComponent(HomePageActivity::class.java.name))
     }

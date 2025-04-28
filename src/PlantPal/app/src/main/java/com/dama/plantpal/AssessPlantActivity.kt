@@ -115,7 +115,7 @@ class AssessPlantActivity : AppCompatActivity() {
                         registerPlantInFirebase(
                             userId, nickname, IotId, type, imageUrl, vari,
                             plantIdResponse = plantResponse,
-                            suggestionIndex = currentSuggestionIndex,
+                            suggestionIndex = currentSuggestionIndex % plantResponse.result.classification.suggestions.size,
                             plantBookData = plantSensorDetails,
                         )
 

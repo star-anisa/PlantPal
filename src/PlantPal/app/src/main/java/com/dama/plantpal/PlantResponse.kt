@@ -27,18 +27,18 @@ data class SimilarImage(
 )
 
 data class Details(
-    val common_names: List<String>,
-    val synonyms: List<String>,
-    val description: Description,
-    val edible_parts: List<String>,
-    val taxonomy: Taxonomy,
-    val propagation_methods: List<String>,
-    val best_light_condition: String,
-    val best_soil_type: String,
-    val common_uses: String,
-    val cultural_significance: String,
-    val toxicity: String,
-    val best_watering: String
+    val common_names: List<String> = emptyList(),
+    val synonyms: List<String> = emptyList(),
+    val description: Description = Description("Not available"),
+    val edible_parts: List<String> = emptyList(),
+    val taxonomy: Taxonomy = Taxonomy(),
+    val propagation_methods: List<String> = emptyList(),
+    val best_light_condition: String = "Not specified",
+    val best_soil_type: String = "Not specified",
+    val common_uses: String = "Not specified",
+    val cultural_significance: String = "Not specified",
+    val toxicity: String = "Not specified",
+    val best_watering: String = "Not specified"
 )
 
 data class Taxonomy(
@@ -61,7 +61,7 @@ fun Suggestion.toMap(): Map<String, Any> {
         "probability" to probability,
         "similarImages" to similar_images.map { it.url },
         "commonNames" to details.common_names,
-        "description" to details.description.value,
+        "description" to (details.description?.value ?: "Not available"),
         "edible_parts" to details.edible_parts,
         "propagation_methods" to details.propagation_methods,
         "best_light_condition" to details.best_light_condition,

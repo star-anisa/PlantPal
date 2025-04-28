@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.firebase.auth.FirebaseAuth
 
@@ -24,6 +25,7 @@ class LoginActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.loginButton).setOnClickListener {
             performLogin()
         }
+
         findViewById<TextView>(R.id.newUser).setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
             finish()
@@ -34,28 +36,46 @@ class LoginActivity : AppCompatActivity() {
         val email = findViewById<EditText>(R.id.editEmail).text.toString().trim()
         val password = findViewById<EditText>(R.id.editTextPassword).text.toString().trim()
 
-        if (email.isEmpty() || password.isEmpty()) {
-            showToast(this, "Please fill in all the fields")
-            return
-        }
-
-        auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this) { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    if (user != null) {
-                        showToast(this, "Login successful!")
-                        val intent = Intent(this, HomePageActivity::class.java)
-                        startActivity(intent)
-//                        finish() // commenting out this function call makes it so that you are not logged out when you exit the app, would it be better to remove this?
-                    } else {
-                        showToast(this, "Please ensure you have made an account")
-                    }
-                } else {
-                    val errorMessage = task.exception?.message ?: "Unknown error occurred"
-                    Log.w("Login", "signInWithEmail:failure", task.exception)
-                    showToast(this, "Login failed: $errorMessage")
-                }
+        when {
+            email.isEmpty() || password.isEmpty() -> {
+                Toast.makeText(this, "Please fill in all fields", Toast.LENGTH_SHORT).show()
+                return
             }
+            else -> {
+                auth.signInWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(this) { task ->
+                        when {
+                            task.isSuccessful -> {
+                                val user = auth.currentUser
+                                val skipVerification = BuildConfig.DEBUG
+
+                                when {
+                                    user == null -> {
+                                        Toast.makeText(this, "Login failed: User not found", Toast.LENGTH_SHORT).show()
+                                    }
+
+                                    (user.isEmailVerified || skipVerification) -> {
+                                        Toast.makeText(this, "Login successful!", Toast.LENGTH_SHORT).show()
+                                        startActivity(Intent(this, HomePageActivity::class.java))
+                                        finish()
+                                    }
+                                    else -> {
+                                        Toast.makeText(this,
+                                            "Please verify your email first. Check your inbox.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        auth.signOut()
+                                    }
+                                }
+                            }
+                            else -> {
+                                val errorMessage = task.exception?.message ?: "Unknown error occurred"
+                                Log.w("Login", "signInWithEmail:failure", task.exception)
+                                Toast.makeText(this, "Login failed: $errorMessage", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+            }
+        }
     }
 }
