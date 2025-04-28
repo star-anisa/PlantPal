@@ -43,6 +43,7 @@ class CameraActivity : AppCompatActivity() {
     private var imageCapture: ImageCapture? = null
     private lateinit var cameraExecutor: ExecutorService
     private var currentPhotoPath: String? = null
+    private lateinit var dialogsHelper: DialogsHelper
 
     private val activityResultLauncher =
         registerForActivityResult(
@@ -94,44 +95,10 @@ class CameraActivity : AppCompatActivity() {
             requestPermissions()
         }
 
-        showImageInstructions()
+        dialogsHelper.showImageInstructions()
 
         viewBinding.imageCaptureButton.setOnClickListener { takePhoto() }
         cameraExecutor = Executors.newSingleThreadExecutor()
-    }
-
-    private fun showImageInstructions() {
-        val darkGreen = ContextCompat.getColor(this, R.color.darkG)
-        val purple = ContextCompat.getColor(this, R.color.purple)
-
-        val title = SpannableString("Instructions").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.NORMAL), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val message = SpannableString("To get the best results, make sure your whole plant is visible in the picture, and the picture is in focus and has good lighting").apply {
-            setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.NORMAL), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setNegativeButton("Got it!") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .create()
-
-        dialog.window?.setBackgroundDrawable(ColorDrawable(ContextCompat.getColor(this, R.color.white)))
-
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.let { button ->
-            button.setTextColor(purple)
-            button.typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-        }
     }
 
     private fun takePhoto() {

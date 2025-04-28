@@ -296,6 +296,27 @@ class DialogsHelper constructor(
         }.show()
     }
 
+    fun showImageInstructions() {
+        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
+        val purple = ContextCompat.getColor(activity, R.color.purple)
+
+        val message = SpannableString("To get the best results, make sure your whole plant is visible in the picture, and the picture is in focus and has good lighting").apply {
+        setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(StyleSpan(Typeface.NORMAL), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("Instructions", includeTypeface = true))
+            setMessage(message)
+            setNegativeButton("Got it!") { dialog, _ ->
+                dialog.dismiss()
+            }
+        }.create().apply {
+            window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+        }.show()
+    }
+
     private fun Int.dpToPx(): Int = (this * activity.resources.displayMetrics.density).toInt()
 
 }
