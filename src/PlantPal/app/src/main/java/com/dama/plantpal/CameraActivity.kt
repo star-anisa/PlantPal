@@ -68,6 +68,7 @@ class CameraActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         viewBinding = CameraBinding.inflate(layoutInflater)
         setContentView(viewBinding.root)
+        dialogsHelper = DialogsHelper(this)
         setupCameraOrGalleryFlow()
     }
 

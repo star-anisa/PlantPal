@@ -30,28 +30,14 @@ import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import java.lang.ref.WeakReference
 
-class DialogsHelper constructor(
+class DialogsHelper(
     private val activity: Activity,
     private val activityRef: WeakReference<out Activity>,
     private val plantRef: DatabaseReference?,
-    private val database: FirebaseDatabase,
-    private val auth: FirebaseAuth,
+    private val database: FirebaseDatabase?,
+    private val auth: FirebaseAuth?,
     private val nickname: String?
 ) {
-    constructor(
-        activity: PlantProfileActivity,
-        plantRef: DatabaseReference,
-        database: FirebaseDatabase,
-        auth: FirebaseAuth,
-        nickname: String
-    ) : this(
-        activity = activity,
-        activityRef = WeakReference<Activity>(activity),
-        plantRef = plantRef,
-        database = database,
-        auth = auth,
-        nickname = nickname
-    )
 
     constructor(
         activity: PlantFormActivity,
@@ -66,6 +52,17 @@ class DialogsHelper constructor(
         nickname = null
     )
 
+    constructor(
+        activity: Activity,
+    ) : this(
+        activity = activity,
+        activityRef = WeakReference<Activity>(activity),
+        plantRef = null,
+        database = null,
+        auth = null,
+        nickname = null
+    )
+
     private val operations: DialogOperations by lazy {
         require(activity is PlantProfileActivity) { "Operations can only be initialized for PlantProfileActivity" }
         requireNotNull(plantRef) { "plantRef must not be null for operations" }
@@ -75,8 +72,8 @@ class DialogsHelper constructor(
             activity = activity,
             activityRef = WeakReference(activity),
             plantRef = plantRef,
-            database = database,
-            auth = auth,
+            database = database!!,
+            auth = auth!!,
             nickname = nickname,
             dialogsHelper = this
         )

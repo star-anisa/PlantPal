@@ -33,6 +33,7 @@ import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.hamcrest.Matcher
+import java.lang.Thread.sleep
 
 @RunWith(AndroidJUnit4::class)
 class PlantProfileIntegrationTest: KoinComponent {
@@ -132,8 +133,10 @@ class PlantProfileIntegrationTest: KoinComponent {
     @Test
     fun testPlantDataExists(){
         launchActivity<HomePageActivity>()
+        sleep(1000)
         Espresso.onView(ViewMatchers.withId(R.id.gridRecyclerView))
             .perform(ViewActions.actionWithAssertions(clickItemWithId(0)))
+        sleep(1000)
 
         Intents.intended(IntentMatchers.hasComponent(PlantProfileActivity::class.java.name))
         Espresso.onView(ViewMatchers.withId(R.id.plantNickname))
