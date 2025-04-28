@@ -117,6 +117,10 @@ class PlantFormActivity : AppCompatActivity() {
                 showToast(this, "Please enter a nickname")
                 false
             }
+            !nickname.all { it.isLetterOrDigit() || it == ' ' } -> {
+                showToast(this, "Please use only letters or numbers in nickname")
+                false
+            }
             isIndoor.isEmpty() -> {
                 showToast(this, "Please select indoor/outdoor")
                 false
@@ -196,21 +200,7 @@ class PlantFormActivity : AppCompatActivity() {
             }
         })
     }
-
-
-//    private fun updateExistingIotAssignment(existingUserId: String, existingPlantName: String) {
-//        val updates = hashMapOf<String, Any>(
-//            "users/$existingUserId/plants/$existingPlantName/IotId" to "None"
-//        )
-//
-//        database.updateChildren(updates).addOnCompleteListener { task ->
-//            if (task.isSuccessful) {
-//                proceedWithImagePick()
-//            } else {
-//                showToast(this, "Failed to update existing IoT assignment: ${task.exception?.message}")
-//            }
-//        }
-//    }
+    
     fun proceedWithImagePick() {
         if (checkPermissions()) {
             showImagePickDialog()

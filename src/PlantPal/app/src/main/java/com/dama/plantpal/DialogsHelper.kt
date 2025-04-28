@@ -30,28 +30,14 @@ import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import java.lang.ref.WeakReference
 
-class DialogsHelper constructor(
+class DialogsHelper(
     private val activity: Activity,
     private val activityRef: WeakReference<out Activity>,
     private val plantRef: DatabaseReference?,
-    private val database: FirebaseDatabase,
-    private val auth: FirebaseAuth,
+    private val database: FirebaseDatabase?,
+    private val auth: FirebaseAuth?,
     private val nickname: String?
 ) {
-    constructor(
-        activity: PlantProfileActivity,
-        plantRef: DatabaseReference,
-        database: FirebaseDatabase,
-        auth: FirebaseAuth,
-        nickname: String
-    ) : this(
-        activity = activity,
-        activityRef = WeakReference<Activity>(activity),
-        plantRef = plantRef,
-        database = database,
-        auth = auth,
-        nickname = nickname
-    )
 
     constructor(
         activity: PlantFormActivity,
@@ -66,6 +52,17 @@ class DialogsHelper constructor(
         nickname = null
     )
 
+    constructor(
+        activity: Activity,
+    ) : this(
+        activity = activity,
+        activityRef = WeakReference<Activity>(activity),
+        plantRef = null,
+        database = null,
+        auth = null,
+        nickname = null
+    )
+
     private val operations: DialogOperations by lazy {
         require(activity is PlantProfileActivity) { "Operations can only be initialized for PlantProfileActivity" }
         requireNotNull(plantRef) { "plantRef must not be null for operations" }
@@ -75,8 +72,8 @@ class DialogsHelper constructor(
             activity = activity,
             activityRef = WeakReference(activity),
             plantRef = plantRef,
-            database = database,
-            auth = auth,
+            database = database!!,
+            auth = auth!!,
             nickname = nickname,
             dialogsHelper = this
         )
@@ -293,6 +290,27 @@ class DialogsHelper constructor(
         }.create().apply {
             window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
             configureButtons()
+        }.show()
+    }
+
+    fun showImageInstructions() {
+        val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
+        val purple = ContextCompat.getColor(activity, R.color.purple)
+
+        val message = SpannableString("To get the best results, make sure your whole plant is visible in the picture, and the picture is in focus and has good lighting").apply {
+        setSpan(ForegroundColorSpan(darkGreen), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(StyleSpan(Typeface.NORMAL), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(TypefaceSpan("sans-serif-condensed"), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("Instructions", includeTypeface = true))
+            setMessage(message)
+            setNegativeButton("Got it!") { dialog, _ ->
+                dialog.dismiss()
+            }
+        }.create().apply {
+            window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
         }.show()
     }
 

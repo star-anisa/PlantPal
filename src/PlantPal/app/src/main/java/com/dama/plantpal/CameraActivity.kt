@@ -3,15 +3,23 @@ package com.dama.plantpal
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import android.util.Log
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.camera.core.ImageCapture
@@ -20,6 +28,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import com.dama.plantpal.databinding.CameraBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -34,6 +43,7 @@ class CameraActivity : AppCompatActivity() {
     private var imageCapture: ImageCapture? = null
     private lateinit var cameraExecutor: ExecutorService
     private var currentPhotoPath: String? = null
+    private lateinit var dialogsHelper: DialogsHelper
 
     private val activityResultLauncher =
         registerForActivityResult(
@@ -58,6 +68,7 @@ class CameraActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         viewBinding = CameraBinding.inflate(layoutInflater)
         setContentView(viewBinding.root)
+        dialogsHelper = DialogsHelper(this)
         setupCameraOrGalleryFlow()
     }
 
@@ -84,6 +95,8 @@ class CameraActivity : AppCompatActivity() {
         } else {
             requestPermissions()
         }
+
+        dialogsHelper.showImageInstructions()
 
         viewBinding.imageCaptureButton.setOnClickListener { takePhoto() }
         cameraExecutor = Executors.newSingleThreadExecutor()
