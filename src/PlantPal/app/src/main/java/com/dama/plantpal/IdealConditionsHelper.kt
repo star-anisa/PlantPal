@@ -1,4 +1,3 @@
-// IdealConditionsHelper.kt
 package com.dama.plantpal
 
 import android.app.Activity
@@ -40,18 +39,5 @@ class IdealConditionsHelper(private val activity: Activity) {
         idealLight.text = formatCondition(minLightLux, maxLightLux, "lux", false)
     }
 
-    private fun formatCondition(
-        min: Int,
-        max: Int,
-        unit: String,
-        showUnitOnBoth: Boolean = true
-    ): String {
-        return if (min == Config.UNACHIEVEABLE_DEFAULT_VALUE || max == Config.UNACHIEVEABLE_DEFAULT_VALUE) {
-            "Not Available"
-        } else {
-            val minPart = if (showUnitOnBoth) "$min$unit" else "$min"
-            "$minPart - $max$unit"
-        }
-    }
 
 }

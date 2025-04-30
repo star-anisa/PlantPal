@@ -11,6 +11,8 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.dama.plantpal.CustomMarkerView
 import com.dama.plantpal.R
+import com.dama.plantpal.daysBetween
+import com.dama.plantpal.formatHealthDate
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.AxisBase
 import com.github.mikephil.charting.components.Legend
@@ -84,10 +86,7 @@ class HealthChartHelper(private val activity: Activity) {
         diseaseStatusText.setTextColor(ContextCompat.getColor(activity, color))
     }
 
-    fun daysBetween(date1: Date, date2: Date): Int {
-        val diff = date2.time - date1.time
-        return TimeUnit.MILLISECONDS.toDays(diff).toInt()
-    }
+
 
     fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
         val circleColors = mutableListOf<Int>()
@@ -233,17 +232,7 @@ class HealthChartHelper(private val activity: Activity) {
         )
     }
 
-    fun formatHealthDate(timestamp: String?): String {
-        if (timestamp.isNullOrEmpty()) return "Not available"
 
-        return try {
-            val dateFormat = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
-            val date = dateFormat.parse(timestamp)
-            SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(date)
-        } catch (e: Exception) {
-            "--"
-        }
-    }
 
     fun updateHealthStatusViews(healthValue: Float?, timestamp: String?) {
         val formattedDate = if (healthValue != null && timestamp != null) {
