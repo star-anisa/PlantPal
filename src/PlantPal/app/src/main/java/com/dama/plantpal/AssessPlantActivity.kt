@@ -79,6 +79,7 @@ class AssessPlantActivity : AppCompatActivity() {
 
                 findViewById<TextView>(R.id.noButton).setOnClickListener {
                     currentSuggestionIndex++
+
                     lifecycleScope.launch {
                         displayPlantResponse(plantResponse, currentSuggestionIndex)
                     }
