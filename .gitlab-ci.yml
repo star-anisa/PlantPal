@@ -9,11 +9,14 @@ variables:
 before_script:
   # Change working directory
   - cd src/PlantPal
+  - pwd
 
   - sdkmanager --version
 
   - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash # download google-services.json from secret files on gitlab
   - ls -lah app
+  - mv app/apikeys.properties ./
+  - ls -lah
   
   # Make Gradle wrapper executable
   - chmod +x ./gradlew
@@ -24,16 +27,19 @@ before_script:
 stages:
   - build
   - test
+  - deploy
 
 lintDebug:
   stage: build
   script:
     - ./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
 
-assembleDebug:
+assemble:
   stage: build
   script:
-    - ./gradlew assembleDebug
+    - pwd
+    - ls
+    - ./gradlew assemble
   artifacts:
     when: always
     paths:
@@ -75,3 +81,9 @@ integrationTests:
       - app/build/reports/androidTests/
     reports:
       junit: app/build/test-results/**/*.xml
+
+deployToS3:
+  stage: deploy
+  script:
+    - pwd
+    - ls
