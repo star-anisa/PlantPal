@@ -23,7 +23,7 @@ class SensorDataHelper(private val activity: Activity) {
     private val statusWater: TextView by lazy { activity.findViewById(R.id.statusWater) }
     private val statusLight: TextView by lazy { activity.findViewById(R.id.statusLight) }
     private val idealConditionsCard: ConstraintLayout by lazy { activity.findViewById(R.id.idealConditionsContainer) }
-    private val fluctuationWarning: TextView by lazy { activity.findViewById(R.id.fluctuationWarning) }
+    val fluctuationWarning: TextView by lazy { activity.findViewById(R.id.fluctuationWarning) }
 
      fun updateSensorDisplay(box: CardView, statusText: TextView, currentValue: Int, min: Int, max: Int): Boolean {
         val isDataUnavailable = (min == Config.UNACHIEVEABLE_DEFAULT_VALUE || max == Config.UNACHIEVEABLE_DEFAULT_VALUE)

@@ -48,13 +48,13 @@ class PlantApiService: PlantApiServicesInterface {
         return makePlantIdPostRequest(url, payload)
     }
 
-    private fun createPlantIdPayload(imageBase64: String): String {
+    fun createPlantIdPayload(imageBase64: String): String {
         return JSONObject().apply {
             put("images", JSONArray().apply { put(imageBase64) })
             put("latitude", DEFAULT_LAT)
             put("longitude", DEFAULT_LON)
             put("similar_images", true)
-        }.toString()
+        }.toString().orEmpty()
     }
 
     private fun makePlantIdPostRequest(url: String, payload: String): String? {
