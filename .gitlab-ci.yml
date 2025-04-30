@@ -43,7 +43,7 @@ assemble:
   artifacts:
     when: always
     paths:
-      - ./app/build/outputs/
+      - /builds/hoxhaa4/2025-csc1097-hoxhaa4-shankem2/src/PlantPal/app/build/outputs/
 
 debugTests:
   stage: test
@@ -78,9 +78,9 @@ integrationTests:
   artifacts:
     when: always
     paths:
-      - app/build/reports/androidTests/
+      - /builds/hoxhaa4/2025-csc1097-hoxhaa4-shankem2/src/PlantPal/app/build/reports/androidTests/
     reports:
-      junit: app/build/test-results/**/*.xml
+      junit: /builds/hoxhaa4/2025-csc1097-hoxhaa4-shankem2/src/PlantPal/app/build/test-results/**/*.xml
 
 deployToS3:
   stage: deploy
