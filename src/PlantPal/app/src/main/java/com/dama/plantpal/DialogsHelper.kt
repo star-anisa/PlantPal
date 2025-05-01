@@ -293,6 +293,33 @@ class DialogsHelper(
         }.show()
     }
 
+    fun showIotConflictDialog2(
+        existingUserId: String,
+        existingPlantName: String,
+        iotId: String,
+        userId: String
+    ) {
+        val message = SpannableString("This IoT ID is already used by ${existingPlantName.capitalizeEachWord()}. Move it to this plant?").apply {
+            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("IoT ID Conflict", includeTypeface = true))
+            setMessage(message)
+            setPositiveButton("Move") { _, _ ->
+                (activityRef.get() as? PlantFormActivity)?.apply {
+                    pendingIotUpdateUserId = existingUserId
+                    pendingIotUpdatePlant = existingPlantName
+                    operations.proceedWithDeviceConnection(iotId, userId, existingUserId, existingPlantName)
+                }
+            }
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+            configureButtons()
+        }.show()
+    }
+
     fun showImageInstructions() {
         val darkGreen = ContextCompat.getColor(activity, R.color.darkG)
         val purple = ContextCompat.getColor(activity, R.color.purple)

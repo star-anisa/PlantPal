@@ -139,10 +139,10 @@ class HealthChartHelper(private val activity: Activity) {
             circleRadius = 5f
         }
         val minYValue = 0f
-        val maxYValue = 3.0f
+        val maxYValue = 1.0f
         healthChart.apply {
             axisLeft.apply {
-                granularity = 1.0f
+                granularity = 0.2f
                 axisMinimum = minYValue
                 axisMaximum = maxYValue
                 axisLineColor = Color.DKGRAY
@@ -181,6 +181,16 @@ class HealthChartHelper(private val activity: Activity) {
                     LegendEntry().apply {
                         formColor = ContextCompat.getColor(context, R.color.darkG)
                         label = "Healthy"
+                        form = Legend.LegendForm.CIRCLE
+                    },
+                    LegendEntry().apply {
+                        formColor = ContextCompat.getColor(context, R.color.orange)
+                        label = "Stressed"
+                        form = Legend.LegendForm.CIRCLE
+                    },
+                    LegendEntry().apply {
+                        formColor = ContextCompat.getColor(context, R.color.del)
+                        label = "Unhealthy"
                         form = Legend.LegendForm.CIRCLE
                     }
                 ))

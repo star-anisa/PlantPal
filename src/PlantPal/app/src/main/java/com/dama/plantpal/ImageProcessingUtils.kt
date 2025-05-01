@@ -18,29 +18,35 @@ fun calculateHealthIndex(contentResolver: ContentResolver, uri: Uri): String {
             val totalPixels = width * height
             if (totalPixels == 0) return "0.0"
 
+            var totalPixelsUsed = 0
+            var totalPixelsInVari = 0.0
+
             val pixels = IntArray(totalPixels)
             bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
 
-            var sumGreen = 0L
-            var sumRed = 0L
-            var sumBlue = 0L
-
             for (pixel in pixels) {
-                sumGreen += Color.green(pixel)
-                sumRed += Color.red(pixel)
-                sumBlue += Color.blue(pixel)
+                val green = Color.green(pixel).toDouble()
+                val red = Color.red(pixel).toDouble()
+                val blue = Color.blue(pixel).toDouble()
+
+                val variDenominator = green + red - blue
+                if (variDenominator != 0.0) {
+                    val variNumerator = green - red
+                    val vari = variNumerator / variDenominator
+                    if (vari > 0) {
+                        totalPixelsUsed++
+                        totalPixelsInVari += vari
+                    }
+                }
             }
 
-            val avgGreen = sumGreen.toDouble() / totalPixels
-            val avgRed = sumRed.toDouble() / totalPixels
-            val avgBlue = sumBlue.toDouble() / totalPixels
-
-            val denominator = avgGreen + avgRed - avgBlue
-            if (denominator == 0.0) "0" else {
-                var healthIndex = (avgGreen - avgRed) / denominator
-                healthIndex = (healthIndex * 10).coerceAtMost(3.0)
-                "%.1f".format(healthIndex)
+            if (totalPixelsUsed == 0) {
+                return "0.0"
             }
+
+            var healthIndex = totalPixelsInVari / totalPixelsUsed
+            healthIndex *= 2
+            "%.1f".format(healthIndex)
         } ?: "Error opening image"
     } catch (e: Exception) {
         "Error: ${e.localizedMessage}"
