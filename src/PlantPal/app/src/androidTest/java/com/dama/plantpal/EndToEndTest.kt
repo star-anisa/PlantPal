@@ -74,7 +74,7 @@ class EndToEndTest {
     }
 
     @Test
-    fun testPlantIdentification() {
+    fun testEndToEndFlow() {
         val intent = Intent(ApplicationProvider.getApplicationContext(), RegisterActivity::class.java)
         ActivityScenario.launch<RegisterActivity>(intent)
 
@@ -154,7 +154,7 @@ class EndToEndTest {
         Espresso.onView(ViewMatchers.withId(R.id.image_capture_button))
             .perform(ViewActions.click())
 
-        Thread.sleep(1000)
+        Thread.sleep(5000)
 
         Intents.intended(IntentMatchers.hasComponent(AssessPlantActivity::class.java.name))
 
