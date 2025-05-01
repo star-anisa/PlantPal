@@ -52,6 +52,7 @@ debugTests:
   
 integrationTests:
   stage: test
+  retry: 2
   script:
 
     # create virtual device name ci-device
@@ -88,3 +89,5 @@ deployToS3:
     - mkdir ~/.aws
     - mv ./app/credentials ~/.aws/credentials
     - aws s3 cp app/build/outputs/apk/release/app-release.apk s3://plantpal-2/app-release.apk
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
