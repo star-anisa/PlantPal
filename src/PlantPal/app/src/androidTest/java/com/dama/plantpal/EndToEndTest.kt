@@ -25,7 +25,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.database.database
 import org.hamcrest.CoreMatchers
-import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.containsString
 import org.junit.After
 import org.junit.Before
@@ -113,15 +112,15 @@ class EndToEndTest {
         Espresso.onView(ViewMatchers.withId(R.id.loginButton))
             .perform(ViewActions.click())
 
-        Thread.sleep(1000)
+        Thread.sleep(2000)
 
         Intents.intended(IntentMatchers.hasComponent(HomePageActivity::class.java.name))
-        Thread.sleep(100)
+        Thread.sleep(1000)
 
         Espresso.onView(ViewMatchers.withId(R.id.addPlant))
             .perform(ViewActions.click())
 
-        Thread.sleep(100)
+        Thread.sleep(1000)
         Intents.intended(IntentMatchers.hasComponent(PlantFormActivity::class.java.name))
 
         Espresso.onView(ViewMatchers.withId(R.id.editNickname))
@@ -202,7 +201,7 @@ class EndToEndTest {
             .check(matches(isDisplayed()))
             .perform(ViewActions.click())
 
-        Thread.sleep(1000)
+        Thread.sleep(2000)
 
         Espresso.onView(ViewMatchers.withId(R.id.gridRecyclerView))
             .check(hasItemCount(0))
