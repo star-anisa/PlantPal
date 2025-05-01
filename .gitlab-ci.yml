@@ -50,7 +50,7 @@ debugTests:
   script:
     - ./gradlew -Pci --console=plain :app:testDebug
   
-integrationTests:
+instrumentedTests:
   stage: test
   retry: 2
   script:
