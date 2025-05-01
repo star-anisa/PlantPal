@@ -254,7 +254,7 @@ class HealthChartHelper(private val activity: Activity) {
         setDiseaseStatus(healthValue)
 
         val warningView = activity.findViewById<TextView>(R.id.diseaseWarning)
-        warningView.visibility = if (healthValue != null && healthValue < 1f) View.VISIBLE else View.GONE
+        warningView.visibility = if (healthValue != null && healthValue < 0.4f) View.VISIBLE else View.GONE
 
         val lastEvaluatedText = activity.findViewById<TextView>(R.id.lastEvaluatedText)
         lastEvaluatedText.text =  "Last evaluated: $formattedDate"
