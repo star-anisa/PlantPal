@@ -116,7 +116,7 @@ class DialogsHelper(
     fun showDeleteConfirmationDialog() {
         val dialog = MaterialAlertDialogBuilder(activity).apply {
             setTitle(createStyledTitle("DELETE PLANT"))
-            setMessage("Are you sure you want to permanently delete this plant? IoT device attached will be considered removed.")
+            setMessage("Are you sure you want to permanently delete this plant? IoT device attached (if any) will be considered removed.")
             setPositiveButton("DELETE") { _, _ -> operations.handlePlantDeletion() }
             setNegativeButton("CANCEL", null)
         }.create().apply {
@@ -284,6 +284,33 @@ class DialogsHelper(
                     pendingIotUpdateUserId = existingUserId
                     pendingIotUpdatePlant = existingPlantName
                     proceedWithImagePick()
+                }
+            }
+            setNegativeButton("Cancel", null)
+        }.create().apply {
+            window?.setBackgroundDrawable(ColorDrawable(Color.WHITE))
+            configureButtons()
+        }.show()
+    }
+
+    fun showIotConflictDialog2(
+        existingUserId: String,
+        existingPlantName: String,
+        iotId: String,
+        userId: String
+    ) {
+        val message = SpannableString("This IoT ID is already used by ${existingPlantName.capitalizeEachWord()}. Move it to this plant?").apply {
+            setSpan(ForegroundColorSpan(Color.DKGRAY), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+
+        MaterialAlertDialogBuilder(activity).apply {
+            setTitle(createStyledTitle("IoT ID Conflict", includeTypeface = true))
+            setMessage(message)
+            setPositiveButton("Move") { _, _ ->
+                (activityRef.get() as? PlantFormActivity)?.apply {
+                    pendingIotUpdateUserId = existingUserId
+                    pendingIotUpdatePlant = existingPlantName
+                    operations.proceedWithDeviceConnection(iotId, userId, existingUserId, existingPlantName)
                 }
             }
             setNegativeButton("Cancel", null)

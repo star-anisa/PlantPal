@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 
 import android.app.Activity
 import android.content.Intent
+import android.util.Log
 import android.widget.ImageView
 import androidx.activity.result.ActivityResultLauncher
 import com.bumptech.glide.Glide
@@ -98,32 +99,39 @@ class DialogOperations(
             }
     }
 
-
-
-
     fun handleDeviceConnection(iotId: String) {
-        val sensorRef = database.reference.child("Sensors").child(iotId)
         val userId = auth.currentUser?.uid ?: return
 
-        sensorRef.addListenerForSingleValueEvent(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                if (!snapshot.exists()) {
-                    showToast(activity, "Device not found")
-                    return
+        database.reference.child("users").addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(usersSnapshot: DataSnapshot) {
+                var conflictFound = false
+                var existingUserId = ""
+                var existingPlantName = ""
+
+                usersSnapshot.children.forEach { userSnapshot ->
+                    userSnapshot.child("plants").children.forEach { plantSnapshot ->
+                        plantSnapshot.child("IotId").getValue(String::class.java)?.let { existingIotId ->
+                            if (existingIotId == iotId) {
+                                existingUserId = userSnapshot.key ?: ""
+                                existingPlantName = plantSnapshot.key ?: ""
+                                conflictFound = true
+                                return@forEach
+                            }
+                        }
+                    }
+                    if (conflictFound) return@forEach
                 }
 
-                val previousUser = snapshot.child("connectedUser").getValue(String::class.java)
-                val previousPlant = snapshot.child("connectedPlant").getValue(String::class.java)
-
-                if (!previousPlant.isNullOrEmpty() && previousPlant != "None") {
-                    dialogsHelper.showDeviceReassignmentDialog(iotId, userId, previousUser, previousPlant)
+                if (conflictFound) {
+                    dialogsHelper.showDeviceReassignmentDialog(iotId, userId, existingUserId, existingPlantName)
                 } else {
-                    proceedWithDeviceConnection(iotId, userId, null, null)
+
+                    proceedWithDeviceConnection(iotId, userId, existingUserId, existingPlantName)
                 }
             }
 
             override fun onCancelled(error: DatabaseError) {
-                showToast(activity, "Database error")
+                showToast(activity, "Database error: ${error.message}")
             }
         })
     }
@@ -136,6 +144,7 @@ class DialogOperations(
     ) {
         val updates = hashMapOf<String, Any>()
 
+        Log.d("operations call", oldUserId + oldnickname)
         if (oldUserId != null && oldnickname != null) {
             updates["users/$oldUserId/plants/$oldnickname/IotId"] = "None"
         }

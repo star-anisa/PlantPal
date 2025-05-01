@@ -42,13 +42,18 @@ class SensorDataHelper(private val activity: Activity) {
             }
         }
 
-        val (backgroundRes, status) = when {
-            currentValue < min -> Pair(R.drawable.red, "Low")
-            currentValue > max -> Pair(R.drawable.red, "High")
-            currentValue <= min + buffer || currentValue >= max - buffer ->
-                Pair(R.drawable.orange, if (currentValue <= min + buffer) "Low" else "High")
-            else -> Pair(R.drawable.green, "Ideal")
-        }
+         val (backgroundRes, status) = when {
+             currentValue < min -> Pair(R.drawable.red, "Low")
+             currentValue > max -> Pair(R.drawable.red, "High")
+             else -> {
+                 val bg = if (currentValue <= min + buffer || currentValue >= max - buffer) {
+                     R.drawable.orange
+                 } else {
+                     R.drawable.green
+                 }
+                 Pair(bg, "Ideal")
+             }
+         }
 
         box.background = ContextCompat.getDrawable(activity, backgroundRes)
         statusText.text = status

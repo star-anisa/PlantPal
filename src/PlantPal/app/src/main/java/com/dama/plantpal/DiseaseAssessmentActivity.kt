@@ -207,6 +207,8 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
         val database = FirebaseDatabase.getInstance().reference
         val plantRef = database.child("users").child(userId).child("plants").child(nickname)
 
+        val timestamp = SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()).format(Date())
+
         val diagnosisData = mapOf(
             "diagnosis" to mapOf(
                 "name" to suggestion.name,
@@ -227,13 +229,27 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
                         "similarity" to similarImage.similarity
                     )
                 },
-                "timestamp" to System.currentTimeMillis()
+                "timestamp" to timestamp
             )
         )
 
-        plantRef.updateChildren(diagnosisData).addOnCompleteListener { task ->
+        val galleryUpdate = hashMapOf<String, Any>(
+            "imageGallery/$timestamp" to mapOf(
+                "url" to imageUrl,
+                "timestamp" to timestamp,
+                "type" to "disease"
+            )
+        )
+
+        val updates = hashMapOf<String, Any>().apply {
+            putAll(diagnosisData)
+            putAll(galleryUpdate)
+        }
+
+        plantRef.updateChildren(updates).addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                showToast(this, "Diagnosis saved")
+                showToast(this, "Diagnosis saved successfully")
+                NavigationHelper.navigateToPlantProfile(this, nickname)
             } else {
                 Log.e("Firebase", "Save failed", task.exception)
                 showError("Save failed: ${task.exception?.message}")
