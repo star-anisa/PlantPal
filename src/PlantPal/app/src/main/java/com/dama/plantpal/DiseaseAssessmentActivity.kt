@@ -191,7 +191,8 @@ class DiseaseAssessmentActivity : AppCompatActivity() {
 
                     response.result.disease.suggestions.getOrNull(currentSuggestionIndex)?.let { suggestion ->
                         saveDiagnosisToFirebase(suggestion, imageUrl)
-                        NavigationHelper.navigateToPlantProfile(this@DiseaseAssessmentActivity, nickname)
+                        finish()
+//                        NavigationHelper.navigateToPlantProfile(this@DiseaseAssessmentActivity, nickname)
                     }
 
                 } catch (e: Exception) {
