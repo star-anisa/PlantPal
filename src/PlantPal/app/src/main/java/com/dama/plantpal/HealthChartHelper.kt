@@ -139,10 +139,10 @@ class HealthChartHelper(private val activity: Activity) {
             circleRadius = 5f
         }
         val minYValue = 0f
-        val maxYValue = 1.0f
+        val maxYValue = 2.0f
         healthChart.apply {
             axisLeft.apply {
-                granularity = 0.2f
+                granularity = 0.5f
                 axisMinimum = minYValue
                 axisMaximum = maxYValue
                 axisLineColor = Color.DKGRAY
