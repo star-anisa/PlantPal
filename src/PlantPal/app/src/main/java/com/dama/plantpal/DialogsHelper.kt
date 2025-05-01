@@ -116,7 +116,7 @@ class DialogsHelper(
     fun showDeleteConfirmationDialog() {
         val dialog = MaterialAlertDialogBuilder(activity).apply {
             setTitle(createStyledTitle("DELETE PLANT"))
-            setMessage("Are you sure you want to permanently delete this plant? IoT device attached will be considered removed.")
+            setMessage("Are you sure you want to permanently delete this plant? IoT device attached (if any) will be considered removed.")
             setPositiveButton("DELETE") { _, _ -> operations.handlePlantDeletion() }
             setNegativeButton("CANCEL", null)
         }.create().apply {
