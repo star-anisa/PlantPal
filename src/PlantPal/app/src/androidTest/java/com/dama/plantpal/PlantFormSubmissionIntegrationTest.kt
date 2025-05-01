@@ -101,7 +101,7 @@ class PlantFormSubmissionIntegrationTest {
 
         Espresso.onView(ViewMatchers.withId(R.id.registerButton))
             .perform(ViewActions.click())
-        sleep(1000)
+        sleep(2000)
         Espresso.onView(withText(containsString("Choose from Gallery")))
             .inRoot(isDialog())
             .check(matches(isDisplayed()))

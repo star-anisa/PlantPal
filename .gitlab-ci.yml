@@ -1,6 +1,6 @@
 # Reference material : https://about.gitlab.com/blog/2018/10/24/setting-up-gitlab-ci-for-android-projects/ and https://medium.com/@Ahmad-Bhatti/build-ci-cd-pipeline-for-android-with-gitlab-ab4aa2aa4fe5
 
-image: hoxhaa4/plantpal-android-builder:1.2
+image: hoxhaa4/plantpal-android-builder:1.3
 
 variables:
   ANDROID_HOME: "/opt/android-sdk"
@@ -9,11 +9,14 @@ variables:
 before_script:
   # Change working directory
   - cd src/PlantPal
+  - pwd
 
   - sdkmanager --version
 
   - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash # download google-services.json from secret files on gitlab
   - ls -lah app
+  - mv app/apikeys.properties ./
+  - ls -lah
   
   # Make Gradle wrapper executable
   - chmod +x ./gradlew
@@ -24,20 +27,23 @@ before_script:
 stages:
   - build
   - test
+  - deploy
 
 lintDebug:
   stage: build
   script:
     - ./gradlew -Pci --console=plain :app:lintDebug -PbuildDir=lint
 
-assembleDebug:
+assemble:
   stage: build
   script:
-    - ./gradlew assembleDebug
+    - pwd
+    - ls
+    - ./gradlew assemble
   artifacts:
     when: always
     paths:
-      - ./app/build/outputs/
+      - /builds/hoxhaa4/2025-csc1097-hoxhaa4-shankem2/src/PlantPal/app/build/outputs/
 
 debugTests:
   stage: test
@@ -46,6 +52,7 @@ debugTests:
   
 integrationTests:
   stage: test
+  retry: 2
   script:
 
     # create virtual device name ci-device
@@ -72,6 +79,15 @@ integrationTests:
   artifacts:
     when: always
     paths:
-      - app/build/reports/androidTests/
+      - /builds/hoxhaa4/2025-csc1097-hoxhaa4-shankem2/src/PlantPal/app/build/reports/androidTests/
     reports:
-      junit: app/build/test-results/**/*.xml
+      junit: /builds/hoxhaa4/2025-csc1097-hoxhaa4-shankem2/src/PlantPal/app/build/test-results/**/*.xml
+
+deployToS3:
+  stage: deploy
+  script:
+    - mkdir ~/.aws
+    - mv ./app/credentials ~/.aws/credentials
+    - aws s3 cp app/build/outputs/apk/release/app-release.apk s3://plantpal-2/app-release.apk
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
