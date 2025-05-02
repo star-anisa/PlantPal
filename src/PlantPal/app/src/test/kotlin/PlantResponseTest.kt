@@ -34,7 +34,6 @@ class PlantResponseTest {
         assertEquals(expectedMap, sensorDetails.toMap())
     }
 
-    // Individual tests for incomplete JSON case
     @Test
     fun `suggestion toMap uses provided name and probability`() {
         val map = incompleteSuggestionMap
@@ -265,3 +264,4 @@ class PlantResponseTest {
         }
     }
 }
+

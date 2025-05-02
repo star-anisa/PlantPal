@@ -4,6 +4,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.bumptech.glide.Glide
 import com.dama.plantpal.R
+import java.io.File
+import java.io.FileOutputStream
 
 class LoadingHelper(private val activity: Activity) {
     private var loadingScreen: View? = null

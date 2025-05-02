@@ -85,8 +85,11 @@ class HomePageActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_guide -> {
+                R.id.nav_manual -> {
+                    val intent = Intent(this, PDFActivity::class.java)
+                    startActivity(intent)
 
+                    finish()
                 }
                 R.id.nav_logout -> {
 
