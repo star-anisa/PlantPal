@@ -9,6 +9,9 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers
 import androidx.test.espresso.matcher.ViewMatchers
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.dama.plantpal.activity.HomePageActivity
+import com.dama.plantpal.activity.LoginActivity
+import com.dama.plantpal.activity.RegisterActivity
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
