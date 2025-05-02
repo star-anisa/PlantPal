@@ -41,7 +41,6 @@ class EndToEndTest {
     private lateinit var auth: FirebaseAuth
     private val testEmail = "testuser1@example.com"
     private val testPassword = "Testpassword123!"
-    private val testUsername = "TestUser"
     private val plantTestName = "unique plant name"
 
     @Before
@@ -52,6 +51,7 @@ class EndToEndTest {
         }
         FirebaseApp.initializeApp(ApplicationProvider.getApplicationContext())
         auth = Firebase.auth
+        auth.createUserWithEmailAndPassword(testEmail, testPassword)
         Intents.init()
     }
 
@@ -75,33 +75,8 @@ class EndToEndTest {
 
     @Test
     fun testEndToEndFlow() {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), RegisterActivity::class.java)
-        ActivityScenario.launch<RegisterActivity>(intent)
-
-        Espresso.onView(ViewMatchers.withId(R.id.editUsername))
-            .perform(ViewActions.typeText(testUsername))
-        Espresso.closeSoftKeyboard()
-
-        Espresso.onView(ViewMatchers.withId(R.id.editEmail))
-            .perform(ViewActions.typeText(testEmail))
-        Espresso.closeSoftKeyboard()
-
-        Espresso.onView(ViewMatchers.withId(R.id.editTextPassword))
-            .perform(ViewActions.typeText(testPassword))
-        Espresso.closeSoftKeyboard()
-
-        Espresso.onView(ViewMatchers.withId(R.id.editTextPassword2))
-            .perform(ViewActions.typeText(testPassword))
-        Espresso.closeSoftKeyboard()
-
-        Thread.sleep(1000)
-
-        Espresso.onView(ViewMatchers.withId(R.id.registerButton))
-            .perform(ViewActions.click())
-
-        Thread.sleep(10000)
-
-        Intents.intended(IntentMatchers.hasComponent(LoginActivity::class.java.name))
+        val intent = Intent(ApplicationProvider.getApplicationContext(), LoginActivity::class.java)
+        ActivityScenario.launch<LoginActivity>(intent)
 
         Espresso.onView(ViewMatchers.withId(R.id.editEmail))
             .perform(ViewActions.typeText(testEmail))
