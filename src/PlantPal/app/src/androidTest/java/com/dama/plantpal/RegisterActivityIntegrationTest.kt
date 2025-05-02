@@ -66,10 +66,11 @@ class RegisterActivityIntegrationTest {
             .perform(ViewActions.typeText(testPassword))
         Espresso.closeSoftKeyboard()
 
+        Thread.sleep(1000)
+
         Espresso.onView(ViewMatchers.withId(R.id.registerButton))
             .perform(ViewActions.click())
 
-        // waiting for firebase auth
         Thread.sleep(2000)
 
         Intents.intended(IntentMatchers.hasComponent(LoginActivity::class.java.name))

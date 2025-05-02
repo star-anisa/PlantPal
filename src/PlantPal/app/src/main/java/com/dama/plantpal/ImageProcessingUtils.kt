@@ -8,6 +8,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.util.Base64
 import android.util.Log
+import kotlin.math.max
+import kotlin.math.min
+
 fun calculateHealthIndex(contentResolver: ContentResolver, uri: Uri): String {
     return try {
         contentResolver.openInputStream(uri)?.use { inputStream ->
@@ -46,6 +49,7 @@ fun calculateHealthIndex(contentResolver: ContentResolver, uri: Uri): String {
 
             var healthIndex = totalPixelsInVari / totalPixelsUsed
             healthIndex *= 2
+            healthIndex = max(0.00, min(healthIndex, 1.00))
             "%.1f".format(healthIndex)
         } ?: "Error opening image"
     } catch (e: Exception) {

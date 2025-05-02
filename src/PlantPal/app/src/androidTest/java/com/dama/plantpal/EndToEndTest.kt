@@ -94,10 +94,12 @@ class EndToEndTest {
             .perform(ViewActions.typeText(testPassword))
         Espresso.closeSoftKeyboard()
 
+        Thread.sleep(1000)
+
         Espresso.onView(ViewMatchers.withId(R.id.registerButton))
             .perform(ViewActions.click())
 
-        Thread.sleep(5000)
+        Thread.sleep(10000)
 
         Intents.intended(IntentMatchers.hasComponent(LoginActivity::class.java.name))
 
