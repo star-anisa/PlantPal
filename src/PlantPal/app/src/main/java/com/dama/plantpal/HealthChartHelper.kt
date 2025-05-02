@@ -88,6 +88,7 @@ class HealthChartHelper(private val activity: Activity) {
 
 
 
+
     fun displayHealthChart(data: Map<String, Any>, selectedDuration: Int) {
         val circleColors = mutableListOf<Int>()
         val entries = mutableListOf<Entry>()

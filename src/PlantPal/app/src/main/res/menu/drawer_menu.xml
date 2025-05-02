@@ -3,7 +3,7 @@
     <!-- All icons used in this layout are from Flaticon: https://www.flaticon.com/ -->
 
     <item
-        android:id="@+id/nav_guide"
+        android:id="@+id/nav_manual"
         android:title="User Guide"
         android:icon="@drawable/guide"
         />
