@@ -212,6 +212,12 @@ class PlantProfileActivity : AppCompatActivity() {
         loadPlantData()
    }
 
+    override fun onRestart() {
+        super.onRestart()
+        recreate()
+    }
+
+
     fun loadPlantData() {
         val userId = auth.currentUser?.uid ?: return finish()
         val plantRef = database.reference.child("users").child(userId).child("plants").child(nickname)

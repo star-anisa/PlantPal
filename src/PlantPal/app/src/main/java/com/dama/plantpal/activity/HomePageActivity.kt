@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.dama.plantpal.R
+import com.dama.plantpal.utils.PDFActivity
 import com.google.android.material.navigation.NavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
@@ -89,8 +90,6 @@ class HomePageActivity : AppCompatActivity() {
                 R.id.nav_manual -> {
                     val intent = Intent(this, PDFActivity::class.java)
                     startActivity(intent)
-
-                    finish()
                 }
                 R.id.nav_logout -> {
 

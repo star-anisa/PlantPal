@@ -1,4 +1,4 @@
-package com.dama.plantpal
+package com.dama.plantpal.utils
 
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
@@ -6,10 +6,8 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.dama.plantpal.R
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException

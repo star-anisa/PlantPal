@@ -278,7 +278,7 @@ class AssessPlantActivity : AppCompatActivity() {
                 showToast(this@AssessPlantActivity, "Health data updated!")
                 setResult(RESULT_OK)
                 clearPendingIotUpdates()
-                NavigationHelper.navigateToPlantProfile(this@AssessPlantActivity, nickname)
+                finish()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
