@@ -1,5 +1,6 @@
 package com.dama.plantpal
 
+import com.dama.plantpal.api.PlantApiService
 import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest

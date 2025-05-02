@@ -19,6 +19,12 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers
 import androidx.test.espresso.matcher.ViewMatchers
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dama.plantpal.activity.HomePageActivity
+import com.dama.plantpal.activity.PlantProfileActivity
+import com.dama.plantpal.api.PlantApiServicesInterface
+import com.dama.plantpal.api.PlantResponse
+import com.dama.plantpal.api.PlantSensorDetails
+import com.dama.plantpal.api.toMap
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth

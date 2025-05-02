@@ -14,7 +14,7 @@
     <uses-feature android:name="android.hardware.camera.any" />
 
     <application
-        android:name=".PlantPalApplication"
+        android:name=".app.PlantPalApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -27,36 +27,36 @@
         android:theme="@style/Theme.PlantPal"
         tools:targetApi="31">
         <activity
-            android:name=".PDFActivity"
+            android:name=".utils.PDFActivity"
             android:exported="false" />
         <activity
-            android:name=".DiseaseAssessmentActivity"
+            android:name=".activity.DiseaseAssessmentActivity"
             android:exported="false" />
         <activity
-            android:name=".CameraActivity"
+            android:name=".activity.CameraActivity"
             android:exported="true" />
         <activity
-            android:name=".PlantProfileActivity"
+            android:name=".activity.PlantProfileActivity"
             android:exported="false" />
         <activity
-            android:name=".AssessPlantActivity"
+            android:name=".activity.AssessPlantActivity"
             android:exported="false" />
         <activity
-            android:name=".PlantFormActivity"
+            android:name=".activity.PlantFormActivity"
             android:exported="false" />
         <activity
-            android:name=".HomePageActivity"
+            android:name=".activity.HomePageActivity"
             android:exported="false" />
         <activity
-            android:name=".WelcomeActivity"
+            android:name=".activity.WelcomeActivity"
             android:exported="true" />
         <activity
-            android:name=".RegisterActivity"
+            android:name=".activity.RegisterActivity"
             android:exported="false" />
         <activity
-            android:name=".LoginActivity"
-            android:exported="true"
-            android:theme="@style/Theme.App.Splashscreen">
+            android:name=".activity.LoginActivity"
+            android:theme="@style/Theme.App.Splashscreen"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

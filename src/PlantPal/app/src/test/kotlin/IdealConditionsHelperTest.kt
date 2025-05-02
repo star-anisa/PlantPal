@@ -1,4 +1,5 @@
-import com.dama.plantpal.formatCondition
+import com.dama.plantpal.utils.formatCondition
+import com.dama.plantpal.utils.Config
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments

@@ -2,6 +2,7 @@ package com.dama.plantpal
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.dama.plantpal.api.PlantApiServicesInterface
 import org.koin.dsl.module
 
 val testAppModule = module {

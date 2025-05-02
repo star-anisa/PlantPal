@@ -1,8 +1,12 @@
 package com.dama.plantpal
 
+import com.dama.plantpal.api.PlantResponse
+import com.dama.plantpal.api.PlantSensorDetails
+import com.dama.plantpal.api.Taxonomy
+import com.dama.plantpal.api.toMap
+import com.dama.plantpal.utils.Config
 import com.google.gson.Gson
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
