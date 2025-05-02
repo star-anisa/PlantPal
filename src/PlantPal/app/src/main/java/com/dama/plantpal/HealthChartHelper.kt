@@ -76,15 +76,16 @@ class HealthChartHelper(private val activity: Activity) {
 
     fun setDiseaseStatus(healthValue: Float?) {
         val (status, color) = when {
-            healthValue == null -> Pair("Healthy", R.color.darkG)
-            healthValue < Config.UNHEALTHY_THRESHOLD -> Pair("Healthy", R.color.darkG)
-            healthValue in Config.UNHEALTHY_THRESHOLD..Config.STRESSED_THRESHOLD -> Pair("Healthy", R.color.darkG)
+            healthValue == null -> Pair("Status: Not available", R.color.gray)
+            healthValue < Config.UNHEALTHY_THRESHOLD -> Pair("Unhealthy", R.color.del)
+            healthValue in Config.UNHEALTHY_THRESHOLD..Config.STRESSED_THRESHOLD -> Pair("Stressed", R.color.orange)
             else -> Pair("Healthy", R.color.darkG)
         }
 
         diseaseStatusText.text = status
         diseaseStatusText.setTextColor(ContextCompat.getColor(activity, color))
     }
+
 
 
 
@@ -254,9 +255,9 @@ class HealthChartHelper(private val activity: Activity) {
         setDiseaseStatus(healthValue)
 
         val warningView = activity.findViewById<TextView>(R.id.diseaseWarning)
-        warningView.visibility = View.GONE
+        warningView.visibility = if (healthValue != null && healthValue < 0.4f) View.VISIBLE else View.GONE
 
         val lastEvaluatedText = activity.findViewById<TextView>(R.id.lastEvaluatedText)
-        lastEvaluatedText.text =  "Last evaluated: Aug 04 17:09"
+        lastEvaluatedText.text =  "Last evaluated: $formattedDate"
     }
 }
