@@ -41,11 +41,4 @@ class DiseaseHelper(private val activity: Activity) {
         preventionTreatment.text = getStringOrJoinList(diagnosisSnapshot, "treatment/prevention", "Not available")
     }
 
-
-
-    private fun toggleExpandable(card: CardView, arrow: ImageView) {
-        val isExpanded = card.visibility == View.VISIBLE
-        card.visibility = if (isExpanded) View.GONE else View.VISIBLE
-        arrow.rotation = if (isExpanded) 0f else 180f
-    }
 }

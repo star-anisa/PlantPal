@@ -49,12 +49,6 @@ class AlbumHelper(private val activity: Activity) {
     private var isExpanded = false
     private var albumAdapter: PlantAlbumAdapter = PlantAlbumAdapter(emptyList())
 
-    private fun toggleExpandable(card: CardView, arrow: ImageView) {
-        isExpanded = !isExpanded
-        card.visibility = if (isExpanded) View.VISIBLE else View.GONE
-        arrow.rotation = if (isExpanded) 180f else 0f
-    }
-
     fun updateAlbumData(snapshot: DataSnapshot) {
         adjustContainerMargin()
         val albumEntries = processSnapshot(snapshot)

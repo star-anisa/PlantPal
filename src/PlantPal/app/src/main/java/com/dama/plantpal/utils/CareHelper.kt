@@ -27,12 +27,6 @@ class CareHelper(private val activity: Activity) {
 
     }
 
-    private fun toggleExpandable(card: CardView, arrow: ImageView) {
-        val isExpanded = card.visibility == View.VISIBLE
-        card.visibility = if (isExpanded) View.GONE else View.VISIBLE
-        arrow.rotation = if (isExpanded) 0f else 180f
-    }
-
     fun updateCareInstructions(snapshot: DataSnapshot) {
         wateringInstruction.text = getStringOrJoinList(snapshot, "best_watering", "Not available")
         soilInstruction.text = getStringOrJoinList(snapshot, "best_soil_type", "Not available")
